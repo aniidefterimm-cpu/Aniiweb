@@ -613,6 +613,167 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .hide-m { display: none }
   body { font-size: 12px; line-height: 1.4286 }
 }
+/* ---------- Özelleştirme sayfası (tam ekran, telefona göre) ---------- */
+body.cz-view .announce, body.cz-view .top, body.cz-view .foot, body.cz-view .toast-gap { display: none }
+body.cz-view { background: #f0f2f2 }
+.cz { min-height: 100dvh; background: #f0f2f2; padding-bottom: 88px }
+.cz-load { padding: 40vh 0; text-align: center; color: var(--muted) }
+.cz-head { position: sticky; top: 0; z-index: 5; height: 60px; background: #fff; display: grid; place-items: center; padding: 0 52px; border-bottom: 1px solid #e3e6e8 }
+.cz-head h1 { font-size: 14px; font-weight: 600; color: #0b2a3c; text-align: center; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.cz-x { position: absolute; left: 8px; top: 10px; width: 40px; height: 40px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; color: #0b2a3c }
+.cz-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round }
+.cz-steps { list-style: none; margin: 0; padding: 16px 0; background: #fff; display: flex; justify-content: center; align-items: center; gap: 0 }
+.cz-steps li { display: flex; align-items: center; gap: 0; position: relative }
+.cz-steps li + li { margin-left: 18px }
+.cz-steps li + li::before { content: ''; position: absolute; right: 100%; top: 50%; width: 18px; height: 2px; margin-top: -1px; background: #e3e6e8 }
+.cz-steps b, .cz-steps button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #e3e6e8; display: grid; place-items: center; font: 600 15px Rubik, sans-serif; color: #a7b0b6; background: #fff; padding: 0 }
+.cz-steps li.done button { border-color: #f6c5bd; color: #e8a094 }
+.cz-steps li.on { background: var(--red); border-radius: 20px; padding: 4px 16px 4px 4px; color: #fff }
+.cz-steps li.on b { border: 0; color: var(--red); background: #fff }
+.cz-steps li.on span { font-size: 12px; font-weight: 500; margin-left: 8px; white-space: nowrap }
+.cz-body { padding: 16px 12px; max-width: 640px; margin: 0 auto }
+.cz-body h2, .cz-lbl { display: block; font-size: 14px; font-weight: 600; color: #0b2a3c; margin: 4px 2px 10px }
+.cz-sec h2 { margin: 6px 2px 14px }
+.cz-card { background: #fff; border-radius: 8px; padding: 14px 12px; margin-bottom: 12px }
+.cz-card h2 { margin: 0 0 12px }
+.cz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.cz-opt { position: relative; border: 2px solid #c9cdd0; border-radius: 8px; padding: 10px 40px 10px 12px; cursor: pointer; display: grid; gap: 6px; background: #fff }
+.cz-opts.col .cz-opt { padding: 8px 8px 12px }
+.cz-opt .im { display: block; background: var(--bg-p); border-radius: 4px; aspect-ratio: 1 }
+.cz-opt .im svg { width: 100%; height: 100% }
+.cz-opt input { position: absolute; opacity: 0; pointer-events: none }
+.cz-opt .nm b { display: block; font-size: 14px; font-weight: 500; color: var(--ink) }
+.cz-opt .nm small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px }
+.cz-opt .rd { position: absolute; right: 10px; bottom: 12px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #9ca8af; background: #fff }
+.cz-opt.on { border-color: var(--red) }
+.cz-opt.on .rd { border-color: var(--red); box-shadow: inset 0 0 0 3px #fff; background: var(--red) }
+.cz-opt:has(input:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px }
+.cz-in { position: relative }
+.cz-in input { width: 100%; height: 50px; border: 1px solid transparent; border-radius: 8px; background: #fff; padding: 0 48px 0 18px; font: 16px Rubik, sans-serif; color: var(--ink) }
+.cz-in input:focus, .cz-ta:focus { outline: 0; border-color: var(--red) }
+.cz-in .clr { position: absolute; right: 12px; top: 13px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #0b2a3c; display: grid; place-items: center; padding: 0 }
+.cz-in .clr svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round }
+.cz-ta { width: 100%; min-height: 180px; border: 1px solid transparent; border-radius: 8px; background: #fff; padding: 14px 18px; font: 16px/1.5 Rubik, sans-serif; color: var(--ink); resize: vertical }
+.cz-hint { margin: 6px 4px 14px; font-size: 12px; color: var(--muted); text-align: right }
+.cz-hr { border: 0; border-top: 1px solid #d5d9dd; margin: 6px 0 16px }
+.cz-live { background: #fff; border-radius: 8px; overflow: hidden }
+.cz-up { background: #fff; border-radius: 8px; padding: 16px 12px; display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 24px }
+.cz-up p { margin: 0; font-size: 14px; color: var(--ink); max-width: 230px }
+.btn.sm { min-height: 40px; padding: 8px 14px; gap: 8px; flex: none; cursor: pointer }
+.btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.cz-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; align-items: start }
+.cz-tile .lb { display: block; text-align: center; font-size: 12px; font-weight: 600; color: #0b2a3c; margin-bottom: 8px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cz-tile .lb:empty { display: none }
+.cz-tile .box { position: relative; display: grid; place-items: center; background: #fff; border-radius: 8px; overflow: hidden; cursor: pointer; max-height: 320px; margin-inline: auto; width: 100% }
+.cz-tile.add .box { border: 2px dashed #b9c1c6; background: transparent }
+.cz-tile .box > svg { width: 34px; height: 34px; fill: none; stroke: #d3d8db; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.cz-tile .box.full { cursor: default }
+.cz-tile canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.cz-tile .ctl { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 8px }
+.cz-tile .ctl button { height: 28px; border-radius: 14px; border: 2px solid #fff; background: #0b2a3c; color: #fff; font: 500 11px Rubik, sans-serif; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px 0 2px }
+.cz-tile .ctl button.ic { width: 28px; padding: 0; justify-content: center }
+.cz-tile .ctl button:disabled { opacity: .45 }
+.cz-tile .ctl svg { width: 20px; height: 20px; padding: 3px; border-radius: 50%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.cz-tile .ctl button:not(.ic) svg { background: #fff; stroke: #0b2a3c }
+.cz-tile .low { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 4px; align-items: center; justify-content: center; background: #fff6d6; color: #6b4e00; border-radius: 6px; font-size: 11px; font-weight: 500; padding: 4px }
+.cz-tile .low svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2 }
+.cz-foot { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; height: 72px; background: #fff; border-top: 1px solid #e3e6e8; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; padding-bottom: env(safe-area-inset-bottom) }
+.cz-foot .btn { min-height: 48px; padding: 8px 16px; font-weight: 600 }
+.cz-foot .btn.dim { opacity: .6 }
+.btn.gray { background: #4a4a4a; border-color: #4a4a4a; color: #fff }
+.btn.line { background: #fff; color: var(--red); border-color: var(--red) }
+.cz-cnt { font-size: 18px; font-weight: 600; color: #a7b0b6 }
+.cz-cnt b { color: #0b2a3c }
+/* Ön izleme */
+body.cz-view:has(.cz-body.dark), .cz:has(.cz-body.dark) { background: #0f2a37 }
+.cz-body.dark { padding-top: 24px }
+.cz-prev { display: grid; justify-items: center; gap: 16px }
+.cz-prev .mk { width: 100%; border-radius: 8px; overflow: hidden }
+.cz-pill { background: #fff; color: var(--red); border: 0; border-radius: 8px; min-height: 48px; padding: 8px 28px; font: 600 14px Rubik, sans-serif }
+.cz-sum { width: 100%; margin: 4px 0 0; color: #d7e0e4; font-size: 13px; display: grid; gap: 6px }
+.cz-sum div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #ffffff1f; padding-bottom: 6px }
+.cz-sum dt { color: #9fb2bb } .cz-sum dd { margin: 0; text-align: right; font-weight: 500; color: #fff; overflow-wrap: anywhere }
+/* Ürün görünümleri */
+.mk { position: relative; aspect-ratio: 1; display: grid; place-items: center; background: #f6f2ec }
+.mk canvas { display: block; width: 100%; height: 100% }
+.mk-art { background: var(--bg-p) }
+.mk-art > svg { width: 86%; height: 86% }
+.mk-cover .win { position: absolute; left: 7%; top: 7%; width: 86%; height: 86% }
+.mk-cover .win canvas { position: absolute; left: 36%; top: 29%; width: 29%; height: 22%; border-radius: 2px }
+.mk-cover .pol { position: absolute; right: 8%; top: 10%; width: 30%; aspect-ratio: .82; background: #fff; padding: 6% 6% 14%; padding: 2.4% 2.4% 6%; box-shadow: 0 6px 16px #0003; transform: rotate(8deg); display: grid }
+.mk-pile { background: radial-gradient(circle at 50% 40%, #fbf7f1, #eadfd1) }
+.mk-pile .pile { position: relative; width: 78%; height: 78%; display: grid; place-items: center }
+.mk-pile .pile > span { grid-area: 1 / 1; width: 64%; max-height: 92%; background: #fff; box-shadow: 0 6px 18px #4a362633; transform: translateX(calc(var(--k) * 26%)) rotate(calc(var(--k) * 9deg)); display: grid; align-content: start; justify-items: center }
+.mk-pile .pile > span > span { display: block; width: 100%; max-height: 100% }
+.mk-pile .prt { padding: 3% }
+.mk-pile .pola { padding: 6% 6% 0 }
+.mk-pile .stk { padding: 4%; border-radius: 14px; background: #fff }
+.mk-pile .stk canvas { border-radius: 10px }
+.mk-pile .cnt { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; font-size: 12px; font-weight: 500; color: #6b5a4c }
+.mk-strip { background: #efe8de }
+.mk-strip .strip { width: 27%; background: #fff; padding: 4% 4% 10%; display: grid; gap: 3%; box-shadow: 0 6px 18px #4a362633; transform: rotate(-4deg); align-content: start }
+.mk-strip .strip span { display: block; width: 100%; background: #eee }
+.mk-wall { background: linear-gradient(#e9e4dc 78%, #d8cfc2 78%) }
+.mk-wall .poster { height: 70%; max-width: 76%; border: 8px solid #2b2420; background: #fff; padding: 6%; box-shadow: 0 10px 24px #0004; margin-top: -6% }
+.mk-wall .sz { position: absolute; bottom: 8%; font-size: 12px; font-weight: 600; color: #6b5a4c }
+.mk-letter { background: #e8dfd2; align-content: center; padding: 6% }
+.mk-letter .sheet { width: 84%; height: 92%; background: #fbf6ea; box-shadow: 0 6px 18px #4a362633; padding: 7% 8%; transform: rotate(-2deg); overflow: hidden; font-family: Caveat, 'Segoe Script', 'Snell Roundhand', cursive; color: #3b2f2a }
+.mk-letter[data-paper=Çiçekli] .sheet { background: #fff9f4 radial-gradient(circle at 0 0, #f8bbd0 0 6%, transparent 6.5%) , radial-gradient(circle at 100% 100%, #c5e1a5 0 7%, transparent 7.5%); box-shadow: inset 0 0 0 10px #fde4ec, 0 6px 18px #4a362633 }
+.mk-letter[data-paper=Kraft] .sheet { background: #d9c3a0; color: #2e241d }
+.mk-letter .to { margin: 0 0 6%; font-size: clamp(18px, 5.6vw, 26px); font-weight: 600 }
+.mk-letter .msg { margin: 0; font-size: clamp(16px, 4.6vw, 21px); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden }
+.mk-letter .ph { color: #a89a8c }
+.mk-letter .env { position: absolute; right: 2%; bottom: 0; width: 38%; transform: rotate(6deg) }
+/* Onay penceresi */
+.cz-ok { border: 0; border-radius: 16px; padding: 28px 24px 24px; width: min(330px, calc(100vw - 48px)); text-align: center }
+.cz-ok::backdrop { background: #0b2a3c99 }
+.cz-ok .ok-x { position: absolute; right: 14px; top: 14px; border: 0; background: none; width: 32px; height: 32px; padding: 0 }
+.cz-ok .ok-x svg { width: 22px; height: 22px; fill: none; stroke: #0b2a3c; stroke-width: 3; stroke-linecap: round }
+.cz-ok .ok-i { display: grid; place-items: center; margin: 0 auto 10px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #f4c21c; color: #f4c21c; font-size: 26px; font-weight: 600 }
+.cz-ok h3 { font-size: 20px; font-weight: 600; color: #0b2a3c; margin-bottom: 10px }
+.cz-ok p { font-size: 14px; color: #5b6770; margin: 0 0 20px; line-height: 1.45 }
+.cz-ok .ok-b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.cz-ok .btn { min-height: 48px; font-weight: 600; padding: 8px 10px }
+/* Fotoğraf düzenleme */
+.crop { position: fixed; inset: 0; z-index: 20; background: #1d3a47; display: grid; grid-template-rows: 60px minmax(0, 1fr) auto 72px }
+.crop .cz-head { position: static }
+.crop-stage { display: grid; place-items: center; background: #3a3a3a; margin: 16px 16px 0; border-radius: 2px; min-height: 0 }
+.crop-frame { position: relative; touch-action: none; cursor: grab; box-shadow: 0 0 0 2px #fff }
+.crop-frame canvas { display: block; width: 100%; height: 100% }
+.crop-frame .grid { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 33%, #fff8 33%, #fff8 calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, #fff8 66%, #fff8 calc(66% + 1px), transparent calc(66% + 1px)), linear-gradient(transparent 33%, #fff8 33%, #fff8 calc(33% + 1px), transparent calc(33% + 1px), transparent 66%, #fff8 66%, #fff8 calc(66% + 1px), transparent calc(66% + 1px)) }
+.crop-frame::before, .crop-frame::after { content: ''; position: absolute; width: 14px; height: 14px; border: 4px solid #fff; pointer-events: none }
+.crop-frame::before { left: -4px; top: -4px; border-right: 0; border-bottom: 0 }
+.crop-frame::after { right: -4px; bottom: -4px; border-left: 0; border-top: 0 }
+.crop-panel { background: #fff; border-radius: 12px 12px 0 0; margin-top: 16px; padding: 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: start }
+.crop-panel h5 { font-size: 14px; font-weight: 600; color: #0b2a3c; margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid #e3e6e8; white-space: nowrap }
+.crop-panel .rt h5 { text-align: right }
+.crop-b { display: flex; gap: 10px }
+.crop-b button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid #c9cdd0; background: #fff; display: grid; place-items: center; padding: 0; color: #0b2a3c }
+.crop-b button.on { border-color: var(--red); background: #fdecea; color: var(--red) }
+.crop-b button.red { background: var(--red); border-color: var(--red); color: #fff }
+.crop-b svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.zoom input { width: 100%; accent-color: var(--red); margin-top: 10px }
+.zoom.off { opacity: .4 }
+.crop .cz-foot { position: static }
+/* Sepet satırı işlemleri */
+.line .thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px }
+.lacts { grid-column: 1 / -1; border: 1px solid #d5d9dd; border-radius: 8px; padding: 10px; display: flex; gap: 8px; align-items: center }
+.lbtn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #c9cdd0; border-radius: 8px; background: #fff; font: 500 13px Rubik, sans-serif; color: var(--ink) }
+.lbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.lbtn.rmv { border: 0; padding: 0 6px }
+@media (min-width: 901px) {
+  .cz-body { padding: 24px 16px }
+  .cz-tiles { grid-template-columns: repeat(4, 1fr) }
+  .cz-opts { grid-template-columns: repeat(4, 1fr) }
+  .cz-foot { padding-inline: max(16px, calc(50% - 320px)) }
+  .cz-prev .mk { max-width: 520px }
+  .cz-live .mk { max-width: 420px; margin: 0 auto }
+  .cz-live { padding: 12px 0 }
+  .crop-panel { width: min(640px, 100%); margin-inline: auto }
+}
+@media (max-width: 380px) { .crop-panel { grid-template-columns: auto auto; } .zoom { grid-column: 1 / -1; order: 3 } }
+body.cz-view .toast { bottom: 88px }
+
 @media (prefers-reduced-motion: reduce) {
   .ba *, .rv-box .poster { animation: none !important }
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important }

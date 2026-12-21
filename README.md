@@ -10,8 +10,12 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 - Yazarken kategori ve ürün öneren arama
 - Ürün sayfası: galeri, ilgili ürünler, kargo bilgisi, "Özelleştir & Sepete Ekle",
   "Yanına Bunlar da Yakışır", "Benzer Ürünler", Yorumlar ve Ürün Açıklaması sekmeleri
-- Özelleştirme: isim yazınca önizlemede görünür, fotoğraf yükleme, adet seçimi
-  (isim alanının başlığı ürüne göre değişir: "Kapağa yazılacak isim", "Bebeğin adı" gibi)
+- Özelleştirme sayfası (tam ekran, adım adım): Ürün Seçimi (kapak rengi, kâğıt tipi…) → Yazı Düzenleme
+  (isim, mektup metni; yazdıkça ürün görselinde görünür) → Fotoğraflar → Ön izleme → Baskı onayı → Sepet
+- Fotoğraf yükleme: birden çok fotoğraf aynı anda seçilir, paket sayısı kadar kutu dolar (ör. 20 polaroid);
+  her fotoğrafta Düzenle (kaydır, yakınlaştır, döndür, "tamamı" ya da "kırp"), Çoğalt ve Sil;
+  paket yarım kalırsa fotoğraflar tekrarlanarak doldurulabilir; küçük fotoğraflarda "düşük çözünürlük" uyarısı
+- Sepette özelleştirilmiş ürünler için Düzenle (özelleştirme sayfasına geri döner), Çoğalt ve Sil
 - İsim veya fotoğraf gerektirmeyen ürünler (sticker, washi bant, desenli kâğıt, kartpostal) doğrudan sepete eklenir
 - Sepet sayfası: adet değiştirme, "5 al 4 öde" ve "2. ürün %30" kampanyalarının otomatik hesabı,
   ücretsiz kargo çubuğu (1.250 TL üzeri)
@@ -25,6 +29,7 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 |---|---|
 | Site adı, telefon, e-posta, kargo sınırı | `js/data.js` → `SHOP` |
 | Ürünler, fiyatlar, etiketler | `js/data.js` → `PRODUCTS` |
+| Ürün seçenekleri, fotoğraf sayısı ve baskı oranı | `js/data.js` → ürünlerdeki `opts`, `photos`, `ratio`, `slot`, `minPx`, `letter` (dosyanın başında açıklaması var) |
 | Ürün çizim türleri (journal, set, stickers, washi, pattern, polaroid, prints, strip, frame, letter, club, postcard, seal) | `js/art.js` |
 | Ana sayfadaki 8 kategori kutucuğu | `js/data.js` → `OCCASIONS` |
 | Kategori adları | `js/data.js` → `TAGN` (sayfa başlığı) ve `SHORTN` (kısa ad) |
@@ -40,5 +45,7 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 Ürün görselleri şimdilik çizimdir; gerçek fotoğraflarınız geldiğinde kartlara eklenebilir.
 
 ## Henüz olmayanlar
+Yüklenen fotoğraflar şimdilik yalnızca müşterinin tarayıcısında saklanır. Siparişlerin size ulaşması için
+fotoğrafların bir sunucuya (ör. bulut depolama) yüklenmesi gerekir; bu, ödeme altyapısıyla birlikte eklenmelidir.
 Gerçek ödeme (iyzico, PayTR vb.), sipariş kaydı, üyelik ve yönetim paneli bir sunucu
 gerektirir. "Siparişi tamamla" düğmesi şimdilik bu durumu belirten bir not gösterir.

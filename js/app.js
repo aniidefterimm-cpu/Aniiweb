@@ -7,14 +7,14 @@
   const byId = id => P.find(p => p.id === +id);
   const disc = p => (p.old ? Math.round((1 - p.price / p.old) * 100) : 0);
   const catOf = p => MAIN_CATS.find(c => p.tags.includes(c)) || p.tags[0];
-  const needsCustom = p => p.custom || p.photo;
+  const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length);
 
   // ---------- Tarayıcıda saklama ----------
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
   };
-  let cart = store.get('arm-cart', []).filter(l => byId(l.id));
+  let cart = store.get('arm-cart', []).filter(l => byId(l.id)).map(l => ({ ...l, key: l.key || Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }));
   const favs = new Set(store.get('arm-favs', []).filter(byId));
   const save = () => { store.set('arm-cart', cart); store.set('arm-favs', [...favs]) };
 
@@ -298,49 +298,318 @@
     $$('.thumbs button').forEach((b, k) => b.classList.toggle('on', k === galIdx));
   }
 
-  // ---------- Özelleştirme penceresi ----------
-  const pd = $('#pd');
-  let photoUrl = '';
-  function openCustom(p) {
-    pd.innerHTML = `<button class="pd-close" id="pdClose" aria-label="Kapat">✕</button>
-      <div class="pd-in">
-        <div class="pd-pic" style="--bg-p:${p.bg}"><div id="pdArt">${art(p)}</div><img class="pd-photo" id="pdPhoto" alt="Yüklenen fotoğraf" hidden></div>
-        <div class="pd-info">
-          <h2>Ürünü Özelleştir</h2>
-          <p class="desc">${esc(p.name)} · <b style="color:var(--ink)">${tl(p.price)}</b></p>
-          ${p.custom ? `<div class="field"><label for="pdName">${esc(p.field || 'Ürüne yazılacak isim veya mesaj')}</label><input type="text" id="pdName" maxlength="20" placeholder="Örn. ${esc(p.label || 'Ayşe')}"><small>En fazla 20 karakter. Yazdıkça önizlemede görürsünüz.</small></div>` : ''}
-          ${p.photo ? `<div class="field"><label>Fotoğrafınız</label><label class="upload" for="pdFile"><span id="pdFileName">Fotoğraf seç (JPG veya PNG)</span><input type="file" id="pdFile" accept="image/*"></label></div>` : ''}
-          <div class="buy"><span class="qty"><button id="pdMinus" aria-label="Azalt">−</button><span id="pdQty">1</span><button id="pdPlus" aria-label="Artır">+</button></span>
-          <button class="btn" id="pdAdd">Sepete Ekle</button></div>
-          <small class="muted">${p.free ? 'Bu üründe kargo bedava.' : `${tl(SHOP.freeShipping)} üzeri siparişlerde kargo bedava.`} Ücretsiz özel paketinde gönderilir.</small>
-        </div>
-      </div>`;
-    let qty = 1, fileName = '';
-    if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = '' }
-    const nameIn = pd.querySelector('#pdName');
-    nameIn?.addEventListener('input', () => { pd.querySelector('#pdArt').innerHTML = art(p, nameIn.value || undefined) });
-    pd.querySelector('#pdFile')?.addEventListener('change', e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      fileName = f.name;
-      pd.querySelector('#pdFileName').textContent = f.name;
-      photoUrl = URL.createObjectURL(f);
-      const img = pd.querySelector('#pdPhoto');
-      img.src = photoUrl; img.hidden = false;
-    });
-    pd.querySelector('#pdMinus').onclick = () => { qty = Math.max(1, qty - 1); pd.querySelector('#pdQty').textContent = qty };
-    pd.querySelector('#pdPlus').onclick = () => { qty = Math.min(99, qty + 1); pd.querySelector('#pdQty').textContent = qty };
-    pd.querySelector('#pdClose').onclick = () => pd.close();
-    pd.querySelector('#pdAdd').onclick = () => {
-      if (p.photo && !p.custom && !fileName) { toast('Lütfen önce bir fotoğraf seçin'); return }
-      if (p.custom && !p.photo && !nameIn.value.trim()) { toast('Lütfen ürüne yazılacak ismi girin'); nameIn.focus(); return }
-      addToCart(p.id, qty, nameIn?.value.trim() || '', fileName, true);
-      pd.close();
-      go('sepet');
-    };
-    pd.showModal();
+  // ---------- Özelleştirme sayfası (tam ekran) ----------
+  // Adımlar: Ürün Seçimi (seçenek varsa) → Yazı Düzenleme (isim/mektup varsa) → Fotoğraflar (fotoğraf varsa) → Ön izleme → Baskı onayı → Sepet
+  const cz = $('#cz'), czOk = $('#czOk');
+  const ICO = {
+    up: '<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
+    pen: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>',
+    bin: '<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>',
+    copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    crop: '<svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>',
+    rl: '<svg viewBox="0 0 24 24"><path d="M4 4v5h5"/><path d="M5 9a8 8 0 1 1 1.5 7"/><rect x="9" y="9" width="7" height="7" rx="1" transform="rotate(45 12.5 12.5)"/></svg>',
+    rr: '<svg viewBox="0 0 24 24"><path d="M20 4v5h-5"/><path d="M19 9a8 8 0 1 0-1.5 7"/><rect x="8" y="9" width="7" height="7" rx="1" transform="rotate(45 11.5 12.5)"/></svg>',
+    warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>'
+  };
+  const optName = v => Array.isArray(v) ? v[0] : v;
+  const colorOf = p => { const o = (p.opts || []).find(o => o.color); const v = o && cs && cs.p === p ? o.v.find(x => x[0] === cs.sel[o.t]) : null; return v ? v[1] : p.c };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src });
+
+  // Fotoğraflar tarayıcıda (IndexedDB) saklanır; sayfa yenilense de sepetteki ürünün fotoğrafları kaybolmaz.
+  const PH = new Map();
+  let dbP;
+  const db = () => dbP ||= new Promise(res => { try { const r = indexedDB.open('arm-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => res(null) } catch { res(null) } });
+  async function idb(mode, fn) {
+    const d = await db(); if (!d) return;
+    return new Promise(res => { try { const tx = d.transaction('p', mode), r = fn(tx.objectStore('p')); tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => res() } catch { res() } });
   }
-  pd.addEventListener('click', e => { if (e.target === pd) pd.close() });
+  async function addFile(f) {
+    const url = URL.createObjectURL(f);
+    try {
+      const im = await loadImg(url);
+      const ow = im.naturalWidth, oh = im.naturalHeight, k = Math.min(1, 2400 / Math.max(ow, oh));
+      const c = document.createElement('canvas'); c.width = Math.round(ow * k); c.height = Math.round(oh * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+      const id = uid(), img = await loadImg(URL.createObjectURL(blob));
+      PH.set(id, { img, ow, oh });
+      idb('readwrite', s => s.put({ blob, ow, oh, name: f.name }, id));
+      return id;
+    } catch { return null } finally { URL.revokeObjectURL(url) }
+  }
+  async function getPhoto(id) {
+    if (PH.has(id)) return PH.get(id);
+    const r = await idb('readonly', s => s.get(id));
+    if (!r) return null;
+    const v = { img: await loadImg(URL.createObjectURL(r.blob)), ow: r.ow, oh: r.oh };
+    PH.set(id, v); return v;
+  }
+  function gcPhotos() { // sepette ve açık taslakta kullanılmayan fotoğrafları sil
+    const used = new Set([...cart.flatMap(l => (l.photos || []).map(x => x && x.id)), ...(cs ? cs.photos.map(x => x && x.id) : [])]);
+    idb('readonly', s => s.getAllKeys()).then(keys => (keys || []).filter(k => !used.has(k)).forEach(k => { idb('readwrite', s => s.delete(k)); PH.delete(k) }));
+  }
+
+  // Kırpma: x, y kaydırma (görselin boyuna oranla), z yakınlaştırma, rot döndürme, fit=1 ise fotoğrafın tamamı beyaz kenarlı sığar
+  const newPh = id => ({ id, rot: 0, fit: 0, z: 1, x: 0, y: 0 });
+  function ratioOf(p, ph) {
+    const [a, b] = (p.ratio || '1:1').split(':').map(Number);
+    let r = a / b;
+    const P0 = ph && PH.get(ph.id);
+    if (P0 && !p.fixed && a !== b) {
+      const w = P0.img.naturalWidth, h = P0.img.naturalHeight, land = ph.rot % 180 ? h > w : w > h;
+      if (land !== r > 1) r = 1 / r;
+    }
+    return r;
+  }
+  function geom(ph, W, H) {
+    const im = PH.get(ph.id).img, turned = ph.rot % 180 !== 0;
+    const iw = turned ? im.naturalHeight : im.naturalWidth, ih = turned ? im.naturalWidth : im.naturalHeight;
+    const s = ph.fit ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih) * ph.z;
+    return { im, s, sw: iw * s, sh: ih * s };
+  }
+  function clampPh(ph, W, H) {
+    if (ph.fit) { ph.x = ph.y = 0; return }
+    const { sw, sh } = geom(ph, W, H);
+    const mx = Math.max(0, (sw - W) / (2 * sw)), my = Math.max(0, (sh - H) / (2 * sh));
+    ph.x = Math.max(-mx, Math.min(mx, ph.x)); ph.y = Math.max(-my, Math.min(my, ph.y));
+  }
+  function drawPh(cv, ph, W, H) {
+    const dpr = Math.min(2, devicePixelRatio || 1), ctx = cv.getContext('2d');
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    if (!ph || !PH.get(ph.id)) return;
+    const { im, s, sw, sh } = geom(ph, W, H);
+    ctx.save(); ctx.translate(W / 2 + (ph.fit ? 0 : ph.x * sw), H / 2 + (ph.fit ? 0 : ph.y * sh)); ctx.rotate(ph.rot * Math.PI / 180);
+    ctx.drawImage(im, -im.naturalWidth * s / 2, -im.naturalHeight * s / 2, im.naturalWidth * s, im.naturalHeight * s);
+    ctx.restore();
+  }
+  // data-ph="sıra" taşıyan tüm tuvalleri kendi boyutlarında çiz
+  function paint(root, photos = cs.photos) {
+    root.querySelectorAll('canvas[data-ph]').forEach(cv => {
+      const ph = photos[+cv.dataset.ph], r = cv.getBoundingClientRect();
+      if (ph) getPhoto(ph.id).then(() => drawPh(cv, ph, r.width || 100, r.height || 100));
+    });
+  }
+
+  let cs = null; // açık özelleştirme taslağı
+  const STEP_T = { opts: 'Ürün Seçimi', text: 'Yazı Düzenleme', photos: 'Fotoğraflar' };
+  function startCustom(p, line) {
+    cs = { p, key: line ? line.key : '', sel: {}, name: line?.name || '', text: line?.text || '', step: 0,
+      photos: Array.from({ length: p.photos || 0 }, (_, i) => line?.photos?.[i] ? { ...line.photos[i] } : null) };
+    (p.opts || []).forEach(o => (cs.sel[o.t] = line?.sel?.[o.t] ?? optName(o.v[0])));
+    cs.steps = [p.opts?.length && 'opts', (p.custom || p.letter) && 'text', p.photos && 'photos'].filter(Boolean);
+  }
+  const filled = () => cs.photos.filter(Boolean).length;
+  function problem(step) { // adım eksikse açıklaması
+    const p = cs.p;
+    if (step === 'text' && p.custom && !cs.name.trim()) return `Lütfen "${p.field || 'isim'}" alanını doldurun`;
+    if (step === 'text' && p.letter && cs.text.trim().length < 10) return 'Lütfen mektubunuzu yazın';
+    if (step === 'photos' && filled() < cs.photos.length) return cs.photos.length === 1 ? 'Lütfen bir fotoğraf yükleyin' : `Lütfen ${cs.photos.length} fotoğrafın hepsini yükleyin`;
+    return '';
+  }
+  function openCz(kind, ref, sub) {
+    let p, line;
+    if (kind === 'duzenle') { line = cart.find(l => l.key === ref); if (!line) return false; p = byId(line.id) }
+    else { p = byId(ref); if (!p || !needsCustom(p)) return false }
+    if (!cs || cs.p !== p || cs.key !== (line ? line.key : '')) startCustom(p, line);
+    cs.base = `${kind}-${ref}`;
+    cs.prev = sub === 'onizleme';
+    if (!cs.prev) cs.step = Math.max(0, Math.min(cs.steps.length - 1, +sub || 0));
+    else { const bad = cs.steps.findIndex(problem); if (bad >= 0) { cs.prev = false; cs.step = bad } }
+    cz.innerHTML = '<div class="cz-load">Yükleniyor…</div>';
+    Promise.all(cs.photos.filter(Boolean).map(x => getPhoto(x.id))).then(() => { if (cs.photos.some(x => x && !PH.get(x.id))) cs.photos = cs.photos.map(x => x && PH.get(x.id) ? x : null); renderCz() });
+    return true;
+  }
+  const czGo = sub => go(cs.base + (sub ? '/' + sub : ''));
+
+  // Ürünün görünümü: isim ve renk işlenmiş çizim, fotoğraflı ürünlerde fotoğraflar
+  function mock() {
+    const p = cs.p, c = colorOf(p), pp = { ...p, c }, name = cs.name.trim();
+    const ph = i => `<canvas data-ph="${i}"></canvas>`, n = filled();
+    const paper = cs.sel['Mektup Kâğıdı'] || 'Krem';
+    if (p.letter) return `<div class="mk mk-letter" data-paper="${esc(paper)}"><div class="sheet"><p class="to">${esc(name || p.label)},</p><p class="msg">${esc(cs.text) || '<span class="ph">Mektubunuz burada görünecek…</span>'}</p></div><div class="env">${art({ ...pp, type: 'letter' }, '')}</div></div>`;
+    if (!p.photos) return `<div class="mk mk-art" style="--bg-p:${p.bg}">${art(pp, name || p.label)}</div>`;
+    const idx = cs.photos.map((x, i) => x ? i : -1).filter(i => i >= 0);
+    const r = i => ratioOf(p, cs.photos[i]);
+    if (p.type === 'journal' || p.type === 'set') return `<div class="mk mk-art mk-cover" style="--bg-p:${p.bg}">${art(pp, name || p.label)}${p.type === 'journal' ? `<span class="win">${ph(0)}</span>` : `<span class="pol">${ph(0)}</span>`}</div>`;
+    if (p.type === 'strip') return `<div class="mk mk-strip"><div class="strip">${cs.photos.map((_, i) => `<span style="aspect-ratio:${r(i)}">${ph(i)}</span>`).join('')}</div></div>`;
+    if (p.type === 'frame') return `<div class="mk mk-wall"><div class="poster" style="aspect-ratio:${r(0)}">${ph(0)}</div><span class="sz">${esc(p.name.match(/\d+x\d+/)?.[0] || '')}</span></div>`;
+    const show = idx.slice(0, 3).reverse();
+    const kind = p.type === 'polaroid' ? 'pola' : p.type === 'stickers' ? 'stk' : 'prt';
+    return `<div class="mk mk-pile"><div class="pile">${show.map((i, k) => `<span class="${kind}" style="--k:${k - (show.length - 1) / 2};aspect-ratio:${kind === 'pola' ? '0.82' : r(i)}"><span style="aspect-ratio:${r(i)}">${ph(i)}</span></span>`).join('')}</div><p class="cnt">${n} ${p.unit === 'adet' ? 'baskı' : 'fotoğraf'}${p.opts?.length ? ' · ' + esc(Object.values(cs.sel).join(' · ')) : ''}</p></div>`;
+  }
+
+  function stepper() {
+    if (cs.steps.length < 2 || cs.prev) return '';
+    return `<ol class="cz-steps">${cs.steps.map((s, i) => `<li class="${i === cs.step ? 'on' : i < cs.step ? 'done' : ''}">${i < cs.step ? `<button data-czstep="${i}" aria-label="${STEP_T[s]}">${i + 1}</button>` : `<b>${i + 1}</b>`}${i === cs.step ? `<span>${STEP_T[s]}</span>` : ''}</li>`).join('')}</ol>`;
+  }
+  function renderCz() {
+    const p = cs.p, st = cs.steps[cs.step], last = cs.step === cs.steps.length - 1;
+    const head = `<header class="cz-head"><button class="cz-x" data-czx aria-label="Kapat">${ICO.x}</button><h1>${cs.prev ? 'Ön izleme' : esc(p.name)}</h1></header>`;
+    let body = '', foot = '';
+    if (cs.prev) {
+      const back = cs.steps.includes('photos') ? 'Fotoğrafı Düzenle' : cs.steps.includes('text') ? 'Yazıyı Düzenle' : 'Seçimi Düzenle';
+      body = `<div class="cz-prev">${mock()}<button class="cz-pill" data-czstep="${cs.steps.length - 1}">${back}</button>
+        <dl class="cz-sum">${Object.entries(cs.sel).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${p.custom ? `<div><dt>${esc(p.field || 'Yazı')}</dt><dd>${esc(cs.name)}</dd></div>` : ''}${p.photos ? `<div><dt>Fotoğraf</dt><dd>${filled()} ${p.unit || 'fotoğraf'}</dd></div>` : ''}<div><dt>Fiyat</dt><dd>${tl(p.price)}</dd></div></dl></div>`;
+      foot = `<button class="btn gray" data-czstep="${cs.steps.length - 1}">Önizlemeden Çık</button><button class="btn" data-czok>Onayla ve Sepete Ekle</button>`;
+    } else if (st === 'opts') {
+      body = p.opts.map(o => `<section class="cz-card"><h2>${esc(o.t)}</h2><div class="cz-opts${o.color ? ' col' : ''}">${o.v.map(v => { const nm = optName(v), on = cs.sel[o.t] === nm;
+        return `<label class="cz-opt${on ? ' on' : ''}">${o.color ? `<span class="im" style="--bg-p:${p.bg}">${art({ ...p, c: v[1] }, '')}</span>` : ''}<input type="radio" name="o-${esc(o.t)}" value="${esc(nm)}" data-czopt="${esc(o.t)}"${on ? ' checked' : ''}><span class="nm"><b>${esc(nm)}</b>${!o.color && v[1] ? `<small>${esc(v[1])}</small>` : ''}</span><i class="rd"></i></label>` }).join('')}</div></section>`).join('');
+      foot = `<span></span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Özelleştirmeye başla'}</button>`;
+    } else if (st === 'text') {
+      body = `${p.custom ? `<label class="cz-lbl" for="czName">${esc(p.field || 'Ürüne yazılacak isim')}</label>
+        <div class="cz-in"><input id="czName" maxlength="20" autocomplete="off" placeholder="${esc(p.label || '')}" value="${esc(cs.name)}"><button type="button" class="clr" data-czclr aria-label="Temizle"${cs.name ? '' : ' hidden'}>${ICO.x}</button></div>
+        <p class="cz-hint"><span id="czCnt">${cs.name.length}</span>/20 karakter</p>` : ''}
+        ${p.letter ? `<label class="cz-lbl" for="czText">Mektubunuz</label><textarea id="czText" class="cz-ta" maxlength="1500" placeholder="Buraya yazdığınız mektup, seçtiğiniz kâğıda basılıp zarflanarak gönderilir.">${esc(cs.text)}</textarea><p class="cz-hint"><span id="czTCnt">${cs.text.length}</span>/1500 karakter</p>` : ''}
+        <hr class="cz-hr"><h2 class="cz-lbl">Ürün Görseli</h2><div class="cz-live" id="czLive">${mock()}</div>`;
+      foot = `<span></span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
+    } else {
+      const few = cs.photos.length <= 4, n = filled(), M = cs.photos.length;
+      const tile = (x, i) => {
+        const lab = M === 1 ? p.slot || 'Fotoğraf' : `${i + 1}. ${p.slot || 'Fotoğraf'}`;
+        if (!x) return `<div class="cz-tile${few ? '' : ' add'}"><span class="lb">${few ? esc(lab) : ''}</span><label class="box" for="czFile" style="aspect-ratio:${ratioOf(p, null)}" aria-label="Fotoğraf yükle">${ICO.up}</label></div>`;
+        const P0 = PH.get(x.id), low = P0 && p.minPx && Math.min(P0.ow, P0.oh) < p.minPx;
+        return `<div class="cz-tile"><span class="lb">${esc(lab)}</span><div class="box full" style="aspect-ratio:${ratioOf(p, x)}"><canvas data-ph="${i}"></canvas>${low ? `<span class="low" title="Bu boyut için fotoğraf küçük, baskıda bulanık görünebilir">${ICO.warn}Düşük çözünürlük</span>` : ''}
+          <span class="ctl"><button data-czcrop="${i}">${ICO.pen}Düzenle</button>${M > 1 ? `<button class="ic" data-czdup="${i}" aria-label="Çoğalt"${n >= M ? ' disabled' : ''}>${ICO.plus}</button>` : ''}<button class="ic" data-czdel="${i}" aria-label="Sil">${ICO.bin}</button></span></div></div>`;
+      };
+      const tiles = few ? cs.photos.map(tile) : [...cs.photos.map((x, i) => x ? tile(x, i) : '').filter(Boolean), n < M ? tile(null, -1) : ''];
+      body = `<div class="cz-sec"><h2>${few ? 'Ürüne Eklenecek Görseller' : 'Görseller'}</h2></div>
+        <div class="cz-up"><p>Fotoğrafları cihazından yüklemek için yükle butonuna tıkla.</p><label class="btn sm" for="czFile">${ICO.up}Yükle</label><input type="file" id="czFile" accept="image/*" ${M > 1 ? 'multiple' : ''} hidden></div>
+        <div class="cz-tiles">${tiles.join('')}</div>`;
+      foot = `<span class="cz-cnt"><b>${n}</b> / ${M} ${p.unit || 'fotoğraf'}</span><button class="btn${n ? '' : ' dim'}${!few || n === M ? '' : ' dim'}" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
+    }
+    cz.innerHTML = `${head}${stepper()}<div class="cz-body${cs.prev ? ' dark' : ''}">${body}</div><footer class="cz-foot">${foot}</footer>`;
+    paint(cz);
+  }
+  function liveUpdate() { const l = $('#czLive'); if (l) { l.innerHTML = mock(); paint(l) } }
+  cz.addEventListener('input', e => {
+    if (e.target.id === 'czName') { cs.name = e.target.value; $('#czCnt').textContent = cs.name.length; cz.querySelector('[data-czclr]').hidden = !cs.name; liveUpdate() }
+    if (e.target.id === 'czText') { cs.text = e.target.value; $('#czTCnt').textContent = cs.text.length; liveUpdate() }
+  });
+  cz.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.dataset.czopt) { cs.sel[t.dataset.czopt] = t.value; renderCz(); return }
+    if (t.id === 'czFile' && t.files.length) {
+      const files = [...t.files], free = cs.photos.map((x, i) => x ? -1 : i).filter(i => i >= 0);
+      if (!free.length) { toast('Tüm fotoğraf kutuları dolu. Değiştirmek için önce bir fotoğrafı silin.'); return }
+      const take = files.slice(0, free.length);
+      cz.querySelector('.cz-up p').textContent = `${take.length} fotoğraf yükleniyor…`;
+      for (let k = 0; k < take.length; k++) { const id = await addFile(take[k]); if (id) cs.photos[free[k]] = newPh(id) }
+      renderCz();
+      if (files.length > take.length) toast(`Bu ürüne en fazla ${cs.photos.length} fotoğraf eklenebilir; ilk ${take.length} fotoğraf eklendi.`);
+      else if (take.length && filled() === cs.photos.length) toast('Tüm fotoğraflar yüklendi. Önizlemeye geçebilirsin.');
+    }
+  });
+  cz.addEventListener('click', e => {
+    const el = e.target.closest('[data-czx],[data-czstep],[data-cznext],[data-czclr],[data-czcrop],[data-czdup],[data-czdel],[data-czok]');
+    if (!el) return;
+    const d = el.dataset;
+    if ('czx' in d) { const p = cs.p; go(cs.key ? 'sepet' : 'urun-' + p.id) }
+    else if ('czstep' in d) czGo(+d.czstep || '');
+    else if ('czclr' in d) { cs.name = ''; const i = $('#czName'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus() }
+    else if ('cznext' in d) {
+      const st = cs.steps[cs.step], bad = problem(st);
+      if (bad && st === 'photos' && filled() && cs.photos.length > 4) { askFill(); return }
+      if (bad) { toast(bad); (st === 'text' && ($('#czName') && !cs.name.trim() ? $('#czName') : $('#czText')))?.focus(); return }
+      czGo(cs.step === cs.steps.length - 1 ? 'onizleme' : cs.step + 1);
+    }
+    else if ('czcrop' in d) openCrop(+d.czcrop);
+    else if ('czdup' in d) { const i = cs.photos.indexOf(null); if (i >= 0) { cs.photos[i] = { ...cs.photos[+d.czdup] }; renderCz() } }
+    else if ('czdel' in d) { cs.photos[+d.czdel] = null; if (cs.photos.length > 4) cs.photos = [...cs.photos.filter(Boolean), ...cs.photos.filter(x => !x)]; renderCz() }
+    else if ('czok' in d) confirmPrint();
+  });
+
+  // Paket yarım kaldıysa: boşlukları yüklenen fotoğrafları tekrarlayarak doldurma seçeneği
+  function askFill() {
+    const n = filled(), M = cs.photos.length;
+    czOk.innerHTML = `<button class="ok-x" data-okx aria-label="Kapat">${ICO.x}</button><span class="ok-i">!</span><h3>${M} ${cs.p.unit || 'fotoğraf'}lık paketin ${n} tanesi dolu</h3>
+      <p>Kalan ${M - n} baskı için başka fotoğraf ekleyebilir ya da yüklediğin fotoğrafları sırayla tekrarlayarak paketi tamamlayabilirsin.</p>
+      <div class="ok-b"><button class="btn line" data-okadd>Fotoğraf Ekle</button><button class="btn" data-okfill>Tekrarlayarak Doldur</button></div>`;
+    czOk.showModal();
+  }
+  function confirmPrint() {
+    const ph = !!cs.p.photos;
+    czOk.innerHTML = `<button class="ok-x" data-okx aria-label="Kapat">${ICO.x}</button><span class="ok-i">!</span><h3>${ph ? 'Baskı onayı' : 'Sipariş onayı'}</h3>
+      <p>${ph ? 'Onayladığın takdirde fotoğrafların ekranda gördüğün hali ile basılacaktır. Tekrar kontrol ederek düzenleme yapabilirsin.' : 'Onayladığın takdirde ürünün yazdığın ve seçtiğin hali ile hazırlanacaktır. Yazım hatası olmadığından emin ol.'}</p>
+      <div class="ok-b"><button class="btn line" data-okedit>Düzenle</button><button class="btn" data-okyes>Onayla</button></div>`;
+    czOk.showModal();
+  }
+  czOk.addEventListener('click', e => {
+    const el = e.target.closest('[data-okx],[data-okadd],[data-okfill],[data-okedit],[data-okyes]');
+    if (e.target === czOk || el?.dataset.okx !== undefined) { czOk.close(); return }
+    if (!el) return;
+    const d = el.dataset; czOk.close();
+    if ('okadd' in d) $('#czFile')?.click();
+    else if ('okfill' in d) { const src = cs.photos.filter(Boolean); cs.photos = cs.photos.map((x, i) => x || { ...src[i % src.length] }); renderCz(); toast('Paket tamamlandı. Önizlemeye geçebilirsin.') }
+    else if ('okedit' in d) czGo(cs.steps.length - 1 || '');
+    else if ('okyes' in d) finishCustom();
+  });
+  async function finishCustom() {
+    const p = cs.p;
+    let thumb = '';
+    const first = cs.photos.find(Boolean);
+    if (first) { await getPhoto(first.id); const c = document.createElement('canvas'), r = ratioOf(p, first); drawPh(c, first, r >= 1 ? 160 : 160 * r, r >= 1 ? 160 / r : 160); try { thumb = c.toDataURL('image/jpeg', .75) } catch {} }
+    const line = { key: cs.key || uid(), id: p.id, qty: 1, name: cs.name.trim(), text: cs.text.trim(), sel: { ...cs.sel }, photos: cs.photos.map(x => x && { ...x }), thumb };
+    const i = cart.findIndex(l => l.key === cs.key && cs.key);
+    if (i >= 0) { line.qty = cart[i].qty; cart[i] = line } else cart.push(line);
+    const edited = i >= 0;
+    cs = null; save(); renderCounts(); gcPhotos();
+    go('sepet');
+    toast(edited ? 'Ürün güncellendi.' : `${p.name} sepete eklendi.`);
+  }
+
+  // Fotoğraf düzenleme: kaydırma (sürükle), yakınlaştırma (iki parmak, tekerlek veya çubuk), format ve döndürme
+  function openCrop(i) {
+    const p = cs.p, ph = { ...cs.photos[i] };
+    const ov = document.createElement('div');
+    ov.className = 'crop';
+    ov.innerHTML = `<header class="cz-head"><h1>Fotoğraf Düzenleme</h1></header>
+      <div class="crop-stage"><div class="crop-frame"><canvas></canvas><i class="grid"></i></div></div>
+      <div class="crop-panel">
+        <div><h5>Format</h5><div class="crop-b"><button data-fit="1" aria-label="Fotoğrafın tamamı" title="Fotoğrafın tamamı (beyaz kenarlı)">${ICO.full}</button><button data-fit="0" aria-label="Kırp ve doldur" title="Kırp ve doldur">${ICO.crop}</button></div></div>
+        <div class="zoom"><h5>Yakınlaştır</h5><input type="range" min="1" max="4" step="0.01" aria-label="Yakınlaştır"></div>
+        <div class="rt"><h5>Fotoğrafı çevir</h5><div class="crop-b"><button class="red" data-rot="-90" aria-label="Sola döndür">${ICO.rl}</button><button class="red" data-rot="90" aria-label="Sağa döndür">${ICO.rr}</button></div></div>
+      </div>
+      <footer class="cz-foot"><button class="btn gray" data-cr="0">Düzenlemeden Çık</button><button class="btn" data-cr="1">Değişiklikleri Kaydet</button></footer>`;
+    cz.append(ov);
+    const frame = ov.querySelector('.crop-frame'), cv = frame.querySelector('canvas'), stage = ov.querySelector('.crop-stage'), zr = ov.querySelector('input');
+    let W = 0, H = 0;
+    const layout = () => {
+      const r = ratioOf(p, ph), sw = stage.clientWidth - 32, sh = stage.clientHeight - 32;
+      W = Math.min(sw, sh * r); H = W / r; frame.style.width = W + 'px'; frame.style.height = H + 'px'; draw();
+    };
+    const draw = () => {
+      clampPh(ph, W, H); drawPh(cv, ph, W, H);
+      ov.querySelectorAll('[data-fit]').forEach(b => b.classList.toggle('on', +b.dataset.fit === ph.fit));
+      zr.value = ph.z; zr.disabled = !!ph.fit; ov.querySelector('.zoom').classList.toggle('off', !!ph.fit);
+    };
+    const pts = new Map(); let pinch = 0;
+    frame.addEventListener('pointerdown', e => { frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y) } });
+    frame.addEventListener('pointermove', e => {
+      const prev = pts.get(e.pointerId); if (!prev || ph.fit) return;
+      const cur = { x: e.clientX, y: e.clientY }; pts.set(e.pointerId, cur);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) ph.z = Math.max(1, Math.min(4, ph.z * d / pinch)); pinch = d }
+      else { const { sw, sh } = geom(ph, W, H); ph.x += (cur.x - prev.x) / sw; ph.y += (cur.y - prev.y) / sh }
+      draw();
+    });
+    const up = e => { pts.delete(e.pointerId); pinch = 0 };
+    frame.addEventListener('pointerup', up); frame.addEventListener('pointercancel', up);
+    frame.addEventListener('wheel', e => { if (ph.fit) return; e.preventDefault(); ph.z = Math.max(1, Math.min(4, ph.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); draw() }, { passive: false });
+    zr.addEventListener('input', () => { ph.z = +zr.value; draw() });
+    ov.addEventListener('click', e => {
+      const b = e.target.closest('[data-fit],[data-rot],[data-cr]'); if (!b) return;
+      if (b.dataset.fit) { ph.fit = +b.dataset.fit; draw() }
+      else if (b.dataset.rot) { ph.rot = (ph.rot + +b.dataset.rot + 360) % 360; ph.x = ph.y = 0; layout() }
+      else { if (b.dataset.cr === '1') { cs.photos[i] = ph; renderCz() } ov.remove(); removeEventListener('resize', layout) }
+    });
+    addEventListener('resize', layout);
+    requestAnimationFrame(layout);
+  }
 
   // ---------- Keşfet video penceresi ----------
   const rvDlg = $('#rvDlg');
@@ -386,8 +655,11 @@
   // ---------- Sepet ----------
   function totals() {
     let sub = 0, saving = 0;
+    const qOf = {};
+    cart.forEach(l => (qOf[l.id] = (qOf[l.id] || 0) + l.qty));
     const lines = cart.map(l => {
-      const p = byId(l.id), gross = p.price * l.qty, off = p.camp ? CAMPAIGNS[p.camp].calc(l.qty, p.price) : 0;
+      const p = byId(l.id), gross = p.price * l.qty, all = qOf[l.id];
+      const off = p.camp ? CAMPAIGNS[p.camp].calc(all, p.price) * l.qty / all : 0;
       sub += gross; saving += off;
       return { ...l, p, gross, off };
     });
@@ -411,14 +683,17 @@
       <div><h1>Sepetim (${n} Ürün)</h1>
         <div class="shipline">${t.free ? 'Tebrikler, kargonuz bedava!' : `Ücretsiz kargo için <b>${tl(SHOP.freeShipping - t.net)}</b> daha ekleyin.`}<div class="bar"><i style="width:${t.free ? 100 : Math.min(100, (t.net / SHOP.freeShipping) * 100)}%"></i></div></div>
         ${t.lines.map((l, i) => `<div class="line">
-          <a class="thumb" href="#urun-${l.p.id}" style="--bg-p:${l.p.bg}">${art(l.p, l.name || undefined)}</a>
+          <a class="thumb" href="#urun-${l.p.id}" style="--bg-p:${l.p.bg}">${l.thumb ? `<img src="${l.thumb}" alt="">` : art({ ...l.p, c: lineColor(l) }, l.name || undefined)}</a>
           <div><h4>${esc(l.p.name)}</h4>
-            ${l.name ? `<div class="lnote">Yazı: ${esc(l.name)}</div>` : ''}
-            ${l.file ? `<div class="lnote">Fotoğraf: ${esc(l.file)}</div>` : ''}
+            ${Object.entries(l.sel || {}).map(([k, v]) => `<div class="lnote">${esc(k)}: ${esc(v)}</div>`).join('')}
+            ${l.name ? `<div class="lnote">${esc(l.p.field || 'Yazı')}: ${esc(l.name)}</div>` : ''}
+            ${l.text ? `<div class="lnote">Mektup: “${esc(l.text.length > 60 ? l.text.slice(0, 60) + '…' : l.text)}”</div>` : ''}
+            ${l.photos ? `<div class="lnote">${l.photos.filter(Boolean).length} fotoğraf yüklendi</div>` : ''}
             ${l.off ? `<div class="save">${CAMPAIGNS[l.p.camp].label}: −${tl(l.off)}</div>` : l.p.camp ? `<div class="save">${CAMPAIGNS[l.p.camp].label} kampanyalı</div>` : ''}
           </div>
           <div class="right"><span class="qty"><button data-q="${i}" data-d="-1" aria-label="Azalt">−</button><span>${l.qty}</span><button data-q="${i}" data-d="1" aria-label="Artır">+</button></span>
-            <span class="lp">${tl(l.gross - l.off)}</span><button class="rm" data-rm="${i}">Sil</button></div>
+            <span class="lp">${tl(l.gross - l.off)}</span>${needsCustom(l.p) ? '' : `<button class="rm" data-rm="${i}">Sil</button>`}</div>
+          ${needsCustom(l.p) ? `<div class="lacts"><a class="lbtn" href="#duzenle-${l.key}">${ICO.pen}Düzenle</a><button class="lbtn" data-dup="${i}">${ICO.copy}Çoğalt</button><button class="lbtn rmv" data-rm="${i}">${ICO.bin}Sil</button></div>` : ''}
         </div>`).join('')}
       </div>
       <aside class="sum"><h3>Sipariş Özeti</h3>
@@ -432,9 +707,10 @@
         <button class="keep" data-home>Alışverişe Devam Et</button>
       </aside></div>`;
   }
-  function addToCart(id, qty = 1, name = '', file = '', quiet) {
-    const ex = cart.find(l => l.id === id && (l.name || '') === name && (l.file || '') === file);
-    if (ex) ex.qty += qty; else cart.push({ id, qty, name, file });
+  const lineColor = l => { const o = (l.p.opts || []).find(o => o.color), v = o && o.v.find(x => x[0] === l.sel?.[o.t]); return v ? v[1] : l.p.c };
+  function addToCart(id, qty = 1, quiet) {
+    const ex = cart.find(l => l.id === id && !needsCustom(byId(id)));
+    if (ex) ex.qty += qty; else cart.push({ key: uid(), id, qty });
     save(); renderCounts();
     if (!quiet) toast(`${byId(id).name} sepete eklendi.`, 'Sepete git');
   }
@@ -443,11 +719,12 @@
   const titles = {};
   function go(h) { if (location.hash.slice(1) === h) route(); else location.hash = h }
   function show(view) {
-    ['home', 'list', 'pdp', 'cartPage'].forEach(v => ($('#' + v).hidden = v !== view));
+    ['home', 'list', 'pdp', 'cartPage', 'cz'].forEach(v => ($('#' + v).hidden = v !== view));
+    document.body.classList.toggle('cz-view', view === 'cz');
+    if (czOk.open) czOk.close();
     document.body.classList.toggle('checkout', view === 'cartPage');
     document.body.classList.toggle('pdp-view', view === 'pdp');
     closeNav(); closeSide(); closeMS(); sugg.hidden = true;
-    if (pd.open) pd.close();
     if (rvDlg.open) closeReel();
     scrollTo({ top: 0 });
   }
@@ -456,6 +733,7 @@
     let m;
     if (h === 'sepet') { renderCart(); show('cartPage') }
     else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
+    else if ((m = h.match(/^(ozellestir|duzenle)-(\w+)(?:\/(\w+))?$/)) && openCz(m[1], m[2], m[3])) show('cz')
     else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1]), '', m[1]); show('list') }
     else if (h === 'arama' && lastResult) { renderList(lastResult.title, lastResult.items, lastResult.note); show('list') }
     else { renderHome(); show('home') }
@@ -464,7 +742,7 @@
 
   // ---------- Tıklamalar ----------
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-reel],[data-rv],[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-acc],[data-gal],[data-thumb],[data-tab],#checkout,.logo,.help-link,.sg-item');
+    const el = e.target.closest('[data-reel],[data-rv],[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-dup],[data-acc],[data-gal],[data-thumb],[data-tab],#checkout,.logo,.help-link,.sg-item');
     if (!el) return;
     const ds = el.dataset;
     if (el.classList.contains('sg-item')) { sugg.hidden = true; q.blur(); return }
@@ -480,12 +758,13 @@
       $$(`[data-fav="${id}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
       toast(on ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı');
     }
-    else if (ds.custom) openCustom(byId(ds.custom));
+    else if (ds.custom) go('ozellestir-' + ds.custom);
     else if (ds.add) addToCart(+ds.add);
     else if (ds.tag) { e.preventDefault(); titles[ds.tag] = ds.title; go('k-' + ds.tag) }
     else if (ds.scroll) { const r = el.closest('.sec').querySelector('.row'); r.scrollBy({ left: +ds.scroll * r.clientWidth * 0.8, behavior: 'smooth' }) }
-    else if (ds.q) { const l = cart[+ds.q]; l.qty += +ds.d; if (l.qty < 1) cart.splice(+ds.q, 1); save(); renderCart() }
-    else if (ds.rm) { cart.splice(+ds.rm, 1); save(); renderCart() }
+    else if (ds.q) { const l = cart[+ds.q]; l.qty += +ds.d; if (l.qty < 1) cart.splice(+ds.q, 1); save(); renderCart(); if (l.qty < 1) gcPhotos() }
+    else if (ds.rm) { cart.splice(+ds.rm, 1); save(); renderCart(); gcPhotos() }
+    else if (ds.dup) { const l = cart[+ds.dup]; cart.splice(+ds.dup + 1, 0, { ...l, key: uid(), photos: l.photos && l.photos.map(x => x && { ...x }) }); save(); renderCart(); toast('Ürün çoğaltıldı. Düzenle ile farklı bir isim veya fotoğraf seçebilirsin.') }
     else if ('acc' in ds) { const li = el.parentElement, o = li.classList.toggle('open'); el.setAttribute('aria-expanded', o) }
     else if (ds.gal) setGal(galIdx + +ds.gal);
     else if (ds.thumb) setGal(+ds.thumb);
