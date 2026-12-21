@@ -1,7 +1,7 @@
 {
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
-  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, TAGN, MAIN_CATS } = window;
+  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, TAGN, MAIN_CATS, REELS } = window;
   const tl = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
   const low = s => String(s).toLocaleLowerCase('tr');
   const byId = id => P.find(p => p.id === +id);
@@ -136,9 +136,12 @@
   function renderHome() {
     $('#sections').innerHTML = SECTIONS.map((s, i) => {
       if (s.kind === 'banner') {
-        return `<section class="banner ${s.theme}"><div class="wrap banner-in">
+        return `<div class="wrap hr-wrap"><hr class="hr"></div><section class="banner" data-k="${s.key}"><div class="wrap banner-in">
           <div class="banner-txt"><h2>${s.t}</h2><p>${s.p}</p><button class="btn" data-tag="${s.tag}" data-title="${s.t}">${s.btn}</button></div>
-          <div class="card-img">${art({ type: s.art, c: '#e24c3b', c2: '#1f6b45' }, '')}</div></div></section>`;
+          <div class="card-img">${bannerArt(s.key)}</div></div></section><div class="wrap hr-wrap"><hr class="hr"></div>`;
+      }
+      if (s.kind === 'reels') {
+        return `<section class="wrap sec">${secHead(s.t, '', true)}<div class="row reels-row">${REELS.map((r, k) => { const p = byId(r.id); return `<button class="reel" data-reel="${k}" aria-label="Videoyu oynat: ${esc(r.text)}">${reelPoster(p)}<span class="play"></span><span class="cap">${esc(r.text)}</span></button>` }).join('')}</div></section>`;
       }
       const all = filterTag(s.tag);
       if (s.kind === 'row') return `<section class="wrap sec">${secHead(s.t, s.tag, true)}<div class="row">${all.map(p => card(p, s.buttons)).join('')}</div></section>`;
@@ -294,6 +297,47 @@
   }
   pd.addEventListener('click', e => { if (e.target === pd) pd.close() });
 
+  // ---------- Keşfet video penceresi ----------
+  const rvDlg = $('#rvDlg');
+  let rvIdx = 0, rvTimer = 0, rvStart = 0, rvMuted = true;
+  const ico = { x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', off: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6"/></svg>', on: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 8a5 5 0 0 1 0 8M19.5 5.5a9 9 0 0 1 0 13"/></svg>', l: '<svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>' };
+  function openReel(k) {
+    rvIdx = (k + REELS.length) % REELS.length;
+    const r = REELS[rvIdx], p = byId(r.id);
+    cancelAnimationFrame(rvTimer);
+    rvDlg.innerHTML = `<div class="rv-stage" id="rvStage">
+      <button class="rv-nav rv-prev" data-rv="-1" aria-label="Önceki video">${ico.l}</button>
+      <div class="rv-box">
+        ${r.video ? `<video src="${esc(r.video)}" playsinline autoplay ${rvMuted ? 'muted' : ''}></video>` : reelPoster(p)}
+        <button class="rv-x" id="rvX" aria-label="Kapat">${ico.x}</button>
+        <button class="rv-snd" id="rvSnd" aria-label="${rvMuted ? 'Sesi aç' : 'Sesi kapat'}">${rvMuted ? ico.off : ico.on}</button>
+        <p class="rv-cap">${esc(r.text)}</p>
+        <a class="rv-prod" href="#urun-${p.id}" style="--bg-p:${p.bg}" aria-label="${esc(p.name)}">${art(p)}</a>
+        ${r.video ? '' : '<span class="rv-note">Örnek görünüm: buraya kendi videonuz gelecek</span>'}
+        <div class="rv-bar"><i id="rvBar"></i></div>
+      </div>
+      <button class="rv-nav rv-next" data-rv="1" aria-label="Sonraki video">${ico.r}</button>
+    </div>`;
+    if (!rvDlg.open) rvDlg.showModal();
+    const v = rvDlg.querySelector('video'), bar = $('#rvBar');
+    $('#rvX').onclick = closeReel;
+    $('#rvSnd').onclick = () => { rvMuted = !rvMuted; if (v) v.muted = rvMuted; else toast('Bu örnekte henüz video yok'); $('#rvSnd').innerHTML = rvMuted ? ico.off : ico.on };
+    rvDlg.querySelector('.rv-prod').onclick = closeReel;
+    if (v) {
+      v.addEventListener('timeupdate', () => { bar.style.width = (v.currentTime / v.duration) * 100 + '%' });
+      v.addEventListener('ended', () => openReel(rvIdx + 1));
+      v.play().catch(() => {});
+    } else {
+      rvStart = performance.now();
+      const tick = t => { const f = Math.min(1, (t - rvStart) / 8000); bar.style.width = f * 100 + '%'; if (f < 1) rvTimer = requestAnimationFrame(tick); else openReel(rvIdx + 1) };
+      rvTimer = requestAnimationFrame(tick);
+    }
+  }
+  function closeReel() { cancelAnimationFrame(rvTimer); rvDlg.querySelector('video')?.pause(); if (rvDlg.open) rvDlg.close(); rvDlg.innerHTML = '' }
+  rvDlg.addEventListener('close', () => { cancelAnimationFrame(rvTimer); rvDlg.innerHTML = '' });
+  rvDlg.addEventListener('click', e => { if (e.target.id === 'rvStage') closeReel() });
+  rvDlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') openReel(rvIdx - 1); if (e.key === 'ArrowRight') openReel(rvIdx + 1) });
+
   // ---------- Sepet ----------
   function totals() {
     let sub = 0, saving = 0;
@@ -358,6 +402,7 @@
     document.body.classList.toggle('checkout', view === 'cartPage');
     closeNav(); sugg.hidden = true;
     if (pd.open) pd.close();
+    if (rvDlg.open) closeReel();
     scrollTo({ top: 0 });
   }
   function route() {
@@ -373,10 +418,12 @@
 
   // ---------- Tıklamalar ----------
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-acc],[data-gal],[data-thumb],[data-tab],#checkout,.logo,.help-link,.sg-item');
+    const el = e.target.closest('[data-reel],[data-rv],[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-acc],[data-gal],[data-thumb],[data-tab],#checkout,.logo,.help-link,.sg-item');
     if (!el) return;
     const ds = el.dataset;
     if (el.classList.contains('sg-item')) { sugg.hidden = true; q.blur(); return }
+    if (ds.reel) { openReel(+ds.reel); return }
+    if (ds.rv) { openReel(rvIdx + +ds.rv); return }
     if ('home' in ds || el.classList.contains('logo')) { e.preventDefault(); go('') }
     else if (el.classList.contains('help-link')) { e.preventDefault(); $('#yardim').scrollIntoView({ behavior: 'smooth' }) }
     else if (ds.more) { const i = +ds.more; shown[i] = (shown[i] || SECTIONS[i].limit) + 8; const y = scrollY; renderHome(); scrollTo({ top: y }) }

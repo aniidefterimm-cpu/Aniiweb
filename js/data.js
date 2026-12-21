@@ -109,16 +109,29 @@ window.OCCASIONS = [
   { t: 'Fotoğraf Baskı', tag: 'foto', p: { type: 'prints', c: '#1f6b45', c2: '#e24c3b' } }
 ];
 
-// Ana sayfa bölümleri (sırasıyla). kind: grid (ızgara), row (kaydırmalı), banner (tanıtım bandı)
+// Ana sayfa bölümleri (sırasıyla). kind: grid (ızgara), row (kaydırmalı), banner (tanıtım kartı), reels (Keşfet videoları)
 window.SECTIONS = [
   { kind: 'grid', t: 'En Beğenilenler', tag: 'best', limit: 12 },
   { kind: 'row', t: 'Yılbaşı Hediyeleri', tag: 'yilbasi' },
-  { kind: 'banner', theme: 'navy', t: 'Yılbaşı Hediyeleri', p: 'Ağacın altına isme özel bir sürpriz bırakın. Her bütçeye uygun kişiye özel yılbaşı hediyeleri burada.', btn: 'Yılbaşı Hediyeleri', tag: 'yilbasi', art: 'magnet' },
+  { kind: 'banner', key: 'yilbasi', t: 'Yılbaşı Hediyeleri', p: 'Ağacın altına isme özel bir sürpriz bırak 🎁 Herkese uygun kişiye özel yılbaşı hediyeleri burada.', btn: 'Yılbaşı Hediyeleri', tag: 'yilbasi' },
   { kind: 'grid', t: 'En Yeniler', tag: 'new', limit: 8 },
   { kind: 'row', t: 'Senin İçin Seçtiklerimiz', tag: 'custom', buttons: true },
+  { kind: 'reels', t: 'Armağanım Keşfet' },
   { kind: 'grid', t: 'Fotoğraf Baskıları', tag: 'foto', limit: 8 },
-  { kind: 'banner', theme: 'pink', t: 'Sevgiliye Hediye', p: 'Ortak fotoğrafınızla hazırlanan puzzle, yastık ve gazetelerle kalbini kazanın.', btn: 'Hemen Şimdi İncele', tag: 'sevgili', art: 'pillow' },
+  { kind: 'banner', key: 'sevgili', t: 'Sevgiliye Hediye', p: 'Sevgilini mutlu edecek hediyeyi seçemiyorsan senin için unutulmaz önerilerimiz var 🧡', btn: 'Hemen Şimdi İncele 🎁', tag: 'sevgili' },
   { kind: 'row', t: 'Kupa ve Bardaklar', tag: 'kupa' },
   { kind: 'row', t: 'Kişiye Özel Puzzle', tag: 'puzzle' },
-  { kind: 'banner', theme: 'navy', t: 'Doğum Günü Sürprizini Özel Hissettir', p: 'Yaşına ve zevkine göre seçilmiş, isimle hazırlanan doğum günü hediyeleri.', btn: 'Doğum Günü Hediyelerini Keşfet', tag: 'dogumgunu', art: 'box' }
+  { kind: 'banner', key: 'dogumgunu', t: 'Doğum Günü Sürpriziyle Özel Hissettir!', p: 'Ona özel doğum günü hediyelerini sevgiyle paketliyoruz.', btn: 'Doğum Günü Hediyelerini Keşfet', tag: 'dogumgunu' }
+];
+
+// Keşfet videoları (Reels). Her biri bir ürüne bağlanır.
+// Videonuzu eklemek için dosyayı videos/ klasörüne koyup video: 'videos/dosya.mp4' yazın.
+// Video yoksa ürün görseli gösterilir.
+window.REELS = [
+  { id: 1, text: 'Sevdiklerinize unutulmaz bir hediye: fotoğraflı kar küresinin salladıkça uçuşan karlarını videomuzda izleyin.', video: '' },
+  { id: 18, text: 'Sürpriz hediye kutusunun içinden neler çıkıyor? Kupa, çikolata ve not kartıyla hazırladığımız kutuyu açıyoruz.', video: '' },
+  { id: 9, text: 'Yılbaşı sofrasına isimli cam bardaklar: kokina desenli ikili setimizi yakından inceleyin.', video: '' },
+  { id: 4, text: 'Kapağına dokununca sıcaklığı gösteren isimli termosumuzun nasıl çalıştığını videoda görün.', video: '' },
+  { id: 11, text: 'Ay lambası 16 farklı renkte yanıyor! İsim yazılı ahşap kaidesiyle birlikte izleyin.', video: '' },
+  { id: 3, text: 'Kendi fotoğrafınızdan 1000 parça puzzle: kutudan çıkıp tamamlanana kadar.', video: '' }
 ];

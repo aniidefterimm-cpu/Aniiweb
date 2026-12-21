@@ -33,3 +33,43 @@ window.art = function (p, label, attrs = '') {
   };
   return `<svg viewBox="0 0 200 200" ${attrs} role="img" aria-label="${esc(p.name || '')}">${(D[p.type] || D.box)()}</svg>`;
 };
+
+// Tanıtım kartlarının hareketli çizimleri (yılbaşı ağacı, kalp, doğum günü pastası)
+window.bannerArt = function (key) {
+  if (key === 'yilbasi') return `<svg class="ba ba-tree" viewBox="0 0 220 220" role="img" aria-label="Süslü yılbaşı ağacı">
+    <rect width="220" height="220" fill="#f6f8f8"/>
+    ${[[30, 40], [190, 30], [40, 120], [196, 110], [150, 22], [70, 18]].map(([x, y], i) => `<circle class="tw" style="animation-delay:${i * .35}s" cx="${x}" cy="${y}" r="2" fill="#d5dde0"/>`).join('')}
+    <ellipse cx="110" cy="198" rx="62" ry="7" fill="#e3e9ec"/>
+    <rect x="102" y="172" width="16" height="22" fill="#8a5a3c"/>
+    <path d="M110 34 64 96h22l-34 42h24l-36 44h140l-36-44h24l-34-42h22z" fill="#2f7d55"/>
+    <path d="M110 34v148h70l-36-44h24l-34-42h22z" fill="#25663f"/>
+    ${[[92, 80, '#f2c14e'], [124, 92, '#e2453c'], [84, 120, '#e2453c'], [132, 132, '#f2c14e'], [76, 160, '#f2c14e'], [104, 150, '#e2453c'], [150, 166, '#f2c14e']].map(([x, y, c], i) => `<circle class="tw" style="animation-delay:${i * .25}s" cx="${x}" cy="${y}" r="4" fill="${c}"/>`).join('')}
+    <g class="star"><path d="M110 14l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#f2c14e"/>
+      <path d="M110 2v6M94 8l4 5M126 8l-4 5M88 24h6M126 24h6" stroke="#f2c14e" stroke-width="2" stroke-linecap="round" class="rays"/></g>
+    <g class="orn"><path d="M156 120v14" stroke="#c99a3c" stroke-width="2"/><rect x="151" y="130" width="10" height="7" rx="1.5" fill="#d9b05b"/>
+      <circle cx="156" cy="156" r="21" fill="#e2453c"/><circle cx="149" cy="148" r="5" fill="#ffffff40"/>
+      <text x="156" y="164" text-anchor="middle" font-family="'Brush Script MT','Segoe Script',cursive" font-style="italic" font-size="24" fill="#fff">A</text></g>
+  </svg>`;
+  if (key === 'sevgili') return `<svg class="ba ba-heart" viewBox="0 0 220 220" role="img" aria-label="Kalp">
+    ${[[110, 40], [168, 82], [150, 160], [70, 160], [52, 82]].map(([x, y], i) => `<circle class="dot" style="animation-delay:${i * .2}s" cx="${x}" cy="${y}" r="4" fill="#ff9f1c"/>`).join('')}
+    <path class="hp" d="M110 150c-26-17-42-33-42-51 0-12 9-21 21-21 9 0 16 5 21 13 5-8 12-13 21-13 12 0 21 9 21 21 0 18-16 34-42 51z" fill="none" stroke="#ff6a3d" stroke-width="7" stroke-linejoin="round"/>
+  </svg>`;
+  return `<svg class="ba ba-cake" viewBox="0 0 220 220" role="img" aria-label="Doğum günü pastası">
+    <circle cx="110" cy="110" r="96" fill="#8ea2c6"/><circle cx="110" cy="110" r="88" fill="#fff"/><circle cx="110" cy="110" r="82" fill="#0f3b7d"/>
+    ${[80, 110, 140].map((x, i) => `<rect x="${x - 5}" y="64" width="10" height="34" rx="2" fill="#f6a623"/><path class="fl" style="animation-delay:${i * .15}s" d="M${x} 44c6 7 7 12 0 18-7-6-6-11 0-18z" fill="#ff5a4e"/>`).join('')}
+    <path d="M58 100h104v58H58z" fill="#ffd21f"/>
+    <path d="M58 98h104v16c-6 0-6 10-13 10s-6-10-13-10-6 12-13 12-6-12-13-12-6 10-13 10-6-10-13-10-6 10-13 10-6-10-13-10z" fill="#ff3d6b"/>
+    <path d="M50 158h120" stroke="#cfd7e6" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+};
+
+// Keşfet videolarının kapak görseli (video yokken): ışıklı arka plan üzerinde ürün
+window.reelPoster = function (p) {
+  const lights = [[30, 40, '#ffd166'], [170, 60, '#ef476f'], [60, 120, '#ffd166'], [150, 150, '#06d6a0'], [40, 230, '#ef476f'], [180, 250, '#ffd166'], [110, 30, '#ffffff'], [90, 300, '#ffd166'], [20, 310, '#ef476f'], [175, 320, '#ffffff']];
+  return `<svg class="poster" viewBox="0 0 200 356" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><radialGradient id="rg${p.id}" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="${p.bg}"/><stop offset=".55" stop-color="${p.c || '#7a1f2b'}" stop-opacity=".55"/><stop offset="1" stop-color="#1b0f12"/></radialGradient></defs>
+    <rect width="200" height="356" fill="#1b0f12"/><rect width="200" height="356" fill="url(#rg${p.id})"/>
+    ${lights.map(([x, y, c], i) => `<circle cx="${x}" cy="${y}" r="${6 + (i % 3) * 4}" fill="${c}" opacity=".35"/>`).join('')}
+    ${art(p, undefined, 'x="20" y="90" width="160" height="160"')}
+  </svg>`;
+};

@@ -12,6 +12,8 @@ Kişiye özel hediyeler için hazırlanmış, kurulum gerektirmeyen bir e-ticare
 - Özelleştirme: isim yazınca önizlemede görünür, fotoğraf yükleme, adet seçimi
 - Sepet sayfası: adet değiştirme, "5 al 4 öde" ve "2. ürün %30" kampanyalarının otomatik hesabı,
   ücretsiz kargo çubuğu (1.250 TL üzeri)
+- Hareketli tanıtım kartları (Yılbaşı, Sevgiliye Hediye, Doğum Günü)
+- Keşfet: dikey video kartları ve tıklayınca açılan video oynatıcı (`js/data.js` → `REELS`)
 - Favoriler, kategori sayfaları, sıralama; sepet ve favoriler tarayıcıda saklanır
 - Sayfaların kendi adresi vardır (ör. `#urun-5`, `#sepet`, `#k-sevgili`); tarayıcının geri tuşu çalışır
 
@@ -21,7 +23,8 @@ Kişiye özel hediyeler için hazırlanmış, kurulum gerektirmeyen bir e-ticare
 | Site adı, telefon, e-posta, kargo sınırı | `js/data.js` → `SHOP` |
 | Ürünler, fiyatlar, etiketler | `js/data.js` → `PRODUCTS` |
 | Menü ve alt menüler | `js/data.js` → `MENU` |
-| Ana sayfa bölümlerinin sırası | `js/data.js` → `SECTIONS` |
+| Ana sayfa bölümlerinin sırası, kart yazıları | `js/data.js` → `SECTIONS` |
+| Keşfet videoları | `videos/` klasörüne .mp4 koyun, `js/data.js` → `REELS` içinde `video: 'videos/dosya.mp4'` yazın |
 | Renkler | `css/style.css` en üstteki `--brand`, `--deep`, `--sun` |
 | Logo yazısı | `index.html` içindeki `Armağan<span>ım</span>` |
 
