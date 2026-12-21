@@ -98,7 +98,11 @@ window.applyCatalog = function (ov) {
   for (const k in _SHOPT0) SHOP[k] = typeof sh[k] === 'string' && (sh[k] || k === 'announce' || k === 'announceTag') ? sh[k] : _SHOPT0[k];
   if (ov.pages) SHOP.pages = ov.pages;
   // ödenen siparişlerden sayılan satış adetleri ("Çok Satanlar" sıralaması)
-  PRODUCTS.forEach(p => (p.sold = (ov.sold || {})[p.id] || 0));
+  PRODUCTS.forEach(p => {
+    p.sold = (ov.sold || {})[p.id] || 0;
+    // stok takibi: kalan = stok - (stok girildikten sonra satılan); 0 ise tükendi
+    if (p.stock != null) { p.left = Math.max(0, p.stock - (p.sold - (p.stockAt || 0))); if (!p.left) p.out = true } else delete p.left;
+  });
 };
 
 window.PRODUCTS = [

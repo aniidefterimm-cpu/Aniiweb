@@ -71,12 +71,15 @@ export async function onRequest(ctx) {
 async function createOrder(req, env) {
   const b = await req.json().catch(() => null);
   if (!b || !Array.isArray(b.lines) || !b.lines.length || b.lines.length > 50) return fail(400, 'Sepet boş ya da geçersiz.');
-  const lines = [];
+  const lines = [], want = {};
+  if (PRODUCTS.some(p => p.stock != null)) applyCatalog({ ...OV, sold: (await env.ORDERS.get('cfg:sold', 'json')) || {} }); // kalan stok için
   for (const l of b.lines) {
     const p = byId(l.id), qty = +l.qty;
     if (!p) return fail(400, 'Sepette artık satılmayan bir ürün var. Lütfen sepetinizi yenileyin.');
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) return fail(400, 'Ürün adedi geçersiz.');
     if (p.out) return fail(400, `${p.name} şu an tükendi. Lütfen sepetinizden çıkarın.`);
+    want[p.id] = (want[p.id] || 0) + qty;
+    if (p.left != null && want[p.id] > p.left) return fail(400, `${p.name}: stokta ${p.left} adet kaldı. Lütfen adedi azaltın.`);
     const line = { id: p.id, qty, title: p.name, ...(p.print ? { print: p.print } : {}) };
     if (needsCustom(p)) {
       const sel = {};
@@ -345,6 +348,10 @@ function cleanProduct(v, tags, isNew) {
     }
     if (!p.opts.length) p.opts = null;
   }
+  if (has('stock')) { // stok adedi; boş = takip yok
+    if (v.stock === '' || v.stock === false) p.stock = null;
+    else { p.stock = num(v.stock, 0, 100000); if (Number.isNaN(p.stock) || p.stock % 1) return { error: 'stok adedi 0-100000 arası tam sayı olmalı' } }
+  }
   if (has('imgs')) {
     if (!Array.isArray(v.imgs) || v.imgs.length > 8 || v.imgs.some(x => typeof x !== 'string' || !IMG_RE.test(x))) return { error: 'ürün fotoğrafları geçersiz' };
     p.imgs = v.imgs.length ? v.imgs : null;
@@ -445,7 +452,7 @@ async function admin(req, env, parts, url) {
     }
   }
   if (parts[1] === 'katalog') {
-    if (req.method === 'GET') return json(OV);
+    if (req.method === 'GET') return json({ ...OV, sold: (await env.ORDERS.get('cfg:sold', 'json')) || {} });
     if (req.method === 'PUT') {
       const b = await req.json().catch(() => null);
       if (!b) return fail(400, 'Geçersiz veri.');
@@ -494,8 +501,15 @@ async function admin(req, env, parts, url) {
           out.slides.push(r.s);
         }
       }
+      // stok: adet değiştiyse o anki satış sayısı not edilir; kalan = stok - (satış - stockAt)
+      const soldNow = (await env.ORDERS.get('cfg:sold', 'json')) || {};
+      for (const k of ['p', 'np']) for (const [id, p] of Object.entries(out[k])) {
+        const prev = (OV[k] || {})[id] || {};
+        if (p.stock == null) { delete p.stockAt; continue }
+        p.stockAt = prev.stock === p.stock && Number.isFinite(prev.stockAt) ? prev.stockAt : soldNow[id] || 0;
+      }
       await env.ORDERS.put('cfg:catalog', JSON.stringify(out));
-      return json(out);
+      return json({ ...out, sold: soldNow });
     }
   }
   if (req.method === 'POST' && parts[1] === 'baski') { // toplu: { items: [{ id, line }], done }

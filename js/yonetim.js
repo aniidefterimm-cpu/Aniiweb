@@ -57,12 +57,12 @@
   async function loadAll(force) {
     if (S.orders && !force) return;
     const [o, ov, st, pg] = await Promise.all([api('siparisler'), api('katalog'), api('durum'), api('sayfalar')]);
-    S.orders = o; S.ov = normOv(ov); S.edit = clone(S.ov); S.status = st; S.pages = pg || {};
+    S.orders = o; S.sold = ov.sold || {}; S.ov = normOv(ov); S.edit = clone(S.ov); S.status = st; S.pages = pg || {};
     applyCatalog(S.ov);
   }
   async function saveCatalog(msg = 'Kaydedildi · sitede en geç 1 dakikada görünür') {
     const r = await api('katalog', { method: 'PUT', body: S.edit });
-    S.ov = normOv(r); S.edit = clone(S.ov); applyCatalog(S.ov); toast(msg);
+    S.sold = r.sold || S.sold || {}; S.ov = normOv(r); S.edit = clone(S.ov); applyCatalog(S.ov); toast(msg);
   }
   const dirty = () => S.edit && JSON.stringify(S.edit) !== JSON.stringify(S.ov);
   function toast(msg) {
@@ -404,6 +404,8 @@
   const isNewP = id => !!S.edit.np[id];
   const pOf = id => (isNewP(id) ? S.edit.np[id] : { ...BASEP(id), ...(S.edit.p[id] || {}) });
   const stateOf = id => (isNewP(id) ? S.edit.np[id].state : S.edit.p[id]?.state) || 'sale';
+  // kalan stok (kayıtlı hâle göre; stok yeni değiştirildiyse girilen adet)
+  const leftOf = id => { const e = pOf(id), s = (isNewP(id) ? S.ov.np : S.ov.p)[id] || {}; if (e.stock == null || e.stock === '') return null; return s.stock === e.stock && Number.isFinite(s.stockAt) ? Math.max(0, e.stock - ((S.sold || {})[id] || 0) + s.stockAt) : +e.stock };
   function setQuick(id, k, v) {
     if (isNewP(id)) { const n = S.edit.np[id]; if (k === 'state') v === 'sale' ? delete n.state : (n.state = v); else if (k === 'old') v === '' ? delete n.old : (n.old = v); else n[k] = v; return }
     const b = BASEP(id), o = (S.edit.p[id] ||= {});
@@ -423,7 +425,7 @@
       <div class="search">${ic('search')}<input class="inp" id="pq" type="search" placeholder="Ürün ara" value="${esc(S.pq)}"></div></div>
       <div class="chips">${[['all', 'Tümü', ids.length], ['new', 'Eklediklerim', cnt('new')], ['sale', 'Satışta', cnt('sale')], ['out', 'Tükendi', cnt('out')], ['hidden', 'Gizli', cnt('hidden')], ['chg', 'Değiştirilen', cnt('chg')]].map(([k, t, n]) => `<button class="chip${S.pf === k ? ' on' : ''}" data-pf="${k}">${t}<i>${n}</i></button>`).join('')}</div>
       <div class="plist">${list.map(id => { const p = pOf(id), st = stateOf(id); return `<div class="prow${changed(id) ? ' dirty' : ''}${st === 'hidden' ? ' hid' : ''}" data-id="${id}">
-        <span class="th" style="--bg-p:${p.bg}">${art(p)}</span><a class="nm" href="#urun/${id}">${esc(p.name)}<small>#${id}${id >= 1000 ? ' · eklendi' : ''} · ${esc((p.tags || []).map(t => SHORTN[t] || t).slice(0, 3).join(', '))}</small></a><a class="ed" href="#urun/${id}">Düzenle</a>
+        <span class="th" style="--bg-p:${p.bg}">${art(p)}</span><a class="nm" href="#urun/${id}">${esc(p.name)}<small>#${id}${id >= 1000 ? ' · eklendi' : ''}${leftOf(id) != null ? ` · <b class="${leftOf(id) ? '' : 'bad-t'}">stok ${leftOf(id)}</b>` : ''} · ${esc((p.tags || []).map(t => SHORTN[t] || t).slice(0, 3).join(', '))}</small></a><a class="ed" href="#urun/${id}">Düzenle</a>
         <div class="pctl"><label>Fiyat (TL)<input class="inp" data-k="price" inputmode="decimal" value="${num(p.price)}"></label>
           <label>Eski fiyat<input class="inp" data-k="old" inputmode="decimal" placeholder="yok" value="${num(p.old)}"></label>
           <label>Durum<select class="inp" data-k="state">${[['sale', 'Satışta'], ['out', 'Tükendi'], ['hidden', 'Gizli']].map(([v, t]) => `<option value="${v}"${st === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></div>` }).join('') || '<p class="empty">Ürün bulunamadı.</p>'}</div>
@@ -450,7 +452,7 @@
   const RATIOS = ['1:1', '2:3', '3:4', '4:5', '5:7', '3:2', '4:3', '16:9'];
   function toForm(p) {
     const kind = p.letter ? 'mektup' : p.photos && p.custom ? 'fotoisim' : p.photos ? 'foto' : p.custom ? 'isim' : 'hazir';
-    return { name: p.name || '', desc: p.desc || '', price: num(p.price), old: num(p.old), tags: [...(p.tags || [])], imgs: [...(p.imgs || [])], type: p.type || 'journal', c: p.c || '#e2523a', c2: p.c2 || '#f2b84b', bg: p.bg || '#f6efe9',
+    return { name: p.name || '', desc: p.desc || '', price: num(p.price), old: num(p.old), stock: p.stock ?? '', tags: [...(p.tags || [])], imgs: [...(p.imgs || [])], type: p.type || 'journal', c: p.c || '#e2523a', c2: p.c2 || '#f2b84b', bg: p.bg || '#f6efe9',
       camp: p.camp || '', free: !!p.free, isNew: !!p.isNew, kind, field: p.field || '', label: p.label || '', photos: p.photos || 10, minPhotos: p.minPhotos || '', ratio: p.ratio || '2:3', fixed: !!p.fixed, slot: p.slot || '', unit: p.unit || '', minPx: p.minPx || '',
       print: p.print ? { ...p.print } : { w: '', h: '', kind: 'photo', label: '', copies: '' }, opts: clone(p.opts || []) };
   }
@@ -459,7 +461,7 @@
     const pr = f.print, hasPr = ph && +dec(pr.w) > 0 && +dec(pr.h) > 0;
     const print = hasPr ? { w: +dec(pr.w), h: +dec(pr.h), kind: pr.kind, label: String(pr.label || '').trim() || `${num(dec(pr.w))}x${num(dec(pr.h))}` } : false;
     if (print && +pr.copies > 1) print.copies = +pr.copies;
-    return { name: f.name.trim(), desc: f.desc.trim(), price: dec(f.price), old: f.old === '' ? 0 : dec(f.old), tags: f.tags, imgs: f.imgs, type: f.type, c: f.c, c2: f.c2, bg: f.bg, camp: f.camp, free: f.free, isNew: f.isNew,
+    return { name: f.name.trim(), desc: f.desc.trim(), price: dec(f.price), old: f.old === '' ? 0 : dec(f.old), stock: String(f.stock).trim() === '' ? null : +String(f.stock).trim(), tags: f.tags, imgs: f.imgs, type: f.type, c: f.c, c2: f.c2, bg: f.bg, camp: f.camp, free: f.free, isNew: f.isNew,
       custom: cu, letter: f.kind === 'mektup', field: cu ? f.field.trim() || (f.kind === 'mektup' ? 'Mektubun alıcısının adı' : 'Yazılacak isim') : '', label: f.label.trim(),
       photo: ph, photos: ph ? +f.photos : 0, minPhotos: ph ? +f.minPhotos || 0 : 0, ratio: ph ? f.ratio : '', fixed: ph ? f.fixed : false, slot: ph ? f.slot.trim() : '', unit: ph ? f.unit : '', minPx: ph ? +f.minPx || 0 : 0, print,
       opts: f.opts.map(o => ({ t: o.t.trim(), ...(o.color ? { color: true } : {}), v: o.v.filter(v => v[0].trim()).map(v => [v[0].trim(), (v[1] || '').trim()]) })).filter(o => o.t && o.v.length) };
@@ -474,6 +476,7 @@
     for (const k of Object.keys(v)) if (!PH_KEYS.includes(k) && !same(k)) out[k] = v[k];
     if (PH_KEYS.some(k => !same(k))) PH_KEYS.forEach(k => (out[k] = v[k]));
     if ('old' in out && !out.old) out.old = 0;
+    if (v.stock === 0) out.stock = 0; // 0 = tükendi (yok sayılmasın)
     return out;
   }
   function vUrun(ref) {
@@ -495,6 +498,7 @@
         ${fld('name', 'Ürün adı', 'maxlength="120"')}
         <label class="fld"><span>Açıklama</span><textarea data-f="desc" maxlength="3000" rows="4">${esc(f.desc)}</textarea></label>
         <div class="grid2">${fld('price', 'Fiyat (TL)', 'inputmode="decimal"')}${fld('old', 'Eski fiyat (TL)', 'inputmode="decimal" placeholder="yok"', 'Üstü çizili gösterilir')}</div>
+        ${fld('stock', 'Stok adedi', 'inputmode="numeric" placeholder="takip yok"', id !== null && leftOf(id) != null ? `Şu an kalan: <b>${leftOf(id)}</b>. Ödenen her sipariş stoktan düşer; 0 olunca ürün "Tükendi" görünür. Boş bırakırsanız stok takibi yapılmaz.` : 'Ödenen her sipariş stoktan düşer; 0 olunca ürün "Tükendi" görünür. Boş bırakırsanız stok takibi yapılmaz.')}
         <span class="small" style="font-weight:500">Durum</span><div class="seg" style="--n:3;margin-top:5px">${[['sale', 'Satışta'], ['out', 'Tükendi'], ['hidden', 'Gizli']].map(([k, t]) => `<button data-state="${k}" class="${F.state === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
       <section class="card"><h2>Kategoriler</h2>
         <div class="chips wrap">${CATS().map(k => `<button class="chip${f.tags.includes(k) ? ' on' : ''}" data-tag="${k}">${esc(SHORTN[k])}</button>`).join('')}</div>
@@ -585,7 +589,7 @@
     };
     $('#fsave').onclick = async () => {
       const v = fromForm(f), err = $('#ferr');
-      const problem = v.name.length < 2 ? 'Ürün adını yazın.' : !(v.price > 0) ? 'Fiyatı yazın.' : !v.tags.length ? 'En az bir kategori seçin.'
+      const problem = v.name.length < 2 ? 'Ürün adını yazın.' : !(v.price > 0) ? 'Fiyatı yazın.' : !v.tags.length ? 'En az bir kategori seçin.' : v.stock != null && !(Number.isInteger(v.stock) && v.stock >= 0 && v.stock <= 100000) ? 'Stok adedi 0 veya daha büyük bir tam sayı olmalı.'
         : ph && !(v.photos >= 1 && v.photos <= 200) ? 'En fazla fotoğraf sayısı 1 ile 200 arasında olmalı.' : ph && v.minPhotos > v.photos ? 'En az fotoğraf, en fazladan büyük olamaz.'
         : f.opts.some(o => !o.t.trim() && o.v.some(x => x[0].trim())) ? 'Seçenek grubuna ad verin.' : '';
       if (problem) { err.textContent = problem; err.scrollIntoView({ block: 'center' }); return }

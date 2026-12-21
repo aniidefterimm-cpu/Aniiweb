@@ -300,6 +300,7 @@
               ${rel.map(x => `<a class="rel-row${x === p ? ' cur' : ''}" href="#urun-${x.id}"><span class="th" style="--bg-p:${x.bg}">${art(x)}</span><span class="nm"><span class="rate">${x.reviews ? `${stars(x.rating)} (${x.reviews})` : ''}</span><b>${esc(x.name)}</b></span><span class="pr">${x.old ? `<s>${tl(x.old)}</s>` : ''}<strong>${tl(x.price)}</strong></span></a>`).join('')}
             </div>` : ''}
             <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Siparişiniz</b> ${esc(SHOP.shipNote)}</span></div>
+            ${p.left && p.left <= 5 ? `<p class="lowstock">Stokta son ${p.left} adet</p>` : ''}
             <div class="buyrow">
               <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
               ${p.out ? '<button class="btn sold" disabled>Tükendi</button>' : needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}<span>Özelleştir<span class="hide-m"> &amp; Sepete Ekle</span></span></button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
@@ -599,6 +600,7 @@
     if (first) { await getPhoto(first.id); const c = document.createElement('canvas'), r = ratioOf(p, first); drawPh(c, first, r >= 1 ? 160 : 160 * r, r >= 1 ? 160 / r : 160); try { thumb = c.toDataURL('image/jpeg', .75) } catch {} }
     const line = { key: cs.key || uid(), id: p.id, qty: 1, name: cs.name.trim(), text: cs.text.trim(), sel: { ...cs.sel }, photos: cs.photos.map(x => x && { ...x }), thumb };
     const i = cart.findIndex(l => l.key === cs.key && cs.key);
+    if (i < 0 && p.left != null && inCart(p.id) >= p.left) { toast(`Bu üründen stokta ${p.left} adet var.`); return }
     if (i >= 0) { line.qty = cart[i].qty; cart[i] = line } else cart.push(line);
     const edited = i >= 0;
     cs = null; save(); renderCounts(); gcPhotos();
@@ -736,8 +738,10 @@
       </aside></div>`;
   }
   const lineColor = l => { const o = (l.p.opts || []).find(o => o.color), v = o && o.v.find(x => x[0] === l.sel?.[o.t]); return v ? v[1] : l.p.c };
+  const inCart = id => cart.reduce((a, l) => a + (l.id === id ? l.qty : 0), 0);
   function addToCart(id, qty = 1, quiet) {
     if (byId(id).out) { toast('Bu ürün şu an tükendi.'); return }
+    const lf = byId(id).left; if (lf != null && inCart(id) + qty > lf) { toast(`Bu üründen stokta ${lf} adet var.`); return }
     const ex = cart.find(l => l.id === id && !needsCustom(byId(id)));
     if (ex) ex.qty += qty; else cart.push({ key: uid(), id, qty });
     save(); renderCounts();
@@ -1048,7 +1052,7 @@
     else if (ds.add) addToCart(+ds.add);
     else if (ds.tag) { e.preventDefault(); titles[ds.tag] = ds.title; go('k-' + ds.tag) }
     else if (ds.scroll) { const r = el.closest('.sec').querySelector('.row'); r.scrollBy({ left: +ds.scroll * r.clientWidth * 0.8, behavior: 'smooth' }) }
-    else if (ds.q) { const l = cart[+ds.q]; l.qty += +ds.d; if (l.qty < 1) cart.splice(+ds.q, 1); save(); renderCart(); if (l.qty < 1) gcPhotos() }
+    else if (ds.q) { const l = cart[+ds.q], lf = byId(l.id).left; if (+ds.d > 0 && lf != null && inCart(l.id) >= lf) { toast(`Bu üründen stokta ${lf} adet var.`); return } l.qty += +ds.d; if (l.qty < 1) cart.splice(+ds.q, 1); save(); renderCart(); if (l.qty < 1) gcPhotos() }
     else if (ds.rm) { cart.splice(+ds.rm, 1); save(); renderCart(); gcPhotos() }
     else if (ds.dup) { const l = cart[+ds.dup]; cart.splice(+ds.dup + 1, 0, { ...l, key: uid(), photos: l.photos && l.photos.map(x => x && { ...x }) }); save(); renderCart(); toast('Ürün çoğaltıldı. Düzenle ile farklı bir isim veya fotoğraf seçebilirsin.') }
     else if ('acc' in ds) { const li = el.parentElement, o = li.classList.toggle('open'); el.setAttribute('aria-expanded', o) }
