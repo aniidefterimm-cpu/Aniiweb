@@ -57,7 +57,8 @@ window.cartTotals = function (lines) {
 // Site açılırken /api/katalog.js bu fonksiyonu çağırır; ödeme sunucusu da aynı değişiklikleri uygular.
 // ov = { p: { [id]: { ...değişen alanlar, state: 'sale' | 'out' | 'hidden' } },   // bu dosyadaki ürünler
 //        np: { [id]: { ...tam ürün, state } },                                   // panelden eklenen ürünler
-//        cats: { [anahtar]: 'Kategori adı' }, shop: { shippingFee, freeShipping, payTimeoutMin } }
+//        cats: { [anahtar]: 'Kategori adı' }, shop: { shippingFee, freeShipping, payTimeoutMin },
+//        slides: [ ...ana sayfa bannerları (SLIDES biçiminde), hidden: true olanlar gösterilmez ] }
 window.applyCatalog = function (ov) {
   ov = ov || {};
   const clone = x => JSON.parse(JSON.stringify(x));
@@ -65,6 +66,7 @@ window.applyCatalog = function (ov) {
     window._BASE = clone(PRODUCTS);
     window._SHOP0 = { shippingFee: SHOP.shippingFee, freeShipping: SHOP.freeShipping, payTimeoutMin: SHOP.payTimeoutMin };
     window._CAT0 = { TAGN: { ...TAGN }, SHORTN: { ...SHORTN }, MAIN: [...MAIN_CATS], MENU: [...MENU] };
+    window._SLIDES0 = clone(window.SLIDES || []);
   }
   const out = [];
   const put = (src, o) => {
@@ -86,6 +88,8 @@ window.applyCatalog = function (ov) {
     TAGN[k] = n; SHORTN[k] = n; MAIN_CATS.push(k);
     MENU.splice(at < 0 ? MENU.length : at + i, 0, { t: n, tag: k });
   });
+  // ana sayfa bannerları: panelde kaydedildiyse onlar (gizliler hariç), yoksa bu dosyadaki SLIDES
+  if (window.SLIDES) { SLIDES.length = 0; SLIDES.push(...clone(Array.isArray(ov.slides) ? ov.slides : _SLIDES0).filter(s => !s.hidden)) }
   const sh = ov.shop || {};
   for (const k in _SHOP0) SHOP[k] = sh[k] >= 0 && sh[k] !== null && sh[k] !== '' ? +sh[k] : _SHOP0[k];
 };
@@ -196,13 +200,13 @@ window.OCCASIONS = [
 //   Kendi banner görselinizi kullanmak için: img: 'img/banner1.jpg' (masaüstü, ör. 1180x340), imgM: 'img/banner1-m.jpg' (telefon, ör. 750x450).
 //   img verilirse yazılar ve çizimler yerine yalnızca görsel gösterilir (başlık t yine ekran okuyucular için yazılmalı).
 window.SLIDES = [
-  { kicker: 'Yılbaşı koleksiyonu', t: 'Yeni yılın ilk sayfası', p: '2027 anı defterleri, yılbaşı stickerları ve hediyelik setler burada.', btn: 'Koleksiyonu Gör', tag: 'yilbasi', bg: '#1f5a3f', fg: '#fff',
+  { kicker: 'Yılbaşı koleksiyonu', t: 'Yeni yılın ilk sayfası', p: '2027 anı defterleri, yılbaşı stickerları ve hediyelik setler burada.', btn: 'Koleksiyonu Gör', tag: 'yilbasi', bg: '#1f5a3f', fg: '#ffffff',
     art: [{ type: 'journal', c: '#2f7d55', c2: '#f2c14e', label: '2027' }, { type: 'stickers', c: '#e2453c', c2: '#f2c14e' }, { type: 'set', c: '#e2453c', c2: '#f2c14e' }] },
   { kicker: 'Polaroid baskı', t: 'Telefonundaki anılar elinde olsun', p: 'Fotoğraflarını yükle, kırp, onayla. Polaroid baskıların 1–3 iş gününde kargoda.', btn: 'Hemen Bastır', tag: 'polaroid', title: 'Polaroid Baskı', bg: '#fde8df', fg: '#0b2a3c',
     art: [{ type: 'polaroid', c: '#e24c3b', c2: '#1f6b45' }, { type: 'prints', c: '#1f6b45', c2: '#e24c3b' }, { type: 'strip', c: '#0b2a3c', c2: '#f2b84b' }] },
   { kicker: 'Kişiye özel', t: 'Kapağında senin adın yazsın', p: 'İsimli kapak, kalın krem sayfalar ve fotoğraf köşeleriyle anı defterleri.', btn: 'Anı Defterlerini Keşfet', tag: 'defter', bg: '#f6efe4', fg: '#0b2a3c',
     art: [{ type: 'journal', c: '#d6245f', c2: '#ffc0d3', label: 'Defne' }, { type: 'washi', c: '#f08fa8', c2: '#7cc6b8' }, { type: 'pattern', c: '#1f6b45', c2: '#efe3d6' }] },
-  { kicker: 'Mail Club', t: 'Her ay kapına bir zarf', p: 'Mektup, sticker ve desenli kâğıtlarla dolu sürpriz zarf her ay posta kutunda.', btn: 'Mail Club\'a Katıl', tag: 'mailclub', bg: '#0b2a3c', fg: '#fff',
+  { kicker: 'Mail Club', t: 'Her ay kapına bir zarf', p: 'Mektup, sticker ve desenli kâğıtlarla dolu sürpriz zarf her ay posta kutunda.', btn: 'Mail Club\'a Katıl', tag: 'mailclub', bg: '#0b2a3c', fg: '#ffffff',
     art: [{ type: 'club', c: '#e2453c', c2: '#f2b84b', label: 'Zeynep' }, { type: 'postcard', c: '#7cc6b8', c2: '#f2b84b' }, { type: 'seal', c: '#b3261e', c2: '#f2c14e' }] }
 ];
 

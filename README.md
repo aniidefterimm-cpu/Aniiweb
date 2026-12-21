@@ -41,7 +41,7 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 | Ürünler, fiyatlar, etiketler (dosyadan) | `js/data.js` → `PRODUCTS` |
 | Ürün seçenekleri, fotoğraf sayısı ve baskı oranı | `js/data.js` → ürünlerdeki `opts`, `photos`, `ratio`, `slot`, `minPx`, `letter`, baskı ölçüsü `print` (dosyanın başında açıklaması var) |
 | Ürün çizim türleri (journal, set, stickers, washi, pattern, polaroid, prints, strip, frame, letter, club, postcard, seal) | `js/art.js` |
-| Ana sayfanın en üstündeki banner slider (yazılar, renkler, çizimler ya da kendi banner görselleriniz) | `js/data.js` → `SLIDES` |
+| Ana sayfanın en üstündeki banner slider (yazılar, renkler, çizimler ya da kendi banner görselleriniz) | Yönetim paneli → Ayarlar → Ana sayfa bannerları (başlangıç hâli: `js/data.js` → `SLIDES`) |
 | Ana sayfadaki kategori kutucukları (telefonda 6, masaüstünde 8; yeri `SECTIONS` içindeki `tiles`) | `js/data.js` → `OCCASIONS` |
 | Kategori adları | `js/data.js` → `TAGN` (sayfa başlığı) ve `SHORTN` (kısa ad) |
 | Menü ve alt menüler | `js/data.js` → `MENU` |

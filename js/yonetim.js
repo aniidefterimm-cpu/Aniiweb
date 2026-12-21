@@ -52,7 +52,7 @@
     if (!r.ok) throw new Error(d.error || 'İşlem yapılamadı.');
     return d;
   }
-  const normOv = ov => ({ p: ov.p || {}, np: ov.np || {}, cats: ov.cats || {}, shop: ov.shop || {} });
+  const normOv = ov => ({ p: ov.p || {}, np: ov.np || {}, cats: ov.cats || {}, shop: ov.shop || {}, ...(Array.isArray(ov.slides) ? { slides: ov.slides } : {}) });
   async function loadAll(force) {
     if (S.orders && !force) return;
     const [o, ov, st] = await Promise.all([api('siparisler'), api('katalog'), api('durum')]);
@@ -618,6 +618,7 @@
         <label class="fld"><span>Ödeme bekleme süresi (dakika)</span><input name="payTimeoutMin" inputmode="numeric" value="${sh.payTimeoutMin ?? st.timeout ?? d.payTimeoutMin}"></label>
         <p class="muted small" style="margin-top:0">Müşteri bu süre içinde Shopier'de ödeme yapmazsa sipariş "Ödenmedi" sayılır.</p>
         <button class="btn wide">Kaydet</button></form>
+      <section class="card"><h2>Ana sayfa bannerları <a href="#bannerlar">Düzenle</a></h2><p class="small" style="margin:0">${curSlides().filter(x => !x.hidden).length} banner gösteriliyor${curSlides().some(x => x.hidden) ? ` · ${curSlides().filter(x => x.hidden).length} gizli` : ''}. Sırası, yazıları, renkleri, çizimleri ya da kendi banner görselleriniz buradan değiştirilir.</p></section>
       <section class="card"><h2>Eklediğiniz kategoriler</h2>
         ${cats.length ? cats.map(([k, n]) => `<div class="st-row"><span>${esc(n)} <span class="muted small">· ${allIds().filter(id => (pOf(id).tags || []).includes(k)).length} ürün</span></span><button class="lnk" data-rmcat="${k}">Sil</button></div>`).join('') : '<p class="muted small" style="margin:0">Henüz yok. Ürün eklerken ya da düzenlerken "Yeni kategori" ile ekleyebilirsiniz.</p>'}</section>
       <section class="card"><h2>Shopier bağlantısı</h2>
@@ -651,6 +652,108 @@
     $('#out').onclick = () => { if (confirm('Çıkış yapılsın mı?')) logout() };
   }
 
+  // ---------- ana sayfa bannerları (slider) ----------
+  const curSlides = () => S.edit.slides || _SLIDES0;
+  const ownSlides = () => (S.edit.slides ||= clone(_SLIDES0)); // ilk değişiklikte dosyadaki bannerların kopyası alınır
+  const slidesDirty = () => JSON.stringify(S.edit.slides || null) !== JSON.stringify(S.ov.slides || null);
+  const LINKS = () => [['all', 'Tüm Ürünler'], ['best', 'En Beğenilenler'], ['new', 'En Yeniler'], ['firsat', 'Fırsat Ürünleri'], ['kampanya', 'Kampanyalı Ürünler'], ['custom', 'Kişiye Özel Ürünler'], ...CATS().map(k => [k, TAGN[k] || SHORTN[k]])];
+  const linkName = t => (LINKS().find(x => x[0] === t) || [t, t])[1];
+  const prevBox = (s, cls = '') => { const x = { ...s }; if (x.img) { if (cls !== 'desk' && x.imgM) x.img = x.imgM; delete x.imgM } return `<div class="bprev ${cls}"><div class="hero-in"><div class="hero-track">${slideHtml(x)}</div></div></div>` }; // önizlemede görsel ekrana göre değil kutuya göre seçilir
+  function fitDesk() { // masaüstü önizlemesini gerçek genişlikte (1166px) çizip kutuya sığdır
+    app.querySelectorAll('.bdesk').forEach(w => { const s = w.clientWidth / 1166, p = w.firstElementChild; p.style.transform = `scale(${s})`; w.style.height = Math.ceil(p.offsetHeight * s) + 'px' });
+  }
+  addEventListener('resize', fitDesk);
+  function vBannerlar() {
+    const list = curSlides(), d = slidesDirty();
+    frame('Ana Sayfa Bannerları', `
+      <div class="info">Ana sayfanın en üstünde kayan bannerlar. Sırasını değiştirebilir, gizleyebilir, yazısını, rengini ve çizimlerini düzenleyebilir ya da kendi banner görselinizi yükleyebilirsiniz. Önizlemeler telefondaki görünümdür.</div>
+      <a class="btn wide" href="#banner/yeni" style="margin-bottom:12px">${ic('plus')}Yeni Banner Ekle</a>
+      <div class="blist">${list.map((s, i) => `<section class="card brow${s.hidden ? ' hid' : ''}">${prevBox(s)}
+        <div class="bmeta"><div><b>${i + 1}. ${esc(s.t)}</b><small>${s.img ? 'Kendi görseli' : 'Yazı + çizim'} · Açılan sayfa: ${esc(linkName(s.tag))}${s.hidden ? ' · <span class="no">Gizli</span>' : ''}</small></div>
+          <div class="bact"><button class="rm" data-bmv="${i}:-1" aria-label="Yukarı taşı"${i ? '' : ' disabled'}>↑</button><button class="rm" data-bmv="${i}:1" aria-label="Aşağı taşı"${i < list.length - 1 ? '' : ' disabled'}>↓</button>
+          <button class="btn gray sm" data-bhide="${i}">${s.hidden ? 'Göster' : 'Gizle'}</button><a class="btn sm" href="#banner/${i}">Düzenle</a></div></div></section>`).join('') || '<p class="empty">Banner yok. Ana sayfada slider gösterilmez.</p>'}</div>
+      ${S.edit.slides ? '<p class="small"><button class="lnk" id="bReset">Başlangıçtaki bannerlara dön</button></p>' : ''}
+      ${d ? '<div class="savebar"><span>Bannerlarda kaydedilmemiş değişiklik var</span><button class="btn gray sm" id="bUndo">Vazgeç</button><button class="btn sm" id="bSave">Kaydet</button></div>' : ''}`, { tab: 'ayarlar', back: 'ayarlar', cls: 'v-banner' });
+    const re = () => { const y = scrollY; vBannerlar(); scrollTo(0, y) };
+    app.querySelectorAll('[data-bmv]').forEach(b => (b.onclick = () => { const [i, d] = b.dataset.bmv.split(':').map(Number), l = ownSlides(); [l[i], l[i + d]] = [l[i + d], l[i]]; re() }));
+    app.querySelectorAll('[data-bhide]').forEach(b => (b.onclick = () => { const s = ownSlides()[+b.dataset.bhide]; s.hidden ? delete s.hidden : (s.hidden = true); re() }));
+    const r = $('#bReset'); if (r) r.onclick = () => { if (confirm('Paneldeki banner değişiklikleri silinip başlangıçtaki bannerlar kullanılsın mı?')) { delete S.edit.slides; re() } };
+    const u = $('#bUndo'); if (u) u.onclick = () => { S.edit.slides = S.ov.slides ? clone(S.ov.slides) : undefined; if (!S.edit.slides) delete S.edit.slides; re() };
+    const sv = $('#bSave'); if (sv) sv.onclick = async () => { sv.disabled = true; try { await saveCatalog('Bannerlar kaydedildi · sitede en geç 1 dakikada görünür'); re() } catch (e) { toast(e.message); sv.disabled = false } };
+  }
+  const SWATCH = [['#1f5a3f', '#ffffff'], ['#0b2a3c', '#ffffff'], ['#e2453c', '#ffffff'], ['#7a1f2b', '#ffffff'], ['#fde8df', '#0b2a3c'], ['#f6efe4', '#0b2a3c'], ['#e7f3ee', '#1f5a3f'], ['#efe6fb', '#3b2470'], ['#fff4d6', '#0b2a3c'], ['#f2f2f2', '#0b2a3c']];
+  function vBanner(ref) {
+    const list = curSlides(), isNew = ref === 'yeni', idx = +ref;
+    if (!isNew && !list[idx]) return frame('Banner', '<p class="empty">Banner bulunamadı.</p>', { tab: 'ayarlar', back: 'bannerlar' });
+    if (!S.bform || S.bform.ref !== ref) {
+      const s = isNew ? { kicker: '', t: '', p: '', btn: 'Hemen İncele', tag: 'all', bg: '#f6efe4', fg: '#0b2a3c', art: [{ type: 'journal', c: '#e2453c', c2: '#f2c14e', label: '' }] } : clone(list[idx]);
+      s.art = [0, 1, 2].map(k => ({ type: '', c: '#e2453c', c2: '#f2c14e', label: '', ...((s.art || [])[k] || {}) }));
+      const h6 = c => (/^#[0-9a-f]{3}$/i.test(c || '') ? '#' + [...c.slice(1)].map(x => x + x).join('') : c);
+      s.bg = h6(s.bg); s.fg = h6(s.fg); s.art.forEach(a => { a.c = h6(a.c); a.c2 = h6(a.c2) });
+      S.bform = { ref, s, mode: s.img ? 'img' : 'art' };
+    }
+    const F = S.bform, s = F.s, isImg = F.mode === 'img';
+    const out = () => { const o = clone(s); o.art = o.art.filter(a => a.type).map(a => { const x = { type: a.type, c: a.c, c2: a.c2 }; if ((a.label || '').trim()) x.label = a.label.trim(); return x }); ['kicker', 'p', 'btn'].forEach(k => { o[k] = (o[k] || '').trim(); if (!o[k]) delete o[k] }); o.t = (o.t || '').trim(); if (!isImg) { delete o.img; delete o.imgM } if (!o.imgM) delete o.imgM; if (!o.hidden) delete o.hidden; return o };
+    const fld = (k, t, attrs = '', help = '') => `<label class="fld"><span>${t}</span><input data-b="${k}" value="${esc(s[k] || '')}" ${attrs}>${help ? `<small>${help}</small>` : ''}</label>`;
+    const up = (k, t, help) => `<div class="fld"><span>${t}</span><div class="bimg">${s[k] ? `<img src="${esc(s[k])}" alt=""><button class="rm" data-bimgx="${k}" aria-label="Kaldır">×</button>` : `<label>+ Görsel yükle<input type="file" accept="image/*" data-bup="${k}" hidden></label>`}</div><small>${help}</small></div>`;
+    frame(isNew ? 'Yeni Banner' : 'Banneri Düzenle', `<div class="cols"><div class="c1">
+      <section class="card"><h2>Önizleme</h2><span class="small muted">Telefonda</span><div id="pvM">${prevBox(out(), 'phone')}</div>
+        <span class="small muted" style="display:block;margin-top:12px">Masaüstünde</span><div class="bdesk" id="pvD">${prevBox(out(), 'desk')}</div></section></div><div class="c2">
+      <section class="card"><h2>Banner türü</h2>
+        <div class="seg" style="--n:2">${[['art', 'Yazı + çizim'], ['img', 'Kendi görselim']].map(([k, t]) => `<button data-bmode="${k}" class="${F.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <p class="muted small" style="margin:6px 0 0">${isImg ? 'Kendi tasarladığınız banner görseli gösterilir; üzerine yazı eklenmez.' : 'Yazılar ve sitenin çizimleri renkli bir zemin üzerinde gösterilir.'}</p></section>
+      <section class="card"><h2>${isImg ? 'Görseller' : 'Yazılar'}</h2>
+        ${isImg ? `${up('img', 'Masaüstü görseli', 'Önerilen 2360x680 (ya da 1180x340) piksel. Yazılar görselin içinde olmalı.')}${up('imgM', 'Telefon görseli (isteğe bağlı)', 'Önerilen 1000x600 piksel (5:3). Yoksa masaüstü görseli kırpılarak gösterilir.')}
+          ${fld('t', 'Başlık (görselde görünmez)', 'maxlength="80"', 'Ekran okuyucular ve arama motorları için kısa bir açıklama.')}`
+        : `${fld('kicker', 'Üst yazı', 'maxlength="40" placeholder="ör. Yılbaşı koleksiyonu"')}${fld('t', 'Başlık', 'maxlength="80" placeholder="ör. Yeni yılın ilk sayfası"')}
+          <label class="fld"><span>Açıklama</span><textarea data-b="p" maxlength="200" rows="3" placeholder="Bir iki cümle">${esc(s.p || '')}</textarea><small>Telefonda en fazla 3 satır görünür.</small></label>${fld('btn', 'Düğme yazısı', 'maxlength="40"')}`}
+        <label class="fld"><span>Dokununca açılacak sayfa</span><select data-b="tag">${LINKS().map(([k, t]) => `<option value="${k}"${s.tag === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="chk"><input type="checkbox" data-b="hidden" ${s.hidden ? 'checked' : ''}> Gizle (sitede gösterme)</label></section>
+      ${isImg ? '' : `<section class="card"><h2>Renkler</h2>
+        <div class="sw">${SWATCH.map(([b, f]) => `<button data-sw="${b}|${f}" style="background:${b};color:${f}" class="${s.bg === b && s.fg === f ? 'on' : ''}" aria-label="Renk">Aa</button>`).join('')}</div>
+        <div class="colors" style="margin-top:10px"><label>Zemin<input type="color" data-b="bg" value="${esc(s.bg)}"></label><label>Yazı<input type="color" data-b="fg" value="${esc(s.fg)}"></label></div></section>
+      <section class="card"><h2>Çizimler</h2><p class="muted small" style="margin:0 0 8px">En fazla 3 çizim; ilki büyük ve ortada durur.</p>
+        ${s.art.map((a, k) => `<div class="optg"><div class="grid2"><label class="fld" style="margin:0"><span>${k + 1}. çizim</span><select data-ba="${k}:type"><option value="">Yok</option>${TYPES.map(([v, t]) => `<option value="${v}"${a.type === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+          <label class="fld" style="margin:0"><span>Üstündeki yazı</span><input data-ba="${k}:label" maxlength="16" placeholder="ör. 2027" value="${esc(a.label || '')}"></label></div>
+          <div class="colors" style="margin-top:8px"><label>Ana renk<input type="color" data-ba="${k}:c" value="${esc(a.c)}"></label><label>İkinci renk<input type="color" data-ba="${k}:c2" value="${esc(a.c2)}"></label></div></div>`).join('')}</section>`}
+      ${isNew ? '' : '<div class="acts"><button class="btn gray" id="bDel">Banneri Sil</button></div>'}
+      <p class="err" id="berr"></p></div></div>
+      <div class="formbar"><a class="btn gray" href="#bannerlar">Vazgeç</a><button class="btn" id="bApply">${isNew ? 'Banneri Ekle' : 'Kaydet'}</button></div>`, { tab: 'ayarlar', back: 'bannerlar', cls: 'v-form v-bform' });
+    const live = () => { $('#pvM').innerHTML = prevBox(out(), 'phone'); $('#pvD').innerHTML = prevBox(out(), 'desk'); fitDesk() };
+    const re = () => { const y = scrollY; vBanner(ref); scrollTo(0, y) };
+    fitDesk();
+    app.querySelectorAll('[data-b]').forEach(el => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
+      const k = el.dataset.b; s[k] = el.type === 'checkbox' ? el.checked : el.value;
+      if (k === 'bg' || k === 'fg') app.querySelectorAll('[data-sw]').forEach(b => b.classList.toggle('on', b.dataset.sw === `${s.bg}|${s.fg}`));
+      live();
+    }));
+    app.querySelectorAll('[data-ba]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { const [k, f] = el.dataset.ba.split(':'); s.art[+k][f] = el.value; live() }));
+    app.querySelectorAll('[data-sw]').forEach(b => (b.onclick = () => { [s.bg, s.fg] = b.dataset.sw.split('|'); re() }));
+    app.querySelectorAll('[data-bmode]').forEach(b => (b.onclick = () => { F.mode = b.dataset.bmode; re() }));
+    app.querySelectorAll('[data-bimgx]').forEach(b => (b.onclick = () => { delete s[b.dataset.bimgx]; re() }));
+    app.querySelectorAll('[data-bup]').forEach(inp => (inp.onchange = async () => {
+      const k = inp.dataset.bup, f = inp.files[0]; if (!f) return;
+      toast('Görsel yükleniyor…');
+      try { const r = await api('gorsel', { method: 'PUT', body: await shrink(f, k === 'img' ? 2400 : 1200) }); s[k] = r.url; re() } catch (e) { toast(e.message) }
+    }));
+    const del = $('#bDel');
+    if (del) del.onclick = async () => {
+      if (!confirm('Bu banner silinsin mi?')) return;
+      ownSlides().splice(idx, 1);
+      try { await saveCatalog('Banner silindi'); S.bform = null; location.hash = 'bannerlar' } catch (e) { toast(e.message) }
+    };
+    $('#bApply').onclick = async () => {
+      const o = out(), err = $('#berr');
+      const problem = o.t.length < 2 ? (isImg ? 'Görsel için kısa bir başlık yazın.' : 'Başlığı yazın.') : isImg && !o.img ? 'Masaüstü görselini yükleyin.' : '';
+      if (problem) { err.textContent = problem; err.scrollIntoView({ block: 'center' }); return }
+      const l = ownSlides();
+      if (isNew) { if (l.length >= 8) { err.textContent = 'En fazla 8 banner eklenebilir.'; return } l.push(o) } else l[idx] = o;
+      const b = $('#bApply'); b.disabled = true;
+      try { await saveCatalog(isNew ? 'Banner eklendi · sitede en geç 1 dakikada görünür' : 'Banner kaydedildi · sitede en geç 1 dakikada görünür'); S.bform = null; location.hash = 'bannerlar' }
+      catch (e) { if (isNew) l.pop(); err.textContent = e.message; b.disabled = false }
+    };
+  }
+
   // ---------- yönlendirme ----------
   async function route() {
     if (!S.key) {
@@ -661,6 +764,7 @@
     if (!S.orders) { app.innerHTML = '<div class="spin"></div>'; try { await loadAll() } catch (e) { return e instanceof NoServer ? login(e.message, true) : e.message === 'Yetkisiz' ? 0 : login(e.message) } }
     const h = location.hash.slice(1) || 'ozet';
     let m;
+    if (!/^banner\//.test(h)) S.bform = null;
     if (!/^urun\//.test(h) && S.form) { S.form = null; S.edit.cats = clone(S.ov.cats); applyCatalog({ ...S.ov }) } // kaydedilmeden eklenen kategoriyi geri al
     if ((m = h.match(/^siparis\/(AD-[A-Z0-9]+)$/))) vSiparis(m[1]);
     else if ((m = h.match(/^urun\/(yeni|kopya-\d+|\d+)$/))) vUrun(m[1]);
@@ -668,6 +772,8 @@
     else if (h === 'baski') vBaski();
     else if (h === 'urunler') vUrunler();
     else if (h === 'ayarlar') vAyarlar();
+    else if (h === 'bannerlar') vBannerlar();
+    else if ((m = h.match(/^banner\/(yeni|\d+)$/))) vBanner(m[1]);
     else vOzet();
     if (!/^siparis\//.test(h)) scrollTo(0, 0);
   }

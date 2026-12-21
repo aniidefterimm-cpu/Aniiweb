@@ -98,6 +98,14 @@ Basılacak baskı sayısı, kargoya verilecek siparişler, bugünkü ve bu ayki 
 ### Ayarlar
 Kargo ücreti, ücretsiz kargo sınırı, ödeme bekleme süresi, eklenen kategoriler, Shopier bağlantı durumu ve testi, çıkış.
 
+### Ana sayfa bannerları (Ayarlar → Ana sayfa bannerları)
+- Ana sayfanın en üstündeki kayan bannerlar. Sıralama (↑ ↓), gizleme, düzenleme, silme ve yeni banner ekleme; en fazla 8 banner.
+- **Yazı + çizim:** üst yazı, başlık, açıklama, düğme yazısı, zemin ve yazı rengi (hazır renk çiftleri ya da serbest), en fazla 3 çizim (tür, renkler, üstündeki yazı).
+- **Kendi görselim:** masaüstü görseli (önerilen 2360x680) ve isteğe bağlı telefon görseli (önerilen 1000x600). Görseller R2 deposuna yüklenir.
+- Her bannerde dokununca açılacak sayfa seçilir (kategori, Fırsat Ürünleri, En Yeniler vb.).
+- Düzenlerken telefondaki ve masaüstündeki görünüm canlı önizlenir. Kaydedince sitede en geç 1 dakikada görünür.
+- "Başlangıçtaki bannerlara dön" paneldeki değişiklikleri silip `js/data.js` → `SLIDES` içindekileri kullanır.
+
 Ödenen tutar sipariş tutarından farklıysa sipariş kırmızı bir uyarıyla işaretlenir.
 
 Ödeme sunucusu olmayan bir yerde (ör. önizleme) panel açılırsa **Örnek Verilerle İncele** düğmesi çıkar. Bu modda yapılan değişiklikler kaydedilmez.

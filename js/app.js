@@ -149,12 +149,7 @@
   (function hero() {
     const S = window.SLIDES || [], el = $('#hero');
     if (!S.length) { el.hidden = true; return }
-    el.innerHTML = `<div class="wrap hero-in"><div class="hero-track" id="heroTrack">${S.map((s, i) => {
-      const a = `data-tag="${s.tag}" data-title="${esc(s.title || TAGN[s.tag] || s.t)}" aria-roledescription="slide" aria-label="${i + 1} / ${S.length}: ${esc(s.t)}"`;
-      if (s.img) return `<button class="slide pic" ${a}><picture>${s.imgM ? `<source media="(max-width: 900px)" srcset="${esc(s.imgM)}">` : ''}<img src="${esc(s.img)}" alt="${esc(s.t)}"${i ? ' loading="lazy"' : ''}></picture></button>`;
-      return `<button class="slide" ${a} style="--sb:${s.bg};--si:${s.fg}"><span class="s-txt">${s.kicker ? `<small>${esc(s.kicker)}</small>` : ''}<span class="s-h">${esc(s.t)}</span>${s.p ? `<span class="s-p">${esc(s.p)}</span>` : ''}${s.btn ? `<span class="s-btn">${esc(s.btn)}</span>` : ''}</span>
-        <span class="s-art" aria-hidden="true">${sparkle}${(s.art || []).slice(0, 3).map((x, k) => `<span class="a a${k}">${art(x, x.label || '')}</span>`).join('')}</span></button>`;
-    }).join('')}</div>
+    el.innerHTML = `<div class="wrap hero-in"><div class="hero-track" id="heroTrack">${S.map((s, i) => slideHtml(s, i, S.length)).join('')}</div>
       ${S.length > 1 ? `<button class="h-nav prev" data-hs="-1" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button class="h-nav next" data-hs="1" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
       <div class="h-dots">${S.map((s, i) => `<button data-hd="${i}" aria-label="${i + 1}. banner"${i ? '' : ' class="on" aria-current="true"'}></button>`).join('')}</div>` : ''}</div>`;
     if (S.length < 2) return;

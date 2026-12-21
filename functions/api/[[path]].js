@@ -10,7 +10,7 @@
 //  GET /api/katalog.js            Panelden yapılan fiyat/stok/kargo değişiklikleri (site açılırken yüklenir).
 //  Yönetim (X-Admin-Key başlığı ile, sayfa: /yonetim):
 //    GET  siparisler · PATCH siparis/:id (kargo durumu, takip no, not) · DELETE siparis/:id (yalnızca ödenmemiş)
-//    GET  foto/:anahtar · GET/PUT katalog (ürün ekleme/düzenleme, kategoriler) · PUT gorsel (ürün fotoğrafı)
+//    GET  foto/:anahtar · GET/PUT katalog (ürün ekleme/düzenleme, kategoriler, ana sayfa bannerları) · PUT gorsel (ürün/banner görseli)
 //    POST baski (fotoğrafları basıldı/basılmadı işaretle) · GET durum · POST shopier-test · POST webhook-kur
 //  GET /api/gorsel/urun/:dosya      Panelden yüklenen ürün fotoğrafları (herkese açık)
 //
@@ -262,6 +262,28 @@ async function refresh(env, o) {
 // ---------- Ürün doğrulama (panelden gelen ürünler) ----------
 const PRINT_KINDS = ['photo', 'polaroid', 'strip', 'sticker'];
 const IMG_RE = /^(api\/gorsel\/urun\/[A-Za-z0-9._-]+|img\/[A-Za-z0-9._\/-]+|https:\/\/[^\s"'<>()]+)$/;
+// Ana sayfa bannerı (SLIDES biçimi)
+const HEX6 = /^#([0-9a-fA-F]{3}){1,2}$/;
+function cleanSlide(v, tags) {
+  if (!v || typeof v !== 'object') return { error: 'geçersiz veri' };
+  const s = { t: str(v.t, 80) };
+  if (s.t.length < 2) return { error: 'başlık eksik' };
+  if (!tags.has(v.tag)) return { error: 'bağlantı verilen kategori geçersiz' };
+  s.tag = v.tag;
+  for (const [k, n] of [['kicker', 40], ['p', 200], ['btn', 40]]) { const x = str(v[k], n); if (x) s[k] = x }
+  for (const k of ['bg', 'fg']) { if (!HEX6.test(v[k] || '')) return { error: 'renk kodu geçersiz' }; s[k] = v[k] }
+  if (v.img) {
+    if (typeof v.img !== 'string' || !IMG_RE.test(v.img)) return { error: 'banner görseli geçersiz' };
+    s.img = v.img;
+    if (v.imgM) { if (typeof v.imgM !== 'string' || !IMG_RE.test(v.imgM)) return { error: 'telefon görseli geçersiz' }; s.imgM = v.imgM }
+  }
+  if (Array.isArray(v.art)) s.art = v.art.slice(0, 3).filter(a => a && /^[a-z]{2,20}$/.test(a.type)).map(a => {
+    const x = { type: a.type, c: HEX6.test(a.c || '') ? a.c : '#e2453c', c2: HEX6.test(a.c2 || '') ? a.c2 : '#f2c14e' }, l = str(a.label, 16);
+    if (l) x.label = l; return x;
+  });
+  if (v.hidden) s.hidden = true;
+  return { s };
+}
 function cleanProduct(v, tags, isNew) {
   if (!v || typeof v !== 'object') return { error: 'geçersiz veri' };
   const p = {}, num = (x, lo, hi) => { const n = +x; return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 100) / 100 : NaN };
@@ -413,6 +435,16 @@ async function admin(req, env, parts, url) {
         if (v === undefined || v === null || v === '') continue;
         if (!(+v >= lo && +v <= hi)) return fail(400, `${k}: ${lo} ile ${hi} arasında olmalı.`);
         out.shop[k] = +v;
+      }
+      if (Array.isArray(b.slides)) { // yoksa sitede js/data.js'teki SLIDES kullanılır
+        if (b.slides.length > 8) return fail(400, 'En fazla 8 banner eklenebilir.');
+        const ok = new Set([...tags].filter(t => t !== 'fav'));
+        out.slides = [];
+        for (const [i, v] of b.slides.entries()) {
+          const r = cleanSlide(v, ok);
+          if (r.error) return fail(400, `${i + 1}. banner: ${r.error}`);
+          out.slides.push(r.s);
+        }
       }
       await env.ORDERS.put('cfg:catalog', JSON.stringify(out));
       return json(out);

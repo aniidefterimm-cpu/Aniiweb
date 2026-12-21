@@ -102,3 +102,13 @@ window.reelPoster = function (p) {
     ${art(p, undefined, 'x="20" y="90" width="160" height="160"')}
   </svg>`;
 };
+
+// Ana sayfa banner'ı (SLIDES). Site ve yönetim paneli önizlemesi aynı HTML'i kullanır.
+window.sparkleSvg = `<svg class="bgd" viewBox="0 0 260 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[30, 40, 'g'], [220, 50, 'r'], [40, 210, 'r'], [228, 200, 'g'], [130, 22, 'd'], [18, 130, 'd'], [244, 128, 'd'], [120, 240, 'd']].map(([x, y, k]) => k === 'd' ? `<circle cx="${x}" cy="${y}" r="1.6" fill="#c9b8a8"/>` : `<path d="M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="${k === 'g' ? '#e2b04a' : '#e9736a'}"/>`).join('')}</svg>`;
+window.slideHtml = function (s, i = 0, n = 1) {
+  const title = s.title || (window.TAGN && TAGN[s.tag]) || s.t;
+  const a = `data-tag="${esc(s.tag)}" data-title="${esc(title)}" aria-roledescription="slide" aria-label="${i + 1} / ${n}: ${esc(s.t)}"`;
+  if (s.img) return `<button class="slide pic" ${a}><picture>${s.imgM ? `<source media="(max-width: 900px)" srcset="${esc(s.imgM)}">` : ''}<img src="${esc(s.img)}" alt="${esc(s.t)}"${i ? ' loading="lazy"' : ''}></picture></button>`;
+  return `<button class="slide" ${a} style="--sb:${esc(s.bg || '#f6efe4')};--si:${esc(s.fg || '#0b2a3c')}"><span class="s-txt">${s.kicker ? `<small>${esc(s.kicker)}</small>` : ''}<span class="s-h">${esc(s.t)}</span>${s.p ? `<span class="s-p">${esc(s.p)}</span>` : ''}${s.btn ? `<span class="s-btn">${esc(s.btn)}</span>` : ''}</span>
+    <span class="s-art" aria-hidden="true">${sparkleSvg}${(s.art || []).slice(0, 3).map((x, k) => `<span class="a a${k}">${art(x, x.label || '')}</span>`).join('')}</span></button>`;
+};
