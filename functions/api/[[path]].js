@@ -30,7 +30,7 @@ const byId = id => PRODUCTS.find(p => p.id === +id);
 const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length);
 const optName = v => (Array.isArray(v) ? v[0] : v);
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const getOrder = async (env, id) => (/^AR-[A-Z0-9]{8}$/.test(id) ? env.ORDERS.get('o:' + id, 'json') : null);
+const getOrder = async (env, id) => (/^AD-[A-Z0-9]{8}$/.test(id) ? env.ORDERS.get('o:' + id, 'json') : null);
 const putOrder = (env, o) => env.ORDERS.put('o:' + o.id, JSON.stringify(o));
 const safeEq = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
 
@@ -105,7 +105,7 @@ async function createOrder(req, env) {
   if (b.agree !== true) return fail(400, 'Sözleşmelerin onaylanması gerekiyor.');
   const t = cartTotals(lines);
   const o = {
-    id: 'AR-' + rnd(8), token: rnd(24), uploadToken: rnd(24), created: now(), status: 'hazirlaniyor',
+    id: 'AD-' + rnd(8), token: rnd(24), uploadToken: rnd(24), created: now(), status: 'hazirlaniyor',
     lines: lines.map((l, i) => ({ ...l, price: t.lines[i].p.price, total: Math.round((t.lines[i].gross - t.lines[i].off) * 100) / 100 })),
     totals: { sub: t.sub, saving: t.saving, ship: t.ship, total: t.total }, customer: cust, letter, note: str(b.note, 500), history: [[now(), 'Sipariş oluşturuldu']]
   };

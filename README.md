@@ -1,4 +1,4 @@
-# Armağanım – Anı defteri ve fotoğraf baskı sitesi taslağı
+# Anı Defterim – Anı defteri ve fotoğraf baskı sitesi taslağı
 
 Anı defterleri, defter setleri, sticker, washi bant, desenli baskı, her boyutta fotoğraf baskı,
 mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticaret vitrini.
@@ -25,7 +25,7 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 - Sayfaların kendi adresi vardır (ör. `#urun-5`, `#sepet`, `#k-defter`); tarayıcının geri tuşu çalışır
 - Ödeme sayfası (`#odeme`): iletişim ve teslimat bilgileri, isteğe bağlı mektup adresi, sipariş notu, sözleşme onayı;
   sepet tutarında anlık bir Shopier ürünü oluşturulur ve müşteri onun ödeme sayfasına gider
-- Sipariş sonucu (`#siparis-AR-…`): ödendi / bekleniyor / başarısız (sebebiyle); fotoğraflar baskıya hazır hâliyle sunucuya yüklenir
+- Sipariş sonucu (`#siparis-AD-…`): ödendi / bekleniyor / başarısız (sebebiyle); fotoğraflar baskıya hazır hâliyle sunucuya yüklenir
 - Yönetim paneli (`/yonetim`, alt bilgide "Satıcı Girişi"):
   - siparişler: Basılmadı / Basıldı / Kargoda / Teslim / İptal, takip no, paket fişi
   - **Baskı**: fotoğraflar boyuta ve kâğıda göre listelenir; baskıya hazır dosyalar (ölçüsünde, 300 DPI; polaroid, şerit, A4 sticker) ZIP olarak indirilir
@@ -50,7 +50,7 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 | Alt bilgideki "Popüler Kategoriler" | `js/data.js` → `FOOT_CATS` |
 | Keşfet videoları | `videos/` klasörüne .mp4 koyun, `js/data.js` → `REELS` içinde `video: 'videos/dosya.mp4'` yazın |
 | Renkler | `css/style.css` en üstteki `--brand`, `--deep`, `--sun` |
-| Logo yazısı | `index.html` içindeki `Armağan<span>ım</span>` |
+| Logo yazısı | `index.html` içindeki `anı defter<em>im</em>` |
 
 Ürün görselleri şimdilik çizimdir; gerçek fotoğraflarınız geldiğinde kartlara eklenebilir.
 

@@ -662,7 +662,7 @@
     const h = location.hash.slice(1) || 'ozet';
     let m;
     if (!/^urun\//.test(h) && S.form) { S.form = null; S.edit.cats = clone(S.ov.cats); applyCatalog({ ...S.ov }) } // kaydedilmeden eklenen kategoriyi geri al
-    if ((m = h.match(/^siparis\/(AR-[A-Z0-9]+)$/))) vSiparis(m[1]);
+    if ((m = h.match(/^siparis\/(AD-[A-Z0-9]+)$/))) vSiparis(m[1]);
     else if ((m = h.match(/^urun\/(yeni|kopya-\d+|\d+)$/))) vUrun(m[1]);
     else if (h === 'siparisler') vSiparisler();
     else if (h === 'baski') vBaski();
@@ -685,7 +685,7 @@
     DEMO = { photos: new Map() };
     const t0 = Date.now();
     DEMO.orders = carts.map((cl, i) => {
-      const [nm, city, dist] = names[i % names.length], [status, ship] = states[i], id = 'AR-DEMO' + String(1000 + i * 37).slice(-4);
+      const [nm, city, dist] = names[i % names.length], [status, ship] = states[i], id = 'AD-DEMO' + String(1000 + i * 37).slice(-4);
       const created = t0 - (i * 7 + 1) * 3.6e6 * (i > 6 && i < 12 ? 9 : 1);
       const lines = cl.map(([pid, qty, ph], li) => {
         const p = pick(pid), sel = {}; (p.opts || []).forEach((o, k) => (sel[o.t] = o.v[(i + k) % o.v.length][0]));

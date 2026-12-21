@@ -17,7 +17,7 @@
 //   imgs: ürün fotoğrafları (ör. ['img/defter1.jpg']); yoksa çizim gösterilir. Panelden eklenen ürünlerde otomatik dolar.
 
 window.SHOP = {
-  name: 'Armağanım',
+  name: 'Anı Defterim',
   freeShipping: 1250,
   shippingFee: 89.9,
   phone: '0850 000 00 00',
@@ -198,7 +198,7 @@ window.SECTIONS = [
   { kind: 'banner', key: 'defter', t: 'Anılarını Biriktir', p: 'Kapağında adın yazan bir defter, içinde en güzel fotoğrafların 📒 Kişiye özel anı defterleri burada.', btn: 'Anı Defterlerini Keşfet', tag: 'defter' },
   { kind: 'grid', t: 'En Yeniler', tag: 'new', limit: 8 },
   { kind: 'row', t: 'Kişiye Özel Ürünler', tag: 'custom', buttons: true },
-  { kind: 'reels', t: 'Armağanım Keşfet' },
+  { kind: 'reels', t: 'Anı Defterim Keşfet' },
   { kind: 'grid', t: 'Fotoğraf Baskıları', tag: 'foto', limit: 8 },
   { kind: 'banner', key: 'mailclub', t: 'Mail Club\'a Katıl', p: 'Her ay posta kutunda bir sürpriz: mektup, sticker ve desenli kâğıtlarla dolu zarfın kapına gelsin 💌', btn: 'Hemen Üye Ol ✉️', tag: 'mailclub' },
   { kind: 'row', t: 'Anı Defteri Setleri', tag: 'set' },

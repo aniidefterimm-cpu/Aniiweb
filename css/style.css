@@ -400,7 +400,7 @@ body.checkout .announce, body.checkout .nav, body.checkout .search, body.checkou
 body.checkout .top { border-bottom: 1px solid #c9cdd0; position: static }
 body.checkout .top-in { justify-content: center; padding-block: 12px }
 body.checkout .foot { padding-top: 0 }
-body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm hakları saklıdır.'; display: block; text-align: center; font-size: 14px; padding: 10px 0 40px }
+body.checkout .foot::after { content: 'Telif hakkı © 2026 Anı Defterim. Tüm hakları saklıdır.'; display: block; text-align: center; font-size: 14px; padding: 10px 0 40px }
 .cartpage { padding-block: 40px 30px; min-height: 40vh }
 .cart-empty { text-align: center; padding: 24px 0 }
 .cart-empty h1 { font-size: 20px; font-weight: 500; line-height: 28px; color: #000607; margin: 0 0 13px }

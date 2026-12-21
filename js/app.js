@@ -238,7 +238,7 @@
     const similar = [...P.filter(x => x !== p && x.tags.includes(cat)), ...P.filter(x => x !== p && !x.tags.includes(cat) && x.type === p.type)].slice(0, 8);
     const dist = distribution(p.reviews || 0, p.rating || 5), max = Math.max(...dist);
     $('#pdp').innerHTML = `
-      <nav class="crumbs" aria-label="Sayfa yolu"><button data-home>Armağanım</button>›<button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]}</button>›<span>${esc(p.name)}</span></nav>
+      <nav class="crumbs" aria-label="Sayfa yolu"><button data-home>Anı Defterim</button>›<button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]}</button>›<span>${esc(p.name)}</span></nav>
       <div class="pdp-top">
         <div class="gal">
           <div class="gal-main" id="galMain" style="--bg-p:${p.bg}">${art(p)}
@@ -265,7 +265,7 @@
             </div>
           </div>
           <div class="pbox pinfo-txt">
-            <p style="margin-top:0"><b>Ürün Kodu:</b> AR-${String(p.id).padStart(5, '0')}</p>
+            <p style="margin-top:0"><b>Ürün Kodu:</b> AD-${String(p.id).padStart(5, '0')}</p>
             <b>Satın Almadan Önce Bilmeniz Gerekenler:</b>
             <ul><li>${esc(p.desc)}</li>
               ${p.custom ? '<li>Yazdığınız isim veya mesaj, siparişten önce ürün görselinde önizlenir.</li>' : ''}
@@ -872,7 +872,7 @@
     const demo = id.match(/^ORNEK-(ok|hata)$/);
     if (demo) {
       const t = totals();
-      drawOrder({ id: 'AR-ORNEK01', status: demo[1] === 'ok' ? 'odendi' : 'odenmedi', totals: t, demo: true,
+      drawOrder({ id: 'AD-ORNEK01', status: demo[1] === 'ok' ? 'odendi' : 'odenmedi', totals: t, demo: true,
         reason: demo[1] === 'ok' ? '' : 'Ödeme 30 dakika içinde tamamlanmadı. Kart bankanız tarafından reddedilmiş, 3D Secure doğrulaması yapılmamış ya da ödeme yarıda bırakılmış olabilir. Shopier başarısız ödemelerin sebebini bildirmiyor; kartınızdan para çekildiyse bizimle iletişime geçin.',
         lines: t.lines.map(l => ({ id: l.id, qty: l.qty, title: l.p.name, sel: l.sel, name: l.name, photoCount: l.photos ? l.photos.filter(Boolean).length : 0, total: l.gross - l.off })) });
       return;

@@ -1,5 +1,5 @@
 # Cloudflare Pages ayarları (ayrıntı: KURULUM.md)
-name = "armaganim"
+name = "anidefterim"
 pages_build_output_dir = "."
 compatibility_date = "2024-11-01"
 
@@ -9,4 +9,4 @@ id = "KV_AD_ALANI_KIMLIGINI_BURAYA_YAZIN"
 
 [[r2_buckets]]
 binding = "PHOTOS"
-bucket_name = "armaganim-fotograflar"
+bucket_name = "anidefterim-fotograflar"

@@ -7,12 +7,12 @@ Bu kod Cloudflare Pages Functions üzerinde çalışır. Shopier anahtarınız (
 
 1. Müşteri sepette **Ödemeye Geç**'e basar, iletişim ve teslimat bilgilerini doldurur.
 2. Sunucu sepeti **kendi fiyat listesiyle** (`js/data.js`) yeniden hesaplar. Tarayıcıdan gelen fiyatlara güvenilmez.
-3. Siparişe `AR-XXXXXXXX` biçiminde bir numara verilir. Müşterinin fotoğrafları, kırpılmış ve baskıya hazır hâlleriyle (JPEG) R2 deposuna yüklenir.
-4. Sunucu Shopier API'siyle **sepet tutarında tek seferlik bir ürün** oluşturur ("Armağanım Siparişi AR-…", stok 1). Müşteri bu ürünün Shopier ödeme sayfasına yönlendirilir.
+3. Siparişe `AD-XXXXXXXX` biçiminde bir numara verilir. Müşterinin fotoğrafları, kırpılmış ve baskıya hazır hâlleriyle (JPEG) R2 deposuna yüklenir.
+4. Sunucu Shopier API'siyle **sepet tutarında tek seferlik bir ürün** oluşturur ("Anı Defterim Siparişi AD-…", stok 1). Müşteri bu ürünün Shopier ödeme sayfasına yönlendirilir.
 5. Sonuç iki yolla öğrenilir:
    - Ödeme yapılınca Shopier `order.created` bildirimini gönderir. Sipariş **Ödendi** olur.
    - Bildirim gelmese bile sipariş sayfası Shopier'den bu ürünün siparişlerini sorgular.
-6. Müşteri siteye döndüğünde `#siparis-AR-…` sayfasında sonucu görür. Ödeme başarılıysa sepet boşalır.
+6. Müşteri siteye döndüğünde `#siparis-AD-…` sayfasında sonucu görür. Ödeme başarılıysa sepet boşalır.
 7. Başarısız durumlar ve gerekçeleri:
    - **Shopier ürünü oluşturamazsa** (anahtar hatalı, tutar sınırı, hesap sorunu vb.), müşteri Shopier'in verdiği hata sebebini hemen görür.
    - **Ödeme süre içinde tamamlanmazsa** (varsayılan 30 dakika, `SHOP.payTimeoutMin`), sipariş **Ödenmedi** olur, gerekçe gösterilir ve Shopier'deki geçici ürün silinir.
@@ -30,8 +30,8 @@ Bu kod Cloudflare Pages Functions üzerinde çalışır. Shopier anahtarınız (
 ## 2. Cloudflare Pages
 
 1. GitHub deposunu Cloudflare Pages'e bağlayın. Derleme komutu yok, çıktı klasörü `/` (kök).
-2. **Workers & Pages > KV**: `armaganim-siparisler` adlı bir ad alanı oluşturun.
-3. **R2**: `armaganim-fotograflar` adlı bir kova oluşturun.
+2. **Workers & Pages > KV**: `anidefterim-siparisler` adlı bir ad alanı oluşturun.
+3. **R2**: `anidefterim-fotograflar` adlı bir kova oluşturun.
 4. Pages projesi **Settings > Bindings**:
    - KV ad alanı: değişken adı `ORDERS` → oluşturduğunuz KV
    - R2 kovası: değişken adı `PHOTOS` → oluşturduğunuz kova
