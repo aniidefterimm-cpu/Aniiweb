@@ -4,7 +4,7 @@
   --green: #1f6b45;      /* duyuru şeridi */
   --red: #e24c3b;        /* butonlar, arama */
   --navy: #0b2a3c;       /* tanıtım bandı, etiketler */
-  --pink: #fbe9e6;       /* hediye bulucu şeridi */
+  --pink: #fbe9e6;       /* pembe bant, sepet kargo kutusu */
   --beige: #f6ede5;      /* kategori kutuları */
   --lime: #d6f5b4;       /* indirim kutusu */
   --lime-ink: #1c4a12;
@@ -95,17 +95,8 @@ svg { display: block }
 .sg-item s { color: #9aa4ab; margin-left: 4px }
 .sg-none { color: var(--muted); font-size: 14px }
 
-/* Hediye bulucu */
-.finder { background: var(--pink) }
-.finder-in { display: flex; justify-content: center; align-items: flex-end; gap: 16px; padding-block: 22px 24px }
-.finder label { display: grid; gap: 6px; font-size: 13px; font-weight: 500 }
-.finder select { appearance: none; width: 220px; border: 1px solid #d6d9dc; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111c24' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 20px; border-radius: 6px; padding: 12px 44px 12px 16px; font-size: 16px; color: #52606b; min-height: 48px }
-.finder label:nth-child(2) select { width: 290px }
-.finder select:disabled { color: #8a959d; cursor: not-allowed }
-.finder .btn { padding-inline: 18px; font-size: 14px }
-
 /* Kategori kutuları */
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-block: 24px 16px }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-block: 28px 16px; border-top: 1px solid var(--line) }
 .tile { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; padding: 0; display: flex; flex-direction: column; text-align: center }
 .tile .ill { background: var(--beige); aspect-ratio: 260 / 203; display: grid; place-items: center; position: relative }
 .tile .ill > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -385,8 +376,6 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .rv { grid-template-columns: minmax(0, 1fr) }
   .rv-txt { border-left: 0; padding-left: 0 }
   .cart-grid { grid-template-columns: minmax(0, 1fr) }
-  .finder-in { flex-direction: column; align-items: stretch; gap: 14px; padding-block: 18px 22px }
-  .finder select, .finder label:nth-child(2) select { width: 100% }
   .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
   .tile { border: 0 }
   .tile .ill { border-radius: 14px; aspect-ratio: 1 }

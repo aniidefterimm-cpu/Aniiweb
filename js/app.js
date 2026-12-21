@@ -1,7 +1,7 @@
 {
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
-  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, FINDER, TAGN, MAIN_CATS } = window;
+  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, TAGN, MAIN_CATS } = window;
   const tl = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
   const low = s => String(s).toLocaleLowerCase('tr');
   const byId = id => P.find(p => p.id === +id);
@@ -127,27 +127,6 @@
     q.blur();
     lastResult = { title: `“${v}” için arama sonuçları`, items: search(v) };
     go('arama');
-  });
-
-  // ---------- Hediye bulucu ----------
-  const fWho = $('#fWho'), fWhat = $('#fWhat');
-  fWho.innerHTML += FINDER.who.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
-  fWho.addEventListener('change', () => {
-    fWhat.disabled = !fWho.value;
-    fWhat.innerHTML = fWho.value ? `<option value="">Listeden Seçiniz</option>${FINDER.what.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}` : '<option value="">Önce Kime Hediye Seçiniz</option>';
-  });
-  $('#finder').addEventListener('submit', e => {
-    e.preventDefault();
-    if (!fWho.value) { toast('Lütfen önce kime hediye alacağınızı seçin'); fWho.focus(); return }
-    const whoT = fWho.selectedOptions[0].text, what = fWhat.value, whatT = what ? fWhat.selectedOptions[0].text : '';
-    let items = filterTag(fWho.value), note = '';
-    if (what) {
-      const both = items.filter(p => p.tags.includes(what));
-      if (both.length) items = both;
-      else note = `${whoT} için "${whatT}" kategorisinde ürün bulunamadı; ${low(whoT)} uygun tüm hediyeleri gösteriyoruz.`;
-    }
-    lastResult = { title: `${whoT} ${whatT && !note ? whatT + ' ' : ''}Hediyeleri`, items, note };
-    go('bulucu');
   });
 
   // ---------- Ana sayfa ----------
@@ -387,7 +366,7 @@
     if (h === 'sepet') { renderCart(); show('cartPage') }
     else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
     else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1])); show('list') }
-    else if ((h === 'arama' || h === 'bulucu') && lastResult) { renderList(lastResult.title, lastResult.items, lastResult.note); show('list') }
+    else if (h === 'arama' && lastResult) { renderList(lastResult.title, lastResult.items, lastResult.note); show('list') }
     else { renderHome(); show('home') }
   }
   addEventListener('hashchange', route);

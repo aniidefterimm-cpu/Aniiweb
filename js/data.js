@@ -109,12 +109,6 @@ window.OCCASIONS = [
   { t: 'Fotoğraf Baskı', tag: 'foto', p: { type: 'prints', c: '#1f6b45', c2: '#e24c3b' } }
 ];
 
-// Hediye bulucu: önce "Kime", sonra "Ne Hediyesi" seçilir
-window.FINDER = {
-  who: [['sevgili', 'Sevgiliye'], ['anne', 'Anneye'], ['baba', 'Babaya'], ['kadin', 'Kadına'], ['erkek', 'Erkeğe'], ['arkadas', 'Arkadaşa'], ['cocuk', 'Çocuğa / Bebeğe'], ['ogretmen', 'Öğretmene'], ['kurumsal', 'İş arkadaşına']],
-  what: [['dogumgunu', 'Doğum Günü'], ['yildonumu', 'Yıldönümü'], ['yilbasi', 'Yılbaşı'], ['yeniev', 'Yeni Ev'], ['yeniis', 'Yeni İş'], ['', 'Fark etmez']]
-};
-
 // Ana sayfa bölümleri (sırasıyla). kind: grid (ızgara), row (kaydırmalı), banner (tanıtım bandı)
 window.SECTIONS = [
   { kind: 'grid', t: 'En Beğenilenler', tag: 'best', limit: 12 },

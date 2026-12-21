@@ -7,7 +7,6 @@ Kişiye özel hediyeler için hazırlanmış, kurulum gerektirmeyen bir e-ticare
 - Bilgisayarda açılır menü: solda başlıklar, üzerine gelinen başlığın alt seçenekleri sağda
 - Telefonda soldan kayan menü paneli: açılır-kapanır alt başlıklar ve Yardım (telefon, WhatsApp, e-posta)
 - Yazarken kategori ve ürün öneren arama
-- Hediye bulucu (Kime Hediye → Ne Hediyesi)
 - Ürün sayfası: galeri, ilgili ürünler, kargo bilgisi, "Özelleştir & Sepete Ekle",
   "Yanına Bunlar da Yakışır", "Benzer Ürünler", Yorumlar ve Ürün Açıklaması sekmeleri
 - Özelleştirme: isim yazınca önizlemede görünür, fotoğraf yükleme, adet seçimi
