@@ -101,6 +101,8 @@ window.FILTERS = [
   { t: 'Hediye Tipi', opts: [['kutu', 'Hediye Kutusu'], ['dekor', 'Dekoratif'], ['@custom', 'Kişiye Özel'], ['foto', 'Fotoğraflı'], ['kupa', 'Kupa & Bardak'], ['puzzle', 'Puzzle'], ['giyim', 'Giyim'], ['aksesuar', 'Aksesuar']] },
   { t: 'Fiyat', opts: [['$0-250', '0 - 250 TL'], ['$250-500', '250 - 500 TL'], ['$500-1000', '500 - 1.000 TL'], ['$1000-999999', '1.000 TL ve üzeri']] }
 ];
+// Arama kutusuna dokununca çıkan "Popüler Aramalar" listesi
+window.POPULAR_SEARCHES = ['Kupa', 'Fotoğraf', 'Puzzle', 'Termos', 'Kişiye Özel'];
 // Kısa kategori adları (liste sayfasındaki kategori kartları için)
 window.SHORTN = { kadin: 'Kadın', erkek: 'Erkek', sevgili: 'Sevgili', arkadas: 'Arkadaş', anne: 'Anne', baba: 'Baba', aile: 'Aile', cocuk: 'Çocuk', ogretmen: 'Öğretmen', dogumgunu: 'Doğum Günü', yildonumu: 'Yıldönümü', yilbasi: 'Yılbaşı', yeniev: 'Yeni Ev', yeniis: 'Yeni İş', kurumsal: 'Kurumsal', kupa: 'Kupa Bardak', puzzle: 'Puzzle', foto: 'Fotoğraflı', giyim: 'Giyim', aksesuar: 'Aksesuar', cikolata: 'Çikolata', dekor: 'Dekorasyon', kutu: 'Hediye Kutusu' };
 // Ürünün ana kategorisi (sayfa yolu ve "ilgili ürünler" için): bu sıradaki ilk eşleşen etiket

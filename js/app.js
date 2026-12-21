@@ -113,11 +113,24 @@
     const cats = typed
       ? [...new Set([...Object.keys(TAGN).filter(k => low(TAGN[k]).includes(w) && filterTag(k).length && !['best', 'new', 'custom', 'fav'].includes(k)), ...hits.map(catOf)])].slice(0, 6)
       : ['yilbasi', 'sevgili', 'kupa', 'foto', 'dogumgunu'];
-    sugg.innerHTML = `<div class="sg-cats"><h5>${typed ? 'Kategoriler' : 'Popüler Kategoriler'}</h5>${cats.length ? cats.map(c => `<button data-tag="${c}" data-title="${TAGN[c]}">${hl(TAGN[c], w)}</button>`).join('') : '<p class="sg-none">Kategori bulunamadı</p>'}</div>
-      <div class="sg-prods"><h5>Popüler Ürünler</h5>${hits.length ? `<div class="sg-grid">${hits.slice(0, 10).map(p => `<a class="sg-item" href="#urun-${p.id}"><span class="th" style="--bg-p:${p.bg}">${art(p)}</span><div><small>${TAGN[catOf(p)]}</small><b>${esc(p.name)}</b><span>${tl(p.price)}${p.old ? `<s>${tl(p.old)}</s>` : ''}</span></div></a>`).join('')}</div>` : `<p class="sg-none">"${esc(v)}" için ürün bulunamadı.</p>`}</div>`;
+    const pills = typed ? '' : '<div class="sg-pills"><button class="pill" data-tag="firsat" data-title="Fırsat Ürünleri">Fırsat Ürünleri</button><button class="pill" data-tag="kampanya" data-title="Kampanyalı Ürünler">Kampanyalı Ürünler</button></div>';
+    const pop = typed ? '' : `<div class="sg-pop"><h5>Popüler Aramalar</h5>${POPULAR_SEARCHES.map(t => `<button type="button" data-sq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+    sugg.innerHTML = `<div class="sg-cats"><h5>${typed ? 'Kategoriler' : 'Popüler Kategoriler'}</h5>${pills}${cats.length ? cats.map(c => `<button data-tag="${c}" data-title="${TAGN[c]}">${hl(TAGN[c], w)}</button>`).join('') : '<p class="sg-none">Kategori bulunamadı</p>'}${pop}</div>
+      <div class="sg-prods"><h5>${typed ? 'Popüler Ürünler' : 'Size Özel Seçtiklerimiz'}</h5>${hits.length ? `<div class="sg-grid">${hits.slice(0, 10).map(p => `<a class="sg-item" href="#urun-${p.id}"><span class="th" style="--bg-p:${p.bg}">${art(p)}</span><div><small>${TAGN[catOf(p)]}</small><b>${esc(p.name)}</b><span>${tl(p.price)}${p.old ? `<s>${tl(p.old)}</s>` : ''}</span></div></a>`).join('')}</div>` : `<p class="sg-none">"${esc(v)}" için ürün bulunamadı.</p>`}</div>`;
     sugg.hidden = false;
   }
-  q.addEventListener('focus', renderSugg);
+  q.addEventListener('focus', () => { renderSugg(); openMS() });
+  // Telefonda arama, orijinaldeki gibi tam ekran açılır
+  const small = matchMedia('(max-width: 900px)');
+  function openMS() { if (small.matches) document.body.classList.add('msearch', 'noscroll') }
+  function closeMS() {
+    if (!document.body.classList.contains('msearch')) return;
+    document.body.classList.remove('msearch');
+    if (!$('#lside').classList.contains('open')) document.body.classList.remove('noscroll');
+    sugg.hidden = true; q.blur();
+  }
+  $('#sCancel').onclick = closeMS;
+  sugg.addEventListener('click', e => { const b = e.target.closest('[data-sq]'); if (b) { q.value = b.dataset.sq; renderSugg(); q.focus() } });
   q.addEventListener('input', renderSugg);
   document.addEventListener('pointerdown', e => { if (!e.target.closest('#search')) sugg.hidden = true });
   let lastResult = null;
@@ -125,7 +138,7 @@
     e.preventDefault();
     const v = q.value.trim();
     if (!v) return;
-    q.blur();
+    q.blur(); closeMS();
     lastResult = { title: `“${v}” için arama sonuçları`, items: search(v) };
     go('arama');
   });
@@ -433,7 +446,7 @@
     ['home', 'list', 'pdp', 'cartPage'].forEach(v => ($('#' + v).hidden = v !== view));
     document.body.classList.toggle('checkout', view === 'cartPage');
     document.body.classList.toggle('pdp-view', view === 'pdp');
-    closeNav(); closeSide(); sugg.hidden = true;
+    closeNav(); closeSide(); closeMS(); sugg.hidden = true;
     if (pd.open) pd.close();
     if (rvDlg.open) closeReel();
     scrollTo({ top: 0 });
@@ -479,7 +492,7 @@
     else if (ds.tab) { $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === el)); $('#tab0').hidden = ds.tab !== '0'; $('#tab1').hidden = ds.tab !== '1' }
     else if (el.id === 'checkout') $('#checkInfo').hidden = false;
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape') { closeNav(); sugg.hidden = true } });
+  addEventListener('keydown', e => { if (e.key === 'Escape') { closeNav(); closeMS(); sugg.hidden = true } });
   $('#favBtn').onclick = () => { titles.fav = 'Favorilerim'; go('k-fav') };
   $('#cartBtn').onclick = () => go('sepet');
   $('#userBtn').onclick = () => toast('Üye girişi, site bir sunucuya bağlandığında eklenecek');
