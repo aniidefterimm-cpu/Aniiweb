@@ -39,11 +39,12 @@
     return `<article class="card">
       <button class="fav${f ? ' on' : ''}" data-fav="${p.id}" aria-label="Favorilere ekle" aria-pressed="${f}">${heart}</button>
       <a class="pic" style="--bg-p:${p.bg}" href="#urun-${p.id}" aria-label="${esc(p.name)}">${art(p)}
-        <span class="badges">${p.isNew ? '<span>YENİ</span>' : ''}${p.camp ? `<span class="b-camp">${CAMPAIGNS[p.camp].label}</span>` : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</span>
+        <span class="badges">${p.isNew ? '<span>YENİ</span>' : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</span>
       </a>
       <div class="body">
         <div class="rate">${stars(p.rating)} (${p.reviews})</div>
         <h3><a href="#urun-${p.id}">${esc(p.name)}</a></h3>
+        ${p.camp ? `<span class="cpill">${CAMPAIGNS[p.camp].label}</span>` : ''}
         <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
         ${withBtn ? (needsCustom(p) ? `<button class="add" data-custom="${p.id}">Kişiselleştir</button>` : `<button class="add" data-add="${p.id}">${cartIco}Sepete Ekle</button>`) : ''}
       </div>
