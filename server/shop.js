@@ -2,4 +2,4 @@
 import './window.js';
 import '../js/data.js';
 
-export const { PRODUCTS, SHOP, CAMPAIGNS, cartTotals } = globalThis;
+export const { PRODUCTS, SHOP, CAMPAIGNS, cartTotals, applyCatalog } = globalThis;

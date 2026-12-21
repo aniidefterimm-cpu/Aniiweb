@@ -39,14 +39,14 @@
     return `<article class="card">
       <button class="fav${f ? ' on' : ''}" data-fav="${p.id}" aria-label="Favorilere ekle" aria-pressed="${f}">${heart}</button>
       <a class="pic" style="--bg-p:${p.bg}" href="#urun-${p.id}" aria-label="${esc(p.name)}">${art(p)}
-        <span class="badges">${p.isNew ? '<span>YENİ</span>' : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</span>
+        <span class="badges">${p.out ? '<span class="b-out">TÜKENDİ</span>' : ''}${p.isNew ? '<span>YENİ</span>' : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</span>
       </a>
       <div class="body">
         <div class="rate">${stars(p.rating)} (${p.reviews})</div>
         <h3><a href="#urun-${p.id}">${esc(p.name)}</a></h3>
         ${p.camp ? `<span class="cpill">${CAMPAIGNS[p.camp].label}</span>` : ''}
         <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
-        ${withBtn ? (needsCustom(p) ? `<button class="add" data-custom="${p.id}">Kişiselleştir</button>` : `<button class="add" data-add="${p.id}">${cartIco}Sepete Ekle</button>`) : ''}
+        ${withBtn ? (p.out ? '<button class="add sold" disabled>Tükendi</button>' : needsCustom(p) ? `<button class="add" data-custom="${p.id}">Kişiselleştir</button>` : `<button class="add" data-add="${p.id}">${cartIco}Sepete Ekle</button>`) : ''}
       </div>
     </article>`;
   }
@@ -260,7 +260,7 @@
             <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Şimdi</b> sipariş verirseniz <em>en geç yarın</em> kargoya verilecektir.</span></div>
             <div class="buyrow">
               <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
-              ${needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}Özelleştir<span class="hide-m">&nbsp;&amp; Sepete Ekle</span></button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
+              ${p.out ? '<button class="btn sold" disabled>Tükendi</button>' : needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}Özelleştir<span class="hide-m">&nbsp;&amp; Sepete Ekle</span></button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
             </div>
           </div>
           <div class="pbox pinfo-txt">
@@ -417,7 +417,7 @@
   function openCz(kind, ref, sub) {
     let p, line;
     if (kind === 'duzenle') { line = cart.find(l => l.key === ref); if (!line) return false; p = byId(line.id) }
-    else { p = byId(ref); if (!p || !needsCustom(p)) return false }
+    else { p = byId(ref); if (!p || !needsCustom(p) || p.out) return false }
     if (!cs || cs.p !== p || cs.key !== (line ? line.key : '')) startCustom(p, line);
     cs.base = `${kind}-${ref}`;
     cs.prev = sub === 'onizleme';
@@ -677,6 +677,7 @@
             ${l.name ? `<div class="lnote">${esc(l.p.field || 'Yazı')}: ${esc(l.name)}</div>` : ''}
             ${l.text ? `<div class="lnote">Mektup: “${esc(l.text.length > 60 ? l.text.slice(0, 60) + '…' : l.text)}”</div>` : ''}
             ${l.photos ? `<div class="lnote">${l.photos.filter(Boolean).length} fotoğraf yüklendi</div>` : ''}
+            ${l.p.out ? '<div class="lnote lout">Bu ürün tükendi, lütfen sepetten çıkarın.</div>' : ''}
             ${l.off ? `<div class="save">${CAMPAIGNS[l.p.camp].label}: −${tl(l.off)}</div>` : l.p.camp ? `<div class="save">${CAMPAIGNS[l.p.camp].label} kampanyalı</div>` : ''}
           </div>
           <div class="right"><span class="qty"><button data-q="${i}" data-d="-1" aria-label="Azalt">−</button><span>${l.qty}</span><button data-q="${i}" data-d="1" aria-label="Artır">+</button></span>
@@ -696,6 +697,7 @@
   }
   const lineColor = l => { const o = (l.p.opts || []).find(o => o.color), v = o && o.v.find(x => x[0] === l.sel?.[o.t]); return v ? v[1] : l.p.c };
   function addToCart(id, qty = 1, quiet) {
+    if (byId(id).out) { toast('Bu ürün şu an tükendi.'); return }
     const ex = cart.find(l => l.id === id && !needsCustom(byId(id)));
     if (ex) ex.qty += qty; else cart.push({ key: uid(), id, qty });
     save(); renderCounts();
@@ -719,6 +721,7 @@
 
   function renderPay() {
     if (!cart.length) { go('sepet'); return false }
+    if (cart.some(l => byId(l.id).out)) { toast('Sepetinizde tükenen bir ürün var. Lütfen çıkarıp tekrar deneyin.'); go('sepet'); return false }
     const t = totals(), n = cart.reduce((a, l) => a + l.qty, 0), hasLetter = cart.some(l => byId(l.id).letter);
     const a = store.get('arm-addr', {});
     $('#payPage').innerHTML = `<form class="pay-grid" id="payForm" novalidate>
@@ -881,6 +884,14 @@
     };
     poll();
   }
+  function shipInfo(sh) {
+    const st = sh?.state || 'yeni';
+    if (st === 'kargoda') return `<div class="oship"><b>Kargoya verildi</b><p>${esc(sh.carrier || 'Kargo')} · Takip no: <b>${esc(sh.code)}</b></p></div>`;
+    if (st === 'teslim') return '<div class="oship"><b>Teslim edildi</b><p>Siparişiniz teslim edildi. Güzel anılarda kullanmanız dileğiyle!</p></div>';
+    if (st === 'iptal') return `<div class="oreason"><b>Sipariş iptal edildi</b><p>Ayrıntı için bizimle iletişime geçin: ${esc(SHOP.whatsapp)}</p></div>`;
+    if (st === 'hazirlaniyor') return '<p>Ödemeniz alındı. Siparişiniz şu an <b>hazırlanıyor</b>; kargoya verildiğinde takip numarası burada görünecek.</p>';
+    return '<p>Ödemeniz başarıyla alındı. Siparişinizi özenle hazırlamaya başlıyoruz; kargoya verildiğinde takip numarası burada görünecek.</p>';
+  }
   function drawOrder(o) {
     const st = o.status, ok = st === 'odendi', wait = st === 'bekliyor' || st === 'hazirlaniyor';
     if (ok && !o.demo) { // ödenen ürünleri sepetten çıkar
@@ -894,7 +905,7 @@
       <span class="oi">${ok ? ICON.ok : wait ? ICON.wait : ICON.bad}</span>
       <h1>${ok ? 'Siparişiniz alındı' : wait ? 'Ödemeniz bekleniyor' : 'Ödeme başarısız'}</h1>
       <p class="ono">Sipariş no: <b>${esc(o.id)}</b></p>
-      ${ok ? `<p>Ödemeniz başarıyla alındı. Siparişinizi özenle hazırlamaya başlıyoruz; kargoya verildiğinde size haber vereceğiz.</p>`
+      ${ok ? shipInfo(o.ship)
         : wait ? `<p>Shopier ödeme sayfasında ödemeyi tamamladıysanız onay birkaç saniye içinde burada görünür. Bu sayfa kendini yeniler.</p>${o.url ? `<a class="btn" href="${esc(o.url)}">Ödeme Sayfasına Git</a>` : ''}`
         : `<div class="oreason"><b>Sebep</b><p>${esc(o.reason || 'Ödeme tamamlanmadı.')}</p></div>`}
       <section class="pcard osum"><h2>Sipariş Özeti</h2>

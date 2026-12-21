@@ -833,6 +833,11 @@ body.cz-view .toast { bottom: 88px }
 .ord .ono { color: var(--muted); margin-bottom: 10px }
 .ord .ono b { color: var(--ink) }
 .ord > .btn { margin-bottom: 14px }
+.oship { background: #e3f3ea; color: #1f6b45; border-radius: 10px; padding: 12px 14px; margin: 6px 0 14px; text-align: left }
+.oship p { margin: 4px 0 0; color: #23352b }
+.add.sold, .btn.sold { background: #d9d6d2 !important; color: #6b6b6b !important; border-color: #d9d6d2 !important; cursor: not-allowed }
+.badges .b-out { background: #26262b; color: #fff }
+.lnote.lout { color: #b3261e; font-weight: 600 }
 .oreason { text-align: left; background: #fdecea; border-left: 4px solid #d32f2f; border-radius: 8px; padding: 12px 16px; margin: 6px 0 14px }
 .oreason b { font-size: 13px; color: #b71c1c }
 .oreason p { margin: 4px 0 0; font-size: 14px; color: #3a2522; line-height: 1.45 }

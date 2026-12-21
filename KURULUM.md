@@ -45,18 +45,33 @@ Bu kod Cloudflare Pages Functions üzerinde çalışır. Shopier anahtarınız (
 
 ## 3. Shopier bildirimini bağlama (bir kez)
 
-`https://alanadiniz.com/yonetim` adresini açın, `ADMIN_KEY` ile giriş yapın. Sayfanın altındaki **Shopier bildirimini kur** düğmesine **bir kez** basın.
+`https://alanadiniz.com/yonetim` adresini açın ve `ADMIN_KEY` ile giriş yapın. Sitenin alt bilgisinde de bir **Satıcı Girişi** bağlantısı var.
+**Ayarlar** sekmesinde önce **Bağlantıyı Test Et**, sonra **Bildirimi Kur** düğmesine **bir kez** basın.
 Sunucu Shopier'e `order.created` bildirimini kaydeder ve imza anahtarını saklar. Sahte bildirimler imza kontrolünde reddedilir.
 
-## 4. Siparişleri görme
+## 4. Yönetim paneli (`/yonetim`)
 
-`/yonetim` sayfasında şunlar görünür:
+Panel telefona göre tasarlandı; alttaki sekmelerle gezilir.
 
-- Ödenen, bekleyen, ödenmeyen ve hatalı siparişler
-- Müşteri ve teslimat bilgileri, mektup adresi, seçenekler, isim ve mektup metinleri
-- Baskıya hazır fotoğraflar (dokununca tam boy açılır ve iner)
+- **Özet:** Kargolanacak sipariş sayısı, bugünkü ve bu ayki ciro, ödeme bekleyenler, en çok satanlar. Kurulumda eksik bir şey varsa (anahtar, bildirim, fotoğraf deposu) uyarı gösterir.
+- **Siparişler:** Yeni / Hazırlanıyor / Kargoda / Teslim / İptal / Ödenmemiş sekmeleri. İsim, telefon, sipariş ya da takip numarasıyla arama.
+- **Sipariş ayrıntısı:**
+  - Durumu değiştirme. "Kargoda" seçilince kargo firması ve takip numarası istenir; müşteri bunları sipariş sayfasında görür.
+  - Seçenekler, isim ve mektup metni (kopyalama düğmesiyle).
+  - Baskıya hazır fotoğraflar. **Fotoğrafları indir** düğmesi hepsini ürün ürün klasörlenmiş tek bir ZIP dosyası olarak indirir.
+  - Müşteriyi arama, WhatsApp'tan yazma ve adresi kopyalama düğmeleri.
+  - Kendinize not, **paket fişi yazdırma** ve sipariş geçmişi.
+  - Ödenmemiş siparişler silinebilir (fotoğraflarıyla birlikte). Ödenmiş siparişler silinemez, gerekirse "İptal" yapılır.
+- **Ürünler:**
+  - Fiyat ve eski (üstü çizili) fiyat değiştirme.
+  - **Satışta / Tükendi / Gizli** durumu. Tükenen ürün sitede görünür ama satın alınamaz; gizli ürün görünmez.
+  - Değişiklikler kaydedildikten en geç 1 dakika sonra sitede görünür. Ödeme sunucusu da aynı fiyatları kullanır.
+  - Yeni ürün eklemek, ad, açıklama ya da seçenek değiştirmek için hâlâ `js/data.js` düzenlenir.
+- **Ayarlar:** Kargo ücreti, ücretsiz kargo sınırı ve ödeme bekleme süresi. Shopier bağlantı durumu ve testi. Çıkış.
 
 Ödenen tutar sipariş tutarından farklıysa sipariş kırmızı bir uyarıyla işaretlenir.
+
+Ödeme sunucusu olmayan bir yerde (ör. önizleme) panel açılırsa **Örnek Verilerle İncele** düğmesi çıkar. Bu modda yapılan değişiklikler kaydedilmez.
 
 ## 5. Yasal metinler
 

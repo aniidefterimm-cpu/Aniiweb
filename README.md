@@ -26,7 +26,8 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 - Ödeme sayfası (`#odeme`): iletişim ve teslimat bilgileri, isteğe bağlı mektup adresi, sipariş notu, sözleşme onayı;
   sepet tutarında anlık bir Shopier ürünü oluşturulur ve müşteri onun ödeme sayfasına gider
 - Sipariş sonucu (`#siparis-AR-…`): ödendi / bekleniyor / başarısız (sebebiyle); fotoğraflar baskıya hazır hâliyle sunucuya yüklenir
-- Yönetim sayfası (`/yonetim`): siparişler, müşteri bilgileri ve baskı fotoğrafları. Kurulum için **KURULUM.md**
+- Yönetim paneli (`/yonetim`, alt bilgide "Satıcı Girişi"): özet, siparişler (kargo durumu, takip no, fotoğrafları ZIP indirme, paket fişi),
+  ürünler (fiyat, tükendi/gizli), ayarlar (kargo ücreti, Shopier bağlantısı). Kurulum için **KURULUM.md**
 
 ## Nasıl değiştiririm
 | Ne | Nerede |

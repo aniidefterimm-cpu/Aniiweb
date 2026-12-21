@@ -50,6 +50,26 @@ window.cartTotals = function (lines) {
   return { lines: out, sub: r2(sub), saving: r2(saving), net, ship, free, total: r2(net + ship) };
 };
 
+// Yönetim panelinden yapılan değişiklikler (fiyat, eski fiyat, tükendi/gizli, kargo ücreti…).
+// Site açılırken /api/katalog.js bu fonksiyonu çağırır; ödeme sunucusu da aynı değişiklikleri uygular.
+// ov = { p: { [id]: { price, old, state: 'sale' | 'out' | 'hidden' } }, shop: { shippingFee, freeShipping, payTimeoutMin } }
+window.applyCatalog = function (ov) {
+  ov = ov || {};
+  if (!window._ALL) window._ALL = PRODUCTS.map(p => ({ p, price: p.price, old: p.old }));
+  if (!window._SHOP0) window._SHOP0 = { shippingFee: SHOP.shippingFee, freeShipping: SHOP.freeShipping, payTimeoutMin: SHOP.payTimeoutMin };
+  const keep = [];
+  _ALL.forEach(b => {
+    const o = (ov.p || {})[b.p.id] || {};
+    b.p.price = o.price > 0 ? +o.price : b.price;
+    b.p.old = o.old === 0 ? undefined : o.old > b.p.price ? +o.old : (o.old === undefined && b.old > b.p.price ? b.old : undefined);
+    b.p.out = o.state === 'out';
+    if (o.state !== 'hidden') keep.push(b.p);
+  });
+  PRODUCTS.length = 0; PRODUCTS.push(...keep);
+  const sh = ov.shop || {};
+  for (const k in _SHOP0) SHOP[k] = sh[k] >= 0 && sh[k] !== null && sh[k] !== '' ? +sh[k] : _SHOP0[k];
+};
+
 window.PRODUCTS = [
   { id: 1, name: 'Kişiye Özel Kapaklı Anı Defteri', type: 'journal', price: 449.9, old: 549.9, reviews: 512, rating: 4.9, tags: ['defter', 'sevgili', 'arkadas', 'dogumgunu'], custom: true, field: 'Kapağa yazılacak isim', label: 'Anılarımız', c: '#c2185b', c2: '#f8bbd0', bg: '#fdeef3', opts: [{ t: 'Kapak Rengi', color: true, v: [['Fuşya', '#c2185b'], ['Lacivert', '#1f3a5f'], ['Yeşil', '#1f6b45'], ['Kırmızı', '#e24c3b'], ['Hardal', '#d9a404'], ['Siyah', '#26262b']] }], desc: '120 sayfa, krem rengi kalın kâğıtlı, sert kapaklı anı defteri. Kapağına istediğiniz ismi yazıyoruz; fotoğraf yapıştırmaya uygun sayfalar.' },
   { id: 2, name: 'Seyahat Anı Defteri – Harita Kapak', type: 'journal', price: 499.9, old: 599.9, reviews: 287, rating: 4.8, tags: ['defter', 'seyahat'], custom: true, field: 'Kapağa yazılacak isim', label: 'Yolculuk', c: '#1f5a7a', c2: '#f2b84b', bg: '#e6f0f6', opts: [{ t: 'Kapak Rengi', color: true, v: [['Petrol', '#1f5a7a'], ['Kahve', '#6d4c41'], ['Yeşil', '#1f6b45'], ['Siyah', '#26262b']] }], desc: 'Gittiğiniz şehirleri, biletleri ve fotoğrafları biriktireceğiniz seyahat defteri. Harita desenli kapak, cepli arka sayfa.' },

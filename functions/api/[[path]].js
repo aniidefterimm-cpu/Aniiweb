@@ -7,19 +7,23 @@
 //  4. POST /api/shopier/webhook     Shopier "sipariş oluştu" bildirimi gelir: sipariş ÖDENDİ olur.
 //  5. GET  /api/siparis/:id         Sitedeki sonuç sayfası durumu sorar (bekliyor / odendi / odenmedi / hata).
 //     Süresi içinde ödenmeyen sipariş "odenmedi" olur ve Shopier'deki ürün silinir.
-//  Yönetim (X-Admin-Key başlığı ile): GET /api/yonetim/siparisler, GET /api/yonetim/foto/:anahtar, POST /api/yonetim/webhook-kur
+//  GET /api/katalog.js            Panelden yapılan fiyat/stok/kargo değişiklikleri (site açılırken yüklenir).
+//  Yönetim (X-Admin-Key başlığı ile, sayfa: /yonetim):
+//    GET  siparisler · PATCH siparis/:id (kargo durumu, takip no, not) · DELETE siparis/:id (yalnızca ödenmemiş)
+//    GET  foto/:anahtar · GET/PUT katalog · GET durum · POST shopier-test · POST webhook-kur
 //
 // Gerekenler (Cloudflare Pages > Settings):
 //  Ortam değişkenleri: SHOPIER_PAT (gizli), ADMIN_KEY (gizli). İsteğe bağlı: SHOPIER_API (varsayılan https://api.shopier.com/v1),
 //  PAY_TIMEOUT_MIN (ödeme bekleme süresi, varsayılan data.js'teki SHOP.payTimeoutMin)
 //  Bağlantılar: KV ad alanı ORDERS, R2 kovası PHOTOS
-import { PRODUCTS, SHOP, cartTotals } from '../../server/shop.js';
+import { PRODUCTS, SHOP, cartTotals, applyCatalog } from '../../server/shop.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (status, error) => json({ error }, status);
 const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
 const now = () => Date.now();
-const tmo = env => +env.PAY_TIMEOUT_MIN || SHOP.payTimeoutMin || 30; // ödeme bekleme süresi (dakika)
+let OV = {}; // panelden yapılan katalog değişiklikleri (her istekte KV'den okunur)
+const tmo = env => +OV.shop?.payTimeoutMin || +env.PAY_TIMEOUT_MIN || SHOP.payTimeoutMin || 30; // ödeme bekleme süresi (dakika)
 const byId = id => PRODUCTS.find(p => p.id === +id);
 const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length);
 const optName = v => (Array.isArray(v) ? v[0] : v);
@@ -33,6 +37,10 @@ export async function onRequest(ctx) {
   if (!env.ORDERS) return fail(500, 'Sunucu kurulumu eksik: ORDERS (KV) bağlanmamış.');
   const url = new URL(req.url), parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean), m = req.method;
   try {
+    OV = (await env.ORDERS.get('cfg:catalog', 'json')) || {};
+    applyCatalog(OV);
+    if (m === 'GET' && parts[0] === 'katalog.js')
+      return new Response(`window.applyCatalog && applyCatalog(${JSON.stringify(OV)});`, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=60' } });
     if (m === 'POST' && parts[0] === 'siparis' && parts.length === 1) return await createOrder(req, env);
     if (m === 'PUT' && parts[0] === 'foto' && parts.length === 4) return await uploadPhoto(req, env, parts);
     if (m === 'POST' && parts[0] === 'odeme' && parts.length === 2) return await startPayment(req, env, parts[1], url.origin);
@@ -54,6 +62,7 @@ async function createOrder(req, env) {
     const p = byId(l.id), qty = +l.qty;
     if (!p) return fail(400, 'Sepette artık satılmayan bir ürün var. Lütfen sepetinizi yenileyin.');
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) return fail(400, 'Ürün adedi geçersiz.');
+    if (p.out) return fail(400, `${p.name} şu an tükendi. Lütfen sepetinizden çıkarın.`);
     const line = { id: p.id, qty, title: p.name };
     if (needsCustom(p)) {
       const sel = {};
@@ -221,7 +230,7 @@ async function orderStatus(env, id, t) {
   if (!o || !safeEq(t || '', o.token)) return fail(404, 'Sipariş bulunamadı.');
   if (o.status === 'bekliyor') o = await refresh(env, o);
   return json({
-    id: o.id, status: o.status, reason: o.reason || '', created: o.created, totals: o.totals, url: o.status === 'bekliyor' ? o.shopier?.url : undefined,
+    id: o.id, status: o.status, reason: o.reason || '', created: o.created, ship: o.status === 'odendi' ? o.ship || { state: 'yeni' } : undefined, totals: o.totals, url: o.status === 'bekliyor' ? o.shopier?.url : undefined,
     expires: o.expires, lines: o.lines.map(l => ({ id: l.id, qty: l.qty, title: l.title, sel: l.sel, name: l.name, photoCount: l.photoCount, total: l.total }))
   });
 }
@@ -244,6 +253,7 @@ async function refresh(env, o) {
 }
 
 // ---------- Yönetim ----------
+const SHIP_STATES = { yeni: 'Yeni', hazirlaniyor: 'Hazırlanıyor', kargoda: 'Kargoya verildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' };
 async function admin(req, env, parts, url) {
   if (!env.ADMIN_KEY || !safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) return fail(401, 'Yönetim anahtarı hatalı.');
   if (req.method === 'GET' && parts[1] === 'siparisler') {
@@ -260,6 +270,68 @@ async function admin(req, env, parts, url) {
     const obj = env.PHOTOS && await env.PHOTOS.get(key);
     if (!obj) return fail(404, 'Fotoğraf yok.');
     return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'image/jpeg', 'content-disposition': `inline; filename="${key.replace('/', '_')}"`, 'cache-control': 'private, max-age=3600' } });
+  }
+  if (parts[1] === 'siparis' && parts[2]) {
+    const o = await getOrder(env, parts[2]);
+    if (!o) return fail(404, 'Sipariş bulunamadı.');
+    if (req.method === 'PATCH') {
+      const b = await req.json().catch(() => ({}));
+      if (b.ship) {
+        if (o.status !== 'odendi') return fail(400, 'Ödenmemiş siparişin kargo durumu değiştirilemez.');
+        const state = b.ship.state;
+        if (!SHIP_STATES[state]) return fail(400, 'Durum geçersiz.');
+        const carrier = str(b.ship.carrier, 40), code = str(b.ship.code, 60);
+        if (state === 'kargoda' && !code) return fail(400, 'Kargoya verildi demek için takip numarası yazın.');
+        const prev = o.ship || { state: 'yeni' };
+        o.ship = { state, carrier, code, at: prev.state === state ? prev.at : now() };
+        if (prev.state !== state) o.history.push([now(), 'Durum: ' + SHIP_STATES[state] + (state === 'kargoda' ? ` (${carrier} ${code})` : '')]);
+        else if (prev.code !== code || prev.carrier !== carrier) o.history.push([now(), `Kargo bilgisi: ${carrier} ${code}`]);
+      }
+      if (typeof b.adminNote === 'string') o.adminNote = str(b.adminNote, 2000);
+      await putOrder(env, o);
+      const { token, uploadToken, ...rest } = o;
+      return json(rest);
+    }
+    if (req.method === 'DELETE') {
+      if (o.status === 'odendi') return fail(400, 'Ödenmiş sipariş silinemez; gerekirse "İptal" durumuna alın.');
+      if (o.status === 'bekliyor') await dropProduct(env, o);
+      if (env.PHOTOS) { const keys = o.lines.flatMap(l => l.photos || []); if (keys.length) await env.PHOTOS.delete(keys) }
+      if (o.shopier?.productId) await env.ORDERS.delete('p:' + o.shopier.productId);
+      await env.ORDERS.delete('o:' + o.id);
+      return json({ ok: true });
+    }
+  }
+  if (parts[1] === 'katalog') {
+    if (req.method === 'GET') return json(OV);
+    if (req.method === 'PUT') {
+      const b = await req.json().catch(() => null);
+      if (!b) return fail(400, 'Geçersiz veri.');
+      const ids = new Set(globalThis._ALL.map(x => x.p.id)), out = { p: {}, shop: {} };
+      for (const [id, v] of Object.entries(b.p || {})) {
+        if (!ids.has(+id) || !v) continue;
+        const e = {};
+        if (v.price !== undefined && v.price !== null && v.price !== '') { const n = +v.price; if (!(n > 0 && n < 1e6)) return fail(400, `Ürün ${id}: fiyat geçersiz.`); e.price = Math.round(n * 100) / 100 }
+        if (v.old !== undefined && v.old !== null && v.old !== '') { const n = +v.old; if (!(n >= 0 && n < 1e6)) return fail(400, `Ürün ${id}: eski fiyat geçersiz.`); e.old = Math.round(n * 100) / 100 }
+        if (v.state && v.state !== 'sale') { if (!['out', 'hidden'].includes(v.state)) return fail(400, 'Durum geçersiz.'); e.state = v.state }
+        if (Object.keys(e).length) out.p[id] = e;
+      }
+      const lim = { shippingFee: [0, 10000], freeShipping: [0, 1e6], payTimeoutMin: [5, 1440] };
+      for (const [k, [lo, hi]] of Object.entries(lim)) {
+        const v = (b.shop || {})[k];
+        if (v === undefined || v === null || v === '') continue;
+        if (!(+v >= lo && +v <= hi)) return fail(400, `${k}: ${lo} ile ${hi} arasında olmalı.`);
+        out.shop[k] = +v;
+      }
+      await env.ORDERS.put('cfg:catalog', JSON.stringify(out));
+      return json(out);
+    }
+  }
+  if (req.method === 'GET' && parts[1] === 'durum')
+    return json({ pat: !!env.SHOPIER_PAT, webhook: !!(await env.ORDERS.get('cfg:webhookToken')), photos: !!env.PHOTOS, timeout: tmo(env), api: env.SHOPIER_API ? 'özel' : 'api.shopier.com' });
+  if (req.method === 'POST' && parts[1] === 'shopier-test') {
+    if (!env.SHOPIER_PAT) return fail(400, 'SHOPIER_PAT tanımlı değil.');
+    const r = await shopier(env, '/orders?limit=1');
+    return r.ok ? json({ ok: true }) : fail(502, shopierReason(r));
   }
   if (req.method === 'POST' && parts[1] === 'webhook-kur') {
     const target = `${url.origin}/api/shopier/webhook`;
