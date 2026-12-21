@@ -405,11 +405,13 @@
     cs.steps = [p.opts?.length && 'opts', (p.custom || p.letter) && 'text', p.photos && 'photos'].filter(Boolean);
   }
   const filled = () => cs.photos.filter(Boolean).length;
+  // photos en fazla yüklenebilecek sayıdır; en az minPhotos (yoksa 1) fotoğraf yeterli
+  const minPh = () => Math.min(cs.photos.length, cs.p.minPhotos || 1);
   function problem(step) { // adım eksikse açıklaması
     const p = cs.p;
     if (step === 'text' && p.custom && !cs.name.trim()) return `Lütfen "${p.field || 'isim'}" alanını doldurun`;
     if (step === 'text' && p.letter && cs.text.trim().length < 10) return 'Lütfen mektubunuzu yazın';
-    if (step === 'photos' && filled() < cs.photos.length) return cs.photos.length === 1 ? 'Lütfen bir fotoğraf yükleyin' : `Lütfen ${cs.photos.length} fotoğrafın hepsini yükleyin`;
+    if (step === 'photos' && filled() < minPh()) return minPh() === 1 ? 'Lütfen en az bir fotoğraf yükleyin' : `Lütfen ${minPh()} fotoğrafın hepsini yükleyin`;
     return '';
   }
   function openCz(kind, ref, sub) {
@@ -455,7 +457,7 @@
     if (cs.prev) {
       const back = cs.steps.includes('photos') ? 'Fotoğrafı Düzenle' : cs.steps.includes('text') ? 'Yazıyı Düzenle' : 'Seçimi Düzenle';
       body = `<div class="cz-prev">${mock()}<button class="cz-pill" data-czstep="${cs.steps.length - 1}">${back}</button>
-        <dl class="cz-sum">${Object.entries(cs.sel).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${p.custom ? `<div><dt>${esc(p.field || 'Yazı')}</dt><dd>${esc(cs.name)}</dd></div>` : ''}${p.photos ? `<div><dt>Fotoğraf</dt><dd>${filled()} ${p.unit || 'fotoğraf'}</dd></div>` : ''}<div><dt>Fiyat</dt><dd>${tl(p.price)}</dd></div></dl></div>`;
+        <dl class="cz-sum">${Object.entries(cs.sel).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${p.custom ? `<div><dt>${esc(p.field || 'Yazı')}</dt><dd>${esc(cs.name)}</dd></div>` : ''}${p.photos ? `<div><dt>Fotoğraf</dt><dd>${filled()}${cs.photos.length > 1 ? ' / ' + cs.photos.length : ''} ${p.unit || 'fotoğraf'}</dd></div>` : ''}<div><dt>Fiyat</dt><dd>${tl(p.price)}</dd></div></dl></div>`;
       foot = `<button class="btn gray" data-czstep="${cs.steps.length - 1}">Önizlemeden Çık</button><button class="btn" data-czok>Onayla ve Sepete Ekle</button>`;
     } else if (st === 'opts') {
       body = p.opts.map(o => `<section class="cz-card"><h2>${esc(o.t)}</h2><div class="cz-opts${o.color ? ' col' : ''}">${o.v.map(v => { const nm = optName(v), on = cs.sel[o.t] === nm;
@@ -479,9 +481,9 @@
       };
       const tiles = few ? cs.photos.map(tile) : [...cs.photos.map((x, i) => x ? tile(x, i) : '').filter(Boolean), n < M ? tile(null, -1) : ''];
       body = `<div class="cz-sec"><h2>${few ? 'Ürüne Eklenecek Görseller' : 'Görseller'}</h2></div>
-        <div class="cz-up"><p>Fotoğrafları cihazından yüklemek için yükle butonuna tıkla.</p><label class="btn sm" for="czFile">${ICO.up}Yükle</label><input type="file" id="czFile" accept="image/*" ${M > 1 ? 'multiple' : ''} hidden></div>
+        <div class="cz-up"><p>Fotoğrafları cihazından yüklemek için yükle butonuna tıkla.${M > 1 && minPh() < M ? `<small>En fazla ${M} fotoğraf yükleyebilirsin; hepsini kullanmak zorunda değilsin.</small>` : ''}</p><label class="btn sm" for="czFile">${ICO.up}Yükle</label><input type="file" id="czFile" accept="image/*" ${M > 1 ? 'multiple' : ''} hidden></div>
         <div class="cz-tiles">${tiles.join('')}</div>`;
-      foot = `<span class="cz-cnt"><b>${n}</b> / ${M} ${p.unit || 'fotoğraf'}</span><button class="btn${n ? '' : ' dim'}${!few || n === M ? '' : ' dim'}" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
+      foot = `<span class="cz-cnt"><b>${n}</b> / ${M} ${p.unit || 'fotoğraf'}</span><button class="btn${n >= minPh() ? '' : ' dim'}" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
     }
     cz.innerHTML = `${head}${stepper()}<div class="cz-body${cs.prev ? ' dark' : ''}">${body}</div><footer class="cz-foot">${foot}</footer>`;
     paint(cz);
@@ -502,7 +504,7 @@
       for (let k = 0; k < take.length; k++) { const id = await addFile(take[k]); if (id) cs.photos[free[k]] = newPh(id) }
       renderCz();
       if (files.length > take.length) toast(`Bu ürüne en fazla ${cs.photos.length} fotoğraf eklenebilir; ilk ${take.length} fotoğraf eklendi.`);
-      else if (take.length && filled() === cs.photos.length) toast('Tüm fotoğraflar yüklendi. Önizlemeye geçebilirsin.');
+      else if (take.length && filled() === cs.photos.length && cs.photos.length > 1) toast(`${cs.photos.length} fotoğraf hakkının hepsini kullandın.`);
     }
   });
   cz.addEventListener('click', e => {
@@ -514,8 +516,7 @@
     else if ('czclr' in d) { cs.name = ''; const i = $('#czName'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus() }
     else if ('cznext' in d) {
       const st = cs.steps[cs.step], bad = problem(st);
-      if (bad && st === 'photos' && filled() && cs.photos.length > 4) { askFill(); return }
-      if (bad) { toast(bad); (st === 'text' && ($('#czName') && !cs.name.trim() ? $('#czName') : $('#czText')))?.focus(); return }
+      if (bad) { toast(bad); if (st === 'text') ($('#czName') && !cs.name.trim() ? $('#czName') : $('#czText'))?.focus(); return }
       czGo(cs.step === cs.steps.length - 1 ? 'onizleme' : cs.step + 1);
     }
     else if ('czcrop' in d) openCrop(+d.czcrop);
@@ -524,29 +525,19 @@
     else if ('czok' in d) confirmPrint();
   });
 
-  // Paket yarım kaldıysa: boşlukları yüklenen fotoğrafları tekrarlayarak doldurma seçeneği
-  function askFill() {
-    const n = filled(), M = cs.photos.length;
-    czOk.innerHTML = `<button class="ok-x" data-okx aria-label="Kapat">${ICO.x}</button><span class="ok-i">!</span><h3>${M} ${cs.p.unit || 'fotoğraf'}lık paketin ${n} tanesi dolu</h3>
-      <p>Kalan ${M - n} baskı için başka fotoğraf ekleyebilir ya da yüklediğin fotoğrafları sırayla tekrarlayarak paketi tamamlayabilirsin.</p>
-      <div class="ok-b"><button class="btn line" data-okadd>Fotoğraf Ekle</button><button class="btn" data-okfill>Tekrarlayarak Doldur</button></div>`;
-    czOk.showModal();
-  }
   function confirmPrint() {
     const ph = !!cs.p.photos;
     czOk.innerHTML = `<button class="ok-x" data-okx aria-label="Kapat">${ICO.x}</button><span class="ok-i">!</span><h3>${ph ? 'Baskı onayı' : 'Sipariş onayı'}</h3>
-      <p>${ph ? 'Onayladığın takdirde fotoğrafların ekranda gördüğün hali ile basılacaktır. Tekrar kontrol ederek düzenleme yapabilirsin.' : 'Onayladığın takdirde ürünün yazdığın ve seçtiğin hali ile hazırlanacaktır. Yazım hatası olmadığından emin ol.'}</p>
+      <p>${ph ? `${cs.photos.length > 1 && filled() < cs.photos.length ? `Yüklediğin <b>${filled()} fotoğraf</b> basılacaktır (en fazla ${cs.photos.length}). ` : ''}Onayladığın takdirde fotoğrafların ekranda gördüğün hali ile basılacaktır. Tekrar kontrol ederek düzenleme yapabilirsin.` : 'Onayladığın takdirde ürünün yazdığın ve seçtiğin hali ile hazırlanacaktır. Yazım hatası olmadığından emin ol.'}</p>
       <div class="ok-b"><button class="btn line" data-okedit>Düzenle</button><button class="btn" data-okyes>Onayla</button></div>`;
     czOk.showModal();
   }
   czOk.addEventListener('click', e => {
-    const el = e.target.closest('[data-okx],[data-okadd],[data-okfill],[data-okedit],[data-okyes]');
+    const el = e.target.closest('[data-okx],[data-okedit],[data-okyes]');
     if (e.target === czOk || el?.dataset.okx !== undefined) { czOk.close(); return }
     if (!el) return;
     const d = el.dataset; czOk.close();
-    if ('okadd' in d) $('#czFile')?.click();
-    else if ('okfill' in d) { const src = cs.photos.filter(Boolean); cs.photos = cs.photos.map((x, i) => x || { ...src[i % src.length] }); renderCz(); toast('Paket tamamlandı. Önizlemeye geçebilirsin.') }
-    else if ('okedit' in d) czGo(cs.steps.length - 1 || '');
+    if ('okedit' in d) czGo(cs.steps.length - 1 || '');
     else if ('okyes' in d) finishCustom();
   });
   async function finishCustom() {

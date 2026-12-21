@@ -14,7 +14,7 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
   (isim, mektup metni; yazdıkça ürün görselinde görünür) → Fotoğraflar → Ön izleme → Baskı onayı → Sepet
 - Fotoğraf yükleme: birden çok fotoğraf aynı anda seçilir, paket sayısı kadar kutu dolar (ör. 20 polaroid);
   her fotoğrafta Düzenle (kaydır, yakınlaştır, döndür, "tamamı" ya da "kırp"), Çoğalt ve Sil;
-  paket yarım kalırsa fotoğraflar tekrarlanarak doldurulabilir; küçük fotoğraflarda "düşük çözünürlük" uyarısı
+  paketteki sayı üst sınırdır (ör. 50'lik pakete 12 fotoğraf yüklenebilir); küçük fotoğraflarda "düşük çözünürlük" uyarısı
 - Sepette özelleştirilmiş ürünler için Düzenle (özelleştirme sayfasına geri döner), Çoğalt ve Sil
 - İsim veya fotoğraf gerektirmeyen ürünler (sticker, washi bant, desenli kâğıt, kartpostal) doğrudan sepete eklenir
 - Sepet sayfası: adet değiştirme, "5 al 4 öde" ve "2. ürün %30" kampanyalarının otomatik hesabı,

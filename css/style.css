@@ -659,6 +659,7 @@ body.cz-view { background: #f0f2f2 }
 .cz-live { background: #fff; border-radius: 8px; overflow: hidden }
 .cz-up { background: #fff; border-radius: 8px; padding: 16px 12px; display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-bottom: 24px }
 .cz-up p { margin: 0; font-size: 14px; color: var(--ink); max-width: 230px }
+.cz-up p small { display: block; margin-top: 6px; font-size: 12px; color: var(--muted) }
 .btn.sm { min-height: 40px; padding: 8px 14px; gap: 8px; flex: none; cursor: pointer }
 .btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 .cz-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; align-items: start }
