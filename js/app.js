@@ -1,46 +1,51 @@
 {
   const $ = s => document.querySelector(s);
-  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP } = window;
+  const $$ = s => [...document.querySelectorAll(s)];
+  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, FINDER, TAGN, MAIN_CATS } = window;
   const tl = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
   const low = s => String(s).toLocaleLowerCase('tr');
   const byId = id => P.find(p => p.id === +id);
   const disc = p => (p.old ? Math.round((1 - p.price / p.old) * 100) : 0);
+  const catOf = p => MAIN_CATS.find(c => p.tags.includes(c)) || p.tags[0];
+  const needsCustom = p => p.custom || p.photo;
 
-  // Tarayıcıda saklama (sepet ve favoriler sayfa yenilense de kalır)
+  // ---------- Tarayıcıda saklama ----------
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
   };
   let cart = store.get('arm-cart', []).filter(l => byId(l.id));
   const favs = new Set(store.get('arm-favs', []).filter(byId));
-  let listState = null;
+  const save = () => { store.set('arm-cart', cart); store.set('arm-favs', [...favs]) };
 
+  // ---------- Simgeler ----------
   const heart = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-8.9-8.8C1.7 7.6 4 4.5 7.3 4.5c1.9 0 3.2 1 4.7 2.8 1.5-1.8 2.8-2.8 4.7-2.8 3.3 0 5.6 3.1 4.2 6.7C19 15.6 12 20 12 20z"/></svg>';
+  const arr = '<svg class="arr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+  const cartIco = '<svg viewBox="0 0 24 24"><path d="M2 4h3l2.4 11h11.2L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
+  const stars = r => `<span class="stars" aria-label="${r} puan">${'★'.repeat(Math.round(r))}</span>`;
+  const sparkle = `<svg class="bgd" viewBox="0 0 260 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[30, 40, 'g'], [220, 50, 'r'], [40, 210, 'r'], [228, 200, 'g'], [130, 22, 'd'], [18, 130, 'd'], [244, 128, 'd'], [120, 240, 'd']].map(([x, y, k]) => k === 'd' ? `<circle cx="${x}" cy="${y}" r="1.6" fill="#c9b8a8"/>` : `<path d="M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="${k === 'g' ? '#e2b04a' : '#e9736a'}"/>`).join('')}</svg>`;
 
-  function toast(msg) {
+  function toast(msg, action) {
     const t = $('#toast');
-    t.textContent = msg;
+    t.innerHTML = esc(msg) + (action ? ` <a href="#sepet" style="text-decoration:underline;margin-left:8px;font-weight:600">${action}</a>` : '');
     t.classList.add('show');
     clearTimeout(toast.h);
-    toast.h = setTimeout(() => t.classList.remove('show'), 2600);
+    toast.h = setTimeout(() => t.classList.remove('show'), 3200);
   }
 
   // ---------- Ürün kartı ----------
-  const sparkle = `<svg class="bgd" viewBox="0 0 260 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[30, 40, 'g'], [220, 50, 'r'], [40, 210, 'r'], [228, 200, 'g'], [130, 22, 'd'], [18, 130, 'd'], [244, 128, 'd'], [120, 240, 'd']].map(([x, y, k]) => k === 'd' ? `<circle cx="${x}" cy="${y}" r="1.6" fill="#c9b8a8"/>` : `<path d="M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="${k === 'g' ? '#e2b04a' : '#e9736a'}"/>`).join('')}</svg>`;
-  const stars = r => `<span class="stars" aria-label="${r} puan">${'★'.repeat(Math.round(r))}</span>`;
-
   function card(p, withBtn) {
     const d = disc(p), f = favs.has(p.id);
     return `<article class="card">
       <button class="fav${f ? ' on' : ''}" data-fav="${p.id}" aria-label="Favorilere ekle" aria-pressed="${f}">${heart}</button>
-      <div class="pic" style="--bg-p:${p.bg}" data-open="${p.id}">${art(p)}
-        <div class="badges">${p.isNew ? '<span>YENİ</span>' : ''}${p.camp ? `<span class="b-camp">${CAMPAIGNS[p.camp].label}</span>` : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</div>
-      </div>
+      <a class="pic" style="--bg-p:${p.bg}" href="#urun-${p.id}" aria-label="${esc(p.name)}">${art(p)}
+        <span class="badges">${p.isNew ? '<span>YENİ</span>' : ''}${p.camp ? `<span class="b-camp">${CAMPAIGNS[p.camp].label}</span>` : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</span>
+      </a>
       <div class="body">
         <div class="rate">${stars(p.rating)} (${p.reviews})</div>
-        <h3><a href="#" data-open="${p.id}">${esc(p.name)}</a></h3>
+        <h3><a href="#urun-${p.id}">${esc(p.name)}</a></h3>
         <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
-        ${withBtn ? `<button class="add" data-add="${p.id}">Kişiselleştir</button>` : ''}
+        ${withBtn ? (needsCustom(p) ? `<button class="add" data-custom="${p.id}">Kişiselleştir</button>` : `<button class="add" data-add="${p.id}">${cartIco}Sepete Ekle</button>`) : ''}
       </div>
     </article>`;
   }
@@ -50,21 +55,81 @@
     if (tag === 'new') return P.filter(p => p.isNew);
     if (tag === 'all') return [...P];
     if (tag === 'custom') return P.filter(p => p.custom).sort((a, b) => b.rating - a.rating);
-    if (tag === 'firsat') return P.filter(p => disc(p) >= 15 || p.camp);
+    if (tag === 'firsat') return P.filter(p => disc(p) >= 15).sort((a, b) => disc(b) - disc(a));
+    if (tag === 'kampanya') return P.filter(p => p.camp || p.free);
     if (tag === 'fav') return P.filter(p => favs.has(p.id));
     return P.filter(p => p.tags.includes(tag));
   }
 
-  // ---------- Menü ----------
-  $('#menu').innerHTML = MENU.map((m, i) => m.cols
-    ? `<li><button aria-expanded="false" data-mi="${i}">${m.t}<span class="chev">›</span></button>
-        <div class="mega">${m.cols.map(c => `<div><h4>${c.h}</h4>${c.items.map(([t, tag]) => `<button data-tag="${tag}" data-title="${t}">${t}</button>`).join('')}</div>`).join('')}
-        <p class="help">Yardım mı lazım? Bizi arayın: ${SHOP.phone} · WhatsApp: ${SHOP.whatsapp}</p></div></li>`
+  // ---------- Bilgisayar menüsü: solda başlıklar, sağda üzerine gelinen başlığın alt seçenekleri ----------
+  const link = ([t, tag]) => `<button data-tag="${tag}" data-title="${esc(t)}">${esc(t)}</button>`;
+  $('#menu').innerHTML = MENU.map((m, i) => m.items
+    ? `<li><button aria-haspopup="true" data-top="${i}">${m.t}</button>
+        <div class="mega"><ul class="mcol">${m.items.map((it, j) => `<li>${Array.isArray(it) ? link(it) : `<button data-grp="${i}-${j}">${esc(it.t)}${arr}</button>`}</li>`).join('')}</ul><div class="msub"></div></div></li>`
     : `<li><button data-tag="${m.tag}" data-title="${m.t}">${m.t}</button></li>`
   ).join('');
+  const showSub = (btn, html) => {
+    const mega = btn.closest('.mega');
+    mega.querySelectorAll('.mcol button').forEach(b => b.classList.toggle('on', b === btn && !!html));
+    mega.querySelector('.msub').innerHTML = html;
+  };
+  $('#menu').addEventListener('mouseover', e => {
+    const b = e.target.closest('.mcol button');
+    if (!b) return;
+    if (b.dataset.grp) { const [i, j] = b.dataset.grp.split('-'); showSub(b, MENU[i].items[j].items.map(link).join('')) }
+    else showSub(b, '');
+  });
+  $('#menu').addEventListener('focusin', e => { const b = e.target.closest('[data-grp]'); if (b) b.dispatchEvent(new Event('mouseover', { bubbles: true })) });
+  $('#menu').addEventListener('mouseleave', () => $$('.msub').forEach(m => (m.innerHTML = '')));
+
+  // ---------- Telefon menüsü: soldan açılan panel ----------
+  const sub = items => `<ul>${items.map(x => `<li>${link(x)}</li>`).join('')}</ul>`;
+  $('#macc').innerHTML = MENU.map(m => m.items
+    ? `<li><button data-acc aria-expanded="false">${m.t}${arr}</button><ul class="msubl">${m.items.map(it => Array.isArray(it) ? `<li>${link(it)}</li>` : `<li><button data-acc aria-expanded="false">${esc(it.t)}${arr}</button>${sub(it.items)}</li>`).join('')}</ul></li>`
+    : `<li class="${m.tag === 'yilbasi' ? 'hot' : ''}"><button data-tag="${m.tag}" data-title="${m.t}">${m.t}</button></li>`
+  ).join('');
+  $('#mhelp').innerHTML = `<h5>YARDIM</h5>
+    <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span><b>Bizi Arayın</b>${SHOP.phone}</span></a>
+    <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg></span><span><b>WhatsApp'tan yazın</b>${SHOP.whatsapp}</span></a>
+    <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><b>E-posta Gönderin</b>${SHOP.email}</span></a>`;
+  const mnav = $('#mnav'), shade = $('#shade');
+  function openNav() { mnav.classList.add('open'); mnav.setAttribute('aria-hidden', 'false'); shade.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; $('#mnavClose').focus() }
+  function closeNav() { mnav.classList.remove('open'); mnav.setAttribute('aria-hidden', 'true'); shade.hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); document.body.style.overflow = '' }
+  $('#menuBtn').onclick = openNav;
+  $('#mnavClose').onclick = closeNav;
+  shade.onclick = closeNav;
+
+  // ---------- Arama önerileri ----------
+  const q = $('#q'), sugg = $('#sugg');
+  const hl = (t, w) => { const i = w ? low(t).indexOf(w) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + w.length)) + '</mark>' + esc(t.slice(i + w.length)) };
+  function search(text) {
+    const words = low(text.trim()).split(/\s+/).filter(Boolean);
+    return P.filter(p => { const hay = low(p.name + ' ' + p.tags.map(t => TAGN[t] || t).join(' ') + ' ' + p.desc); return words.every(w => hay.includes(w)) });
+  }
+  function renderSugg() {
+    const v = q.value.trim(), w = low(v), typed = v.length >= 2;
+    const hits = typed ? search(v) : [...P].sort((a, b) => b.reviews - a.reviews);
+    const cats = typed
+      ? [...new Set([...Object.keys(TAGN).filter(k => low(TAGN[k]).includes(w) && filterTag(k).length && !['best', 'new', 'custom', 'fav'].includes(k)), ...hits.map(catOf)])].slice(0, 6)
+      : ['yilbasi', 'sevgili', 'kupa', 'foto', 'dogumgunu'];
+    sugg.innerHTML = `<div class="sg-cats"><h5>${typed ? 'Kategoriler' : 'Popüler Kategoriler'}</h5>${cats.length ? cats.map(c => `<button data-tag="${c}" data-title="${TAGN[c]}">${hl(TAGN[c], w)}</button>`).join('') : '<p class="sg-none">Kategori bulunamadı</p>'}</div>
+      <div class="sg-prods"><h5>Popüler Ürünler</h5>${hits.length ? `<div class="sg-grid">${hits.slice(0, 10).map(p => `<a class="sg-item" href="#urun-${p.id}"><span class="th" style="--bg-p:${p.bg}">${art(p)}</span><div><small>${TAGN[catOf(p)]}</small><b>${esc(p.name)}</b><span>${tl(p.price)}${p.old ? `<s>${tl(p.old)}</s>` : ''}</span></div></a>`).join('')}</div>` : `<p class="sg-none">"${esc(v)}" için ürün bulunamadı.</p>`}</div>`;
+    sugg.hidden = false;
+  }
+  q.addEventListener('focus', renderSugg);
+  q.addEventListener('input', renderSugg);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#search')) sugg.hidden = true });
+  let lastResult = null;
+  $('#search').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = q.value.trim();
+    if (!v) return;
+    q.blur();
+    lastResult = { title: `“${v}” için arama sonuçları`, items: search(v) };
+    go('arama');
+  });
 
   // ---------- Hediye bulucu ----------
-  const { FINDER } = window;
   const fWho = $('#fWho'), fWhat = $('#fWhat');
   fWho.innerHTML += FINDER.who.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   fWho.addEventListener('change', () => {
@@ -79,49 +144,43 @@
     if (what) {
       const both = items.filter(p => p.tags.includes(what));
       if (both.length) items = both;
-      else note = `${whoT} için "${whatT}" kategorisinde ürün bulunamadı; ${whoT.toLocaleLowerCase('tr')} uygun tüm hediyeleri gösteriyoruz.`;
+      else note = `${whoT} için "${whatT}" kategorisinde ürün bulunamadı; ${low(whoT)} uygun tüm hediyeleri gösteriyoruz.`;
     }
-    showList(`${whoT} ${whatT && !note ? whatT + ' ' : ''}Hediyeleri`, items, note);
+    lastResult = { title: `${whoT} ${whatT && !note ? whatT + ' ' : ''}Hediyeleri`, items, note };
+    go('bulucu');
   });
 
-  // ---------- Kategori kutuları ----------
+  // ---------- Ana sayfa ----------
   $('#tiles').innerHTML = OCCASIONS.map(o => `<button class="tile" data-tag="${o.tag}" data-title="${o.t} Hediyeleri"><span class="ill">${sparkle}${art(o.p, '')}</span><span>${o.t}</span></button>`).join('');
-
-  // ---------- Ana sayfa bölümleri ----------
   const shown = {};
+  const secHead = (t, tag, arrows) => `<div class="sec-head"><h2>${t}</h2>${tag ? `<button class="all" data-tag="${tag}" data-title="${t}">Tümü ›</button>` : ''}${arrows ? '<div class="arrows"><button data-scroll="-1" aria-label="Geri">‹</button><button data-scroll="1" aria-label="İleri">›</button></div>' : ''}</div>`;
   function renderHome() {
     $('#sections').innerHTML = SECTIONS.map((s, i) => {
       if (s.kind === 'banner') {
-        const p = { type: s.art, c: '#e24c3b', c2: '#1f6b45' };
         return `<section class="banner ${s.theme}"><div class="wrap banner-in">
           <div class="banner-txt"><h2>${s.t}</h2><p>${s.p}</p><button class="btn" data-tag="${s.tag}" data-title="${s.t}">${s.btn}</button></div>
-          <div class="card-img">${art(p, '')}</div></div></section>`;
+          <div class="card-img">${art({ type: s.art, c: '#e24c3b', c2: '#1f6b45' }, '')}</div></div></section>`;
       }
       const all = filterTag(s.tag);
-      const head = `<div class="sec-head"><h2>${s.t}</h2><button class="all" data-tag="${s.tag}" data-title="${s.t}">Tümü ›</button>${s.kind === 'row' ? '<div class="arrows"><button data-scroll="-1" aria-label="Geri">‹</button><button data-scroll="1" aria-label="İleri">›</button></div>' : ''}</div>`;
-      if (s.kind === 'row') return `<section class="wrap sec">${head}<div class="row">${all.map(p => card(p, s.buttons)).join('')}</div></section>`;
+      if (s.kind === 'row') return `<section class="wrap sec">${secHead(s.t, s.tag, true)}<div class="row">${all.map(p => card(p, s.buttons)).join('')}</div></section>`;
       const n = shown[i] || s.limit;
-      return `<section class="wrap sec">${head}<div class="grid">${all.slice(0, n).map(p => card(p)).join('')}</div>${all.length > n ? `<button class="more" data-more="${i}">Daha Fazla Göster</button>` : ''}</section>`;
+      return `<section class="wrap sec">${secHead(s.t, s.tag)}<div class="grid">${all.slice(0, n).map(p => card(p)).join('')}</div>${all.length > n ? `<button class="more" data-more="${i}">Daha Fazla Göster</button>` : ''}</section>`;
     }).join('');
   }
-  $('#footCats').innerHTML = [['Yıldönümü Hediyeleri', 'yildonumu'], ['Sevgiliye Hediye', 'sevgili'], ['Doğum Günü Hediyeleri', 'dogumgunu'], ['Kadına Hediye', 'kadin'], ['Erkeğe Hediye', 'erkek'], ['Arkadaşa Hediye', 'arkadas'], ['Hediye Kutusu', 'kutu'], ['Yılbaşı Hediyeleri', 'yilbasi']].map(([t, g]) => `<a href="#" data-tag="${g}" data-title="${t}">${t}</a>`).join('');
-  $('#userBtn').onclick = () => toast('Üye girişi, site bir sunucuya bağlandığında eklenecek');
 
-  // ---------- Liste (kategori, arama, favoriler) ----------
-  function showList(title, items, note = '') {
-    listState = { title, items };
+  // ---------- Liste sayfası ----------
+  let listItems = [];
+  function renderList(title, items, note = '') {
+    listItems = items;
     $('#crumb').textContent = title;
+    $('#listTitle').textContent = title;
     $('#listNote').textContent = note;
     $('#listNote').hidden = !note;
-    $('#home').hidden = true;
-    $('#list').hidden = false;
-    $('#listTitle').textContent = title;
-    renderList();
-    closeNav();
-    scrollTo({ top: 0 });
+    $('#sort').value = 'rec';
+    drawList();
   }
-  function renderList() {
-    const it = [...listState.items], s = $('#sort').value;
+  function drawList() {
+    const it = [...listItems], s = $('#sort').value;
     if (s === 'asc') it.sort((a, b) => a.price - b.price);
     if (s === 'desc') it.sort((a, b) => b.price - a.price);
     if (s === 'rev') it.sort((a, b) => b.reviews - a.reviews);
@@ -129,114 +188,108 @@
     $('#listCount').textContent = `${it.length} ürün`;
     $('#listGrid').innerHTML = it.length ? it.map(p => card(p)).join('') : '<p class="empty">Burada henüz ürün yok. Menüden başka bir kategoriye göz atabilirsiniz.</p>';
   }
-  function showHome() {
-    $('#list').hidden = true;
-    $('#home').hidden = false;
-    listState = null;
-    renderHome();
-    scrollTo({ top: 0 });
-  }
-  $('#sort').addEventListener('change', () => listState && renderList());
-  $('#back').onclick = showHome;
-  document.querySelectorAll('.logo, .help-link').forEach(l => l.addEventListener('click', e => { e.preventDefault(); showHome() }));
-  $('#search').addEventListener('submit', e => {
-    e.preventDefault();
-    const q = low($('#q').value.trim());
-    if (!q) return;
-    const words = q.split(/\s+/);
-    const hits = P.filter(p => { const hay = low(p.name + ' ' + p.tags.join(' ') + ' ' + p.desc); return words.every(w => hay.includes(w)) });
-    showList(`“${$('#q').value.trim()}” için sonuçlar`, hits);
-  });
-  $('#favBtn').onclick = () => showList('Favorilerim', filterTag('fav'));
+  $('#sort').addEventListener('change', drawList);
+  $('#back').onclick = () => go('');
 
-  // ---------- Mobil menü ----------
-  const nav = $('#nav');
-  function closeNav() { nav.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); document.querySelectorAll('.menu li.x').forEach(li => li.classList.remove('x')); document.activeElement?.blur?.() }
-  $('#menuBtn').onclick = () => { const o = nav.classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o) };
+  // ---------- Ürün sayfası ----------
+  let galIdx = 0, pdpProduct = null;
+  function variants(p) {
+    const tints = [p.bg, '#f3efe9', '#ffffff', '#eef1f4', p.bg];
+    const labels = [undefined, undefined, '', undefined, p.label ? p.label.split(' ')[0] : ''];
+    return tints.map((bg, i) => ({ bg, label: labels[i], c: i === 3 && p.c2 ? p.c2 : p.c, c2: i === 3 ? p.c : p.c2 }));
+  }
+  function distribution(n, r) {
+    const s5 = Math.min(.95, Math.max(.3, (r - 3.9) / 1.1)), rest = 1 - s5;
+    const c = [s5, rest * .6, rest * .28, rest * .08].map(x => Math.round(x * n));
+    return [...c, Math.max(0, n - c.reduce((a, b) => a + b, 0))];
+  }
+  function renderPdp(p) {
+    const d = disc(p), cat = catOf(p), f = favs.has(p.id), vs = variants(p);
+    const rel = [p, ...P.filter(x => x !== p && x.type === p.type)].slice(0, 4);
+    const also = P.filter(x => !x.tags.includes(cat) && x.tags.some(t => p.tags.includes(t))).slice(0, 8);
+    const similar = [...P.filter(x => x !== p && x.tags.includes(cat)), ...P.filter(x => x !== p && !x.tags.includes(cat) && x.type === p.type)].slice(0, 8);
+    const dist = distribution(p.reviews, p.rating), max = Math.max(...dist);
+    $('#pdp').innerHTML = `
+      <nav class="crumbs" aria-label="Sayfa yolu"><button data-home>Armağanım</button>›<button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]}</button>›<span>${esc(p.name)}</span></nav>
+      <div class="pdp-top">
+        <div class="gal">
+          <div class="gal-main" id="galMain" style="--bg-p:${p.bg}">${art(p)}
+            <button class="fav${f ? ' on' : ''}" data-fav="${p.id}" aria-label="Favorilere ekle" aria-pressed="${f}">${heart}</button>
+            <button class="nav-b prev" data-gal="-1" aria-label="Önceki görsel"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button class="nav-b next" data-gal="1" aria-label="Sonraki görsel"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="thumbs">${vs.map((v, i) => `<button class="${i ? '' : 'on'}" data-thumb="${i}" style="--bg-p:${v.bg}" aria-label="${i + 1}. görsel">${art({ ...p, c: v.c, c2: v.c2 }, v.label)}</button>`).join('')}</div>
+          <div class="chips">${p.tags.map(t => `<button data-tag="${t}" data-title="${TAGN[t]}">${TAGN[t].replace(/ Hediyeleri?$| Hediye$/, '')}</button>`).join('')}</div>
+        </div>
+        <div>
+          <div class="pbox">
+            <div class="rate">${stars(p.rating)} (${p.reviews})</div>
+            <h1>${esc(p.name)}</h1>
+            ${rel.length > 1 ? `<button class="rel-head" id="relHead" aria-expanded="true">İlgili Ürünler <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+            <div id="relBody">
+              <div class="rel-cat"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="28" height="24" rx="3"/><rect x="13" y="16" width="28" height="24" rx="3" fill="#fff"/><path d="m33 36 3 3 6-6"/></svg><button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]} Ürünleri</button><button data-tag="${cat}" data-title="${TAGN[cat]}">Tümünü Gör</button></div>
+              ${rel.map(x => `<a class="rel-row${x === p ? ' cur' : ''}" href="#urun-${x.id}"><span class="th" style="--bg-p:${x.bg}">${art(x)}</span><span class="nm"><span class="rate">${stars(x.rating)} (${x.reviews})</span><b>${esc(x.name)}</b></span><span class="pr">${x.old ? `<s>${tl(x.old)}</s>` : ''}<strong>${tl(x.price)}</strong></span></a>`).join('')}
+            </div>` : ''}
+            <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Şimdi</b> sipariş verirseniz <em>en geç yarın</em> kargoya verilecektir.</span></div>
+            <div class="buyrow">
+              <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
+              ${needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}Özelleştir &amp; Sepete Ekle</button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
+            </div>
+          </div>
+          <div class="pbox pinfo-txt">
+            <p style="margin-top:0"><b>Ürün Kodu:</b> AR-${String(p.id).padStart(5, '0')}</p>
+            <b>Satın Almadan Önce Bilmeniz Gerekenler:</b>
+            <ul><li>${esc(p.desc)}</li>
+              ${p.custom ? '<li>Yazdığınız isim veya mesaj, siparişten önce ürün görselinde önizlenir.</li>' : ''}
+              ${p.photo ? '<li>Fotoğrafınızı JPG veya PNG olarak yükleyebilirsiniz; net ve aydınlık fotoğraflar en iyi sonucu verir.</li>' : ''}
+              <li>Siparişiniz 1–3 iş günü içinde hazırlanıp kargoya verilir.</li>
+              <li>Özenle <b>hediye paketi</b> yapılarak gönderilir.</li></ul>
+          </div>
+        </div>
+      </div>
+      ${also.length ? `<section class="sec">${secHead('Yanına Bunlar da Yakışır', '', true)}<div class="row">${also.map(x => card(x, true)).join('')}</div></section>` : ''}
+      ${similar.length ? `<section class="sec">${secHead('Benzer Ürünler', '', true)}<div class="row">${similar.map(x => card(x, true)).join('')}</div></section>` : ''}
+      <div class="tabs">
+        <div class="tab-btns" role="tablist"><button role="tab" aria-selected="true" data-tab="0">Yorumlar(${p.reviews})</button><button role="tab" aria-selected="false" data-tab="1">Ürün Açıklaması</button></div>
+        <div class="tab-p" id="tab0"><div class="rv">
+          <div class="rv-sum"><b>${p.reviews}</b> Değerlendirmede:<div class="big">★★★★★</div><b>${String(p.rating).replace('.', ',')}</b> Puan</div>
+          <div class="rv-bars">${dist.map((c, i) => `<div><span>${5 - i}★</span><i style="--w:${max ? (c / max) * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
+          <p class="rv-txt">Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>
+        </div></div>
+        <div class="tab-p pinfo-txt" id="tab1" hidden><p style="margin-top:0">${esc(p.desc)}</p><ul><li>Kişiye özel olarak üretilir.</li><li>Ücretsiz hediye paketiyle gönderilir.</li><li>${tl(SHOP.freeShipping)} üzeri siparişlerde kargo ücretsizdir.</li></ul></div>
+      </div>`;
+    galIdx = 0;
+    pdpProduct = p;
+    $('#relHead')?.addEventListener('click', e => { const o = e.currentTarget.getAttribute('aria-expanded') === 'true'; e.currentTarget.setAttribute('aria-expanded', !o); $('#relBody').hidden = o });
+  }
+  function setGal(i) {
+    const p = pdpProduct, vs = variants(p);
+    galIdx = (i + vs.length) % vs.length;
+    const v = vs[galIdx], g = $('#galMain');
+    g.style.setProperty('--bg-p', v.bg);
+    g.querySelector('svg').outerHTML = art({ ...p, c: v.c, c2: v.c2 }, v.label);
+    $$('.thumbs button').forEach((b, k) => b.classList.toggle('on', k === galIdx));
+  }
 
-  // ---------- Sepet ----------
-  const save = () => { store.set('arm-cart', cart); store.set('arm-favs', [...favs]) };
-  function totals() {
-    let sub = 0, saving = 0;
-    const lines = cart.map(l => {
-      const p = byId(l.id), gross = p.price * l.qty, off = p.camp ? CAMPAIGNS[p.camp].calc(l.qty, p.price) : 0;
-      sub += gross; saving += off;
-      return { ...l, p, gross, off };
-    });
-    const net = sub - saving;
-    const free = net >= SHOP.freeShipping || lines.some(l => l.p.free);
-    const ship = cart.length && !free ? SHOP.shippingFee : 0;
-    return { lines, sub, saving, net, ship, free, total: net + ship };
-  }
-  function renderCart() {
-    const t = totals();
-    const n = cart.reduce((a, l) => a + l.qty, 0);
-    $('#cartCount').textContent = n || '';
-    $('#favCount').textContent = favs.size || '';
-    if (!cart.length) {
-      $('#ship').innerHTML = `${tl(SHOP.freeShipping)} üzeri siparişlerde kargo bedava.`;
-      $('#lines').innerHTML = '<div class="cart-empty"><p>Sepetiniz şu an boş.</p><button class="btn" data-tag="best" data-title="En beğenilenler" data-close>Çok satanlara göz at</button></div>';
-      $('#sum').innerHTML = '';
-      return;
-    }
-    const left = SHOP.freeShipping - t.net;
-    $('#ship').innerHTML = t.free ? 'Tebrikler, kargonuz bedava!' : `Ücretsiz kargo için <b>${tl(left)}</b> daha ekleyin.`;
-    $('#ship').innerHTML += `<div class="bar"><i style="width:${t.free ? 100 : Math.min(100, (t.net / SHOP.freeShipping) * 100)}%"></i></div>`;
-    $('#lines').innerHTML = t.lines.map((l, i) => `<div class="line">
-        <div class="thumb" style="--bg-p:${l.p.bg}">${art(l.p, l.name || undefined)}</div>
-        <div><h4>${esc(l.p.name)}</h4>
-          ${l.name ? `<div class="lnote">Yazı: ${esc(l.name)}</div>` : ''}
-          ${l.file ? `<div class="lnote">Fotoğraf: ${esc(l.file)}</div>` : ''}
-          <div class="ctl"><span class="qty"><button data-q="${i}" data-d="-1" aria-label="Azalt">−</button><span>${l.qty}</span><button data-q="${i}" data-d="1" aria-label="Artır">+</button></span>
-          <span class="lp">${tl(l.gross - l.off)}</span></div>
-          ${l.off ? `<div class="save">${CAMPAIGNS[l.p.camp].label}: −${tl(l.off)}</div>` : l.p.camp ? `<div class="save">${CAMPAIGNS[l.p.camp].label} kampanyalı</div>` : ''}
-          <button class="rm" data-rm="${i}">Kaldır</button>
-        </div></div>`).join('');
-    $('#sum').innerHTML = `<div><span>Ara toplam</span><span>${tl(t.sub)}</span></div>
-      ${t.saving ? `<div><span>Kampanya indirimi</span><span>−${tl(t.saving)}</span></div>` : ''}
-      <div><span>Kargo</span><span>${t.ship ? tl(t.ship) : 'Bedava'}</span></div>
-      <div><span>Hediye paketi</span><span>Bedava</span></div>
-      <div class="tot"><span>Toplam</span><span>${tl(t.total)}</span></div>
-      <button class="btn" id="checkout">Siparişi tamamla</button>
-      <span class="info" id="checkInfo" hidden>Bu bir site taslağıdır: ödeme altyapısı (ör. iyzico veya PayTR) bağlandığında bu düğme ödeme sayfasına gider.</span>`;
-  }
-  function addToCart(id, qty = 1, name = '', file = '') {
-    const ex = cart.find(l => l.id === id && (l.name || '') === name && (l.file || '') === file);
-    if (ex) ex.qty += qty; else cart.push({ id, qty, name, file });
-    save(); renderCart();
-    toast(`${byId(id).name} sepete eklendi`);
-  }
-  const drawer = $('#drawer'), shade = $('#shade');
-  function openCart() { renderCart(); drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); shade.hidden = false; $('#closeCart').focus() }
-  function closeCart() { drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true'); shade.hidden = true }
-  $('#cartBtn').onclick = openCart;
-  $('#closeCart').onclick = closeCart;
-  shade.onclick = closeCart;
-  addEventListener('keydown', e => { if (e.key === 'Escape') { closeCart(); closeNav() } });
-
-  // ---------- Ürün detayı (isim yazma, fotoğraf yükleme) ----------
+  // ---------- Özelleştirme penceresi ----------
   const pd = $('#pd');
   let photoUrl = '';
-  function openProduct(p) {
-    const d = disc(p);
+  function openCustom(p) {
     pd.innerHTML = `<button class="pd-close" id="pdClose" aria-label="Kapat">✕</button>
       <div class="pd-in">
         <div class="pd-pic" style="--bg-p:${p.bg}"><div id="pdArt">${art(p)}</div><img class="pd-photo" id="pdPhoto" alt="Yüklenen fotoğraf" hidden></div>
         <div class="pd-info">
-          ${p.camp ? `<span class="tagline">${CAMPAIGNS[p.camp].label}</span>` : ''}
-          <h2>${esc(p.name)}</h2>
-          <div class="rate"><span class="stars">★★★★★</span> ${String(p.rating).replace('.', ',')} · ${p.reviews} yorum</div>
-          <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
-          <p class="desc">${esc(p.desc)}</p>
+          <h2>Ürünü Özelleştir</h2>
+          <p class="desc">${esc(p.name)} · <b style="color:var(--ink)">${tl(p.price)}</b></p>
           ${p.custom ? `<div class="field"><label for="pdName">Ürüne yazılacak isim veya mesaj</label><input type="text" id="pdName" maxlength="20" placeholder="Örn. ${esc(p.label || 'Ayşe')}"><small>En fazla 20 karakter. Yazdıkça önizlemede görürsünüz.</small></div>` : ''}
           ${p.photo ? `<div class="field"><label>Fotoğrafınız</label><label class="upload" for="pdFile"><span id="pdFileName">Fotoğraf seç (JPG veya PNG)</span><input type="file" id="pdFile" accept="image/*"></label></div>` : ''}
           <div class="buy"><span class="qty"><button id="pdMinus" aria-label="Azalt">−</button><span id="pdQty">1</span><button id="pdPlus" aria-label="Artır">+</button></span>
-          <button class="btn" id="pdAdd">Sepete ekle</button></div>
+          <button class="btn" id="pdAdd">Sepete Ekle</button></div>
           <small class="muted">${p.free ? 'Bu üründe kargo bedava.' : `${tl(SHOP.freeShipping)} üzeri siparişlerde kargo bedava.`} Ücretsiz hediye paketiyle gönderilir.</small>
         </div>
       </div>`;
     let qty = 1, fileName = '';
-    if (photoUrl) URL.revokeObjectURL(photoUrl), (photoUrl = '');
+    if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = '' }
     const nameIn = pd.querySelector('#pdName');
     nameIn?.addEventListener('input', () => { pd.querySelector('#pdArt').innerHTML = art(p, nameIn.value || undefined) });
     pd.querySelector('#pdFile')?.addEventListener('change', e => {
@@ -252,40 +305,129 @@
     pd.querySelector('#pdPlus').onclick = () => { qty = Math.min(99, qty + 1); pd.querySelector('#pdQty').textContent = qty };
     pd.querySelector('#pdClose').onclick = () => pd.close();
     pd.querySelector('#pdAdd').onclick = () => {
-      if (p.photo && !fileName && !p.custom) { toast('Lütfen önce bir fotoğraf seçin'); return }
-      addToCart(p.id, qty, nameIn?.value.trim() || '', fileName);
+      if (p.photo && !p.custom && !fileName) { toast('Lütfen önce bir fotoğraf seçin'); return }
+      if (p.custom && !p.photo && !nameIn.value.trim()) { toast('Lütfen ürüne yazılacak ismi girin'); nameIn.focus(); return }
+      addToCart(p.id, qty, nameIn?.value.trim() || '', fileName, true);
       pd.close();
+      go('sepet');
     };
     pd.showModal();
   }
   pd.addEventListener('click', e => { if (e.target === pd) pd.close() });
 
-  // ---------- Tüm tıklamalar ----------
+  // ---------- Sepet ----------
+  function totals() {
+    let sub = 0, saving = 0;
+    const lines = cart.map(l => {
+      const p = byId(l.id), gross = p.price * l.qty, off = p.camp ? CAMPAIGNS[p.camp].calc(l.qty, p.price) : 0;
+      sub += gross; saving += off;
+      return { ...l, p, gross, off };
+    });
+    const net = sub - saving;
+    const free = net >= SHOP.freeShipping || lines.some(l => l.p.free);
+    const ship = cart.length && !free ? SHOP.shippingFee : 0;
+    return { lines, sub, saving, net, ship, free, total: net + ship };
+  }
+  function renderCounts() {
+    $('#cartCount').textContent = cart.reduce((a, l) => a + l.qty, 0) || '';
+    $('#favCount').textContent = favs.size || '';
+  }
+  function renderCart() {
+    renderCounts();
+    if (!cart.length) {
+      $('#cartPage').innerHTML = `<div class="cart-empty"><h1>Sepetinizde ürün bulunmamaktadır.</h1><p>Bir şeyler satın almak için ürün kategorilerimize göz atabilirsiniz.</p><button class="btn" data-home>Alışverişe Devam Et</button></div>`;
+      return;
+    }
+    const t = totals(), n = cart.reduce((a, l) => a + l.qty, 0);
+    $('#cartPage').innerHTML = `<div class="cart-grid">
+      <div><h1>Sepetim (${n} Ürün)</h1>
+        <div class="shipline">${t.free ? 'Tebrikler, kargonuz bedava!' : `Ücretsiz kargo için <b>${tl(SHOP.freeShipping - t.net)}</b> daha ekleyin.`}<div class="bar"><i style="width:${t.free ? 100 : Math.min(100, (t.net / SHOP.freeShipping) * 100)}%"></i></div></div>
+        ${t.lines.map((l, i) => `<div class="line">
+          <a class="thumb" href="#urun-${l.p.id}" style="--bg-p:${l.p.bg}">${art(l.p, l.name || undefined)}</a>
+          <div><h4>${esc(l.p.name)}</h4>
+            ${l.name ? `<div class="lnote">Yazı: ${esc(l.name)}</div>` : ''}
+            ${l.file ? `<div class="lnote">Fotoğraf: ${esc(l.file)}</div>` : ''}
+            ${l.off ? `<div class="save">${CAMPAIGNS[l.p.camp].label}: −${tl(l.off)}</div>` : l.p.camp ? `<div class="save">${CAMPAIGNS[l.p.camp].label} kampanyalı</div>` : ''}
+          </div>
+          <div class="right"><span class="qty"><button data-q="${i}" data-d="-1" aria-label="Azalt">−</button><span>${l.qty}</span><button data-q="${i}" data-d="1" aria-label="Artır">+</button></span>
+            <span class="lp">${tl(l.gross - l.off)}</span><button class="rm" data-rm="${i}">Sil</button></div>
+        </div>`).join('')}
+      </div>
+      <aside class="sum"><h3>Sipariş Özeti</h3>
+        <div><span>Ara toplam</span><span>${tl(t.sub)}</span></div>
+        ${t.saving ? `<div><span>Kampanya indirimi</span><span>−${tl(t.saving)}</span></div>` : ''}
+        <div><span>Kargo</span><span>${t.ship ? tl(t.ship) : 'Bedava'}</span></div>
+        <div><span>Hediye paketi</span><span>Bedava</span></div>
+        <div class="tot"><span>Toplam</span><span>${tl(t.total)}</span></div>
+        <button class="btn" id="checkout">Siparişi Tamamla</button>
+        <span class="info" id="checkInfo" hidden>Bu bir site taslağıdır: ödeme altyapısı (ör. iyzico veya PayTR) bağlandığında bu düğme ödeme sayfasına gider.</span>
+        <button class="keep" data-home>Alışverişe Devam Et</button>
+      </aside></div>`;
+  }
+  function addToCart(id, qty = 1, name = '', file = '', quiet) {
+    const ex = cart.find(l => l.id === id && (l.name || '') === name && (l.file || '') === file);
+    if (ex) ex.qty += qty; else cart.push({ id, qty, name, file });
+    save(); renderCounts();
+    if (!quiet) toast(`${byId(id).name} sepete eklendi.`, 'Sepete git');
+  }
+
+  // ---------- Sayfa geçişleri (adres çubuğundaki #) ----------
+  const titles = {};
+  function go(h) { if (location.hash.slice(1) === h) route(); else location.hash = h }
+  function show(view) {
+    ['home', 'list', 'pdp', 'cartPage'].forEach(v => ($('#' + v).hidden = v !== view));
+    document.body.classList.toggle('checkout', view === 'cartPage');
+    closeNav(); sugg.hidden = true;
+    if (pd.open) pd.close();
+    scrollTo({ top: 0 });
+  }
+  function route() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    let m;
+    if (h === 'sepet') { renderCart(); show('cartPage') }
+    else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
+    else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1])); show('list') }
+    else if ((h === 'arama' || h === 'bulucu') && lastResult) { renderList(lastResult.title, lastResult.items, lastResult.note); show('list') }
+    else { renderHome(); show('home') }
+  }
+  addEventListener('hashchange', route);
+
+  // ---------- Tıklamalar ----------
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-more],[data-fav],[data-open],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-mi],#checkout');
+    const el = e.target.closest('[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-acc],[data-gal],[data-thumb],[data-tab],#checkout,.logo,.help-link,.sg-item');
     if (!el) return;
     const ds = el.dataset;
-    if (ds.more) { const i = +ds.more; shown[i] = (shown[i] || SECTIONS[i].limit) + 8; const y = scrollY; renderHome(); scrollTo({ top: y }) }
+    if (el.classList.contains('sg-item')) { sugg.hidden = true; q.blur(); return }
+    if ('home' in ds || el.classList.contains('logo')) { e.preventDefault(); go('') }
+    else if (el.classList.contains('help-link')) { e.preventDefault(); $('#yardim').scrollIntoView({ behavior: 'smooth' }) }
+    else if (ds.more) { const i = +ds.more; shown[i] = (shown[i] || SECTIONS[i].limit) + 8; const y = scrollY; renderHome(); scrollTo({ top: y }) }
     else if (ds.fav) {
       const id = +ds.fav, on = !favs.has(id);
       on ? favs.add(id) : favs.delete(id);
-      save(); renderCart();
-      document.querySelectorAll(`[data-fav="${id}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
+      save(); renderCounts();
+      $$(`[data-fav="${id}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) });
       toast(on ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı');
-      if (listState?.title === 'Favorilerim') showList('Favorilerim', filterTag('fav'));
-    } else if (ds.open) { e.preventDefault(); openProduct(byId(ds.open)) }
-    else if (ds.add) { const p = byId(ds.add); p.custom || p.photo ? openProduct(p) : addToCart(p.id) }
-    else if (ds.tag) { e.preventDefault(); if ('close' in ds) closeCart(); showList(ds.title, filterTag(ds.tag)) }
-    else if (ds.scroll) { const r = el.closest('.shelf').querySelector('.row'); r.scrollBy({ left: +ds.scroll * r.clientWidth * 0.8, behavior: 'smooth' }) }
+    }
+    else if (ds.custom) openCustom(byId(ds.custom));
+    else if (ds.add) addToCart(+ds.add);
+    else if (ds.tag) { e.preventDefault(); titles[ds.tag] = ds.title; go('k-' + ds.tag) }
+    else if (ds.scroll) { const r = el.closest('.sec').querySelector('.row'); r.scrollBy({ left: +ds.scroll * r.clientWidth * 0.8, behavior: 'smooth' }) }
     else if (ds.q) { const l = cart[+ds.q]; l.qty += +ds.d; if (l.qty < 1) cart.splice(+ds.q, 1); save(); renderCart() }
     else if (ds.rm) { cart.splice(+ds.rm, 1); save(); renderCart() }
-    else if (ds.mi) { if (matchMedia('(max-width: 900px)').matches) { const li = el.parentElement, o = li.classList.toggle('x'); el.setAttribute('aria-expanded', o) } }
+    else if ('acc' in ds) { const li = el.parentElement, o = li.classList.toggle('open'); el.setAttribute('aria-expanded', o) }
+    else if (ds.gal) setGal(galIdx + +ds.gal);
+    else if (ds.thumb) setGal(+ds.thumb);
+    else if (ds.tab) { $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === el)); $('#tab0').hidden = ds.tab !== '0'; $('#tab1').hidden = ds.tab !== '1' }
     else if (el.id === 'checkout') $('#checkInfo').hidden = false;
   });
-
+  addEventListener('keydown', e => { if (e.key === 'Escape') { closeNav(); sugg.hidden = true } });
+  $('#favBtn').onclick = () => { titles.fav = 'Favorilerim'; go('k-fav') };
+  $('#cartBtn').onclick = () => go('sepet');
+  $('#userBtn').onclick = () => toast('Üye girişi, site bir sunucuya bağlandığında eklenecek');
   $('#news').addEventListener('submit', e => { e.preventDefault(); toast('Teşekkürler! (Taslak: e-posta henüz bir yere kaydedilmiyor)'); e.target.reset() });
-  $('#contact').innerHTML = `Telefon: ${SHOP.phone}<br>WhatsApp: ${SHOP.whatsapp}<br>E-posta: ${SHOP.email}<br>Hafta içi 09:00–18:00`;
+  $('#contact').innerHTML = `Telefon: ${SHOP.phone}<br>WhatsApp: ${SHOP.whatsapp}<br>E-posta: ${SHOP.email}`;
+  $('#footCats').innerHTML = [['Yıldönümü Hediyeleri', 'yildonumu'], ['Sevgiliye Hediye', 'sevgili'], ['Doğum Günü Hediyeleri', 'dogumgunu'], ['Kadına Hediye', 'kadin'], ['Erkeğe Hediye', 'erkek'], ['Arkadaşa Hediye', 'arkadas'], ['Hediye Kutusu', 'kutu'], ['Yılbaşı Hediyeleri', 'yilbasi']].map(([t, g]) => `<a href="#k-${g}" data-tag="${g}" data-title="${t}">${t}</a>`).join('');
 
-  renderHome();
-  renderCart();
+  renderCounts();
+  route();
 }

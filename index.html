@@ -24,8 +24,9 @@
       <span>armağan<em>ım</em></span>
     </a>
     <form class="search" id="search" role="search">
-      <input id="q" type="search" placeholder="Ürün veya kategori ara" aria-label="Ürün veya kategori ara" autocomplete="off">
+      <input id="q" type="search" placeholder="Ürün veya kategori ara" aria-label="Ürün veya kategori ara" autocomplete="off" aria-controls="sugg">
       <button aria-label="Ara"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+      <div class="sugg" id="sugg" hidden></div>
     </form>
     <div class="actions">
       <button class="icon-btn" id="userBtn" aria-label="Hesabım"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
@@ -66,6 +67,9 @@
       <div><svg viewBox="0 0 24 24"><path d="M3 12h4M2 9h5M4 15h3"/><path d="M8 7h8v8H8zM16 10h3l2 2.5V15h-5z"/><circle cx="11" cy="16.5" r="1.4"/><circle cx="18" cy="16.5" r="1.4"/></svg>Hızlı Gönderim</div>
     </section>
   </div>
+
+  <section class="wrap pdp" id="pdp" hidden></section>
+  <section class="wrap cartpage" id="cartPage" hidden></section>
 
   <section class="wrap list" id="list" hidden>
     <nav class="crumbs"><button id="back">Ana Sayfa</button> › <span id="crumb"></span></nav>
@@ -111,12 +115,13 @@
 </footer>
 
 <div class="shade" id="shade" hidden></div>
-
-<aside class="drawer" id="drawer" aria-label="Sepetim" aria-hidden="true">
-  <div class="drawer-head"><h2>Sepetim</h2><button class="icon-btn" id="closeCart" aria-label="Kapat">✕</button></div>
-  <div class="ship" id="ship"></div>
-  <div class="lines" id="lines"></div>
-  <div class="sum" id="sum"></div>
+<aside class="mnav" id="mnav" aria-label="Menü" aria-hidden="true">
+  <div class="mnav-head">
+    <a class="logo" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13h24v5H4zM6 18h20v11H6zM16 13v16M16 13c-4-7-10-5-7-1 1.5 1.5 7 1 7 1zM16 13c4-7 10-5 7-1-1.5 1.5-7 1-7 1z"/></svg><span>armağan<em>ım</em></span></a>
+    <button class="icon-btn" id="mnavClose" aria-label="Menüyü kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <ul class="macc" id="macc"></ul>
+  <div class="mhelp" id="mhelp"></div>
 </aside>
 
 <dialog class="pd" id="pd"></dialog>

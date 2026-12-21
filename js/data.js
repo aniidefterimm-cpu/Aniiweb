@@ -53,26 +53,49 @@ window.PRODUCTS = [
   { id: 30, name: 'Çerçeveli Fotoğraf Puzzle 120 Parça', type: 'puzzle', price: 699.9, old: 799.9, reviews: 61, rating: 4.6, tags: ['puzzle', 'foto', 'sevgili', 'dekor'], photo: true, isNew: true, c: '#e24c3b', c2: '#0b2a3c', bg: '#fbe9e6', desc: 'Tamamlandığında ahşap çerçevesiyle duvara asılabilen puzzle.' }
 ];
 
-// Menü: her öğenin "tag" değeri, ürünlerdeki tags alanıyla eşleşir.
+// Menü. Bir öğe ya bağlantıdır: ['Başlık', 'etiket'] ya da alt menüsü olan bir gruptur: { t: 'Başlık', items: [...] }.
+// Etiketler ürünlerdeki tags alanıyla eşleşir.
 window.MENU = [
   { t: 'Yılbaşı Hediyeleri', tag: 'yilbasi' },
-  { t: 'Sevgiliye', cols: [{ h: 'Sevgiliye özel', items: [['Sevgiliye hediye', 'sevgili'], ['Yıldönümü hediyesi', 'yildonumu'], ['Fotoğraflı hediyeler', 'foto'], ['Sürpriz kutular', 'kutu']] }] },
-  { t: 'Kime Hediye', cols: [
-    { h: 'Kadın', items: [['Anneye', 'anne'], ['Kadına', 'kadin'], ['Sevgiliye', 'sevgili']] },
-    { h: 'Erkek', items: [['Babaya', 'baba'], ['Erkeğe', 'erkek']] },
-    { h: 'Diğer', items: [['Arkadaşa', 'arkadas'], ['Çocuğa ve bebeğe', 'cocuk'], ['Öğretmene', 'ogretmen'], ['Aileye', 'aile']] }
+  { t: 'Sevgiliye Özel', items: [
+    ['Sevgiliye Hediye', 'sevgili'], ['Kız Arkadaşa Hediye', 'kadin'], ['Erkek Sevgiliye Hediye', 'erkek'], ['Yıldönümü Hediyesi', 'yildonumu'],
+    { t: 'Popüler Sevgili Ürünleri', items: [['Fotoğraflı Hediyeler', 'foto'], ['Kişiye Özel Puzzle', 'puzzle'], ['Sürpriz Hediye Kutuları', 'kutu']] }
   ] },
-  { t: 'Ne Hediyesi', cols: [
-    { h: 'Özel günler', items: [['Doğum günü', 'dogumgunu'], ['Yıldönümü', 'yildonumu'], ['Yılbaşı', 'yilbasi']] },
-    { h: 'Yeni başlangıçlar', items: [['Yeni ev', 'yeniev'], ['Yeni iş', 'yeniis'], ['Kurumsal', 'kurumsal']] }
+  { t: 'Kime Hediye', items: [
+    { t: 'Kadın', items: [['Kadına Hediye', 'kadin'], ['Anneye Hediye', 'anne'], ['Eşe Hediye', 'kadin'], ['Kız Arkadaşa Hediye', 'sevgili']] },
+    { t: 'Erkek', items: [['Erkeğe Hediye', 'erkek'], ['Babaya Hediye', 'baba'], ['Kocaya Hediye', 'erkek'], ['Dedeye Hediye', 'baba']] },
+    ['Arkadaşa Hediye', 'arkadas'], ['Bebek Hediyeleri', 'cocuk'], ['Çocuk Hediyeleri', 'cocuk'], ['Aileye Hediye', 'aile'],
+    { t: 'Mesleki Hediyeler', items: [['Öğretmene Hediye', 'ogretmen'], ['İş Arkadaşına Hediye', 'kurumsal']] }
   ] },
-  { t: 'Kategoriler', cols: [
-    { h: 'Ürünler', items: [['Kupa ve bardaklar', 'kupa'], ['Puzzle', 'puzzle'], ['Fotoğraf baskı ve çerçeve', 'foto'], ['Giyim', 'giyim']] },
-    { h: 'Daha fazlası', items: [['Aksesuar', 'aksesuar'], ['Çikolata', 'cikolata'], ['Dekorasyon', 'dekor'], ['Hediye kutusu', 'kutu']] }
+  { t: 'Ne Hediyesi', items: [
+    { t: 'Doğum Günü', items: [['Doğum Günü Hediyeleri', 'dogumgunu'], ['Sevgiliye Doğum Günü Hediyesi', 'sevgili'], ['Anneye Doğum Günü Hediyesi', 'anne']] },
+    ['Yıldönümü Hediyeleri', 'yildonumu'],
+    { t: 'Özel Günler', items: [['Yılbaşı Hediyeleri', 'yilbasi'], ['Sevgililer Günü', 'sevgili'], ['Anneler Günü', 'anne'], ['Babalar Günü', 'baba'], ['Öğretmenler Günü', 'ogretmen']] },
+    ['Kurumsal Hediyeler', 'kurumsal'], ['Yeni Ev Hediyeleri', 'yeniev'], ['Yeni İş Hediyeleri', 'yeniis']
+  ] },
+  { t: 'Popüler Hediyeler', items: [
+    { t: 'Fotoğraflı Ürünler', items: [['Fotoğraflı Hediyeler', 'foto'], ['Kişiye Özel Puzzle', 'puzzle'], ['Fotoğraf Baskı ve Çerçeve', 'foto']] },
+    ['Bardak & Kupa & Termos', 'kupa'],
+    { t: 'Kişiye Özel Hediyeler', items: [['Hediyelik Aksesuarlar', 'aksesuar'], ['Dekorasyon', 'dekor'], ['Tişört & Giyim', 'giyim']] },
+    ['Kişiye Özel Çikolatalar', 'cikolata'], ['Hediye Kutusu', 'kutu']
   ] },
   { t: 'Tüm Ürünler', tag: 'all' },
-  { t: 'Fırsatlar', tag: 'firsat' }
+  { t: 'Fırsat Ürünleri', tag: 'firsat' },
+  { t: 'Kampanyalar', tag: 'kampanya' }
 ];
+
+// Etiketlerin sayfa başlıkları ve kategori adları
+window.TAGN = {
+  sevgili: 'Sevgiliye Hediye', anne: 'Anneye Hediye', baba: 'Babaya Hediye', kadin: 'Kadına Hediye', erkek: 'Erkeğe Hediye',
+  arkadas: 'Arkadaşa Hediye', cocuk: 'Çocuk ve Bebek Hediyeleri', ogretmen: 'Öğretmene Hediye', aile: 'Aileye Hediye',
+  dogumgunu: 'Doğum Günü Hediyeleri', yildonumu: 'Yıldönümü Hediyeleri', yilbasi: 'Yılbaşı Hediyeleri', yeniev: 'Yeni Ev Hediyeleri',
+  yeniis: 'Yeni İş Hediyeleri', kurumsal: 'Kurumsal Hediyeler', kupa: 'Kişiye Özel Kupa Bardak', puzzle: 'Kişiye Özel Puzzle',
+  foto: 'Fotoğraflı Hediyeler', giyim: 'Tişört ve Giyim', aksesuar: 'Hediyelik Aksesuarlar', cikolata: 'Kişiye Özel Çikolatalar',
+  dekor: 'Dekorasyon Ürünleri', kutu: 'Hediye Kutusu', all: 'Tüm Ürünler', firsat: 'Fırsat Ürünleri', kampanya: 'Kampanyalı Ürünler',
+  best: 'En Beğenilenler', new: 'En Yeniler', custom: 'Senin İçin Seçtiklerimiz', fav: 'Favorilerim'
+};
+// Ürünün ana kategorisi (sayfa yolu ve "ilgili ürünler" için): bu sıradaki ilk eşleşen etiket
+window.MAIN_CATS = ['kupa', 'puzzle', 'giyim', 'cikolata', 'kutu', 'aksesuar', 'dekor', 'foto'];
 
 // Ana sayfadaki kategori kutucukları
 window.OCCASIONS = [
