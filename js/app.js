@@ -431,6 +431,7 @@
   function show(view) {
     ['home', 'list', 'pdp', 'cartPage'].forEach(v => ($('#' + v).hidden = v !== view));
     document.body.classList.toggle('checkout', view === 'cartPage');
+    document.body.classList.toggle('pdp-view', view === 'pdp');
     closeNav(); closeSide(); sugg.hidden = true;
     if (pd.open) pd.close();
     if (rvDlg.open) closeReel();

@@ -541,6 +541,12 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .lorder { gap: 16px; margin-bottom: 12px }
   .lorder button { font-size: 12px; line-height: 17px }
   .lmain .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+  /* Ürün sayfası: fiyat ve buton telefonda ekranın altına sabit */
+  .buyrow { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; flex-wrap: nowrap; background: #fff; box-shadow: 0 -1px 0 #9ca8af; padding: 8px 12px; min-height: 64px; padding-bottom: max(8px, env(safe-area-inset-bottom)) }
+  .buyrow .price strong { font-size: 18px }
+  .buyrow .btn { flex: none; min-width: 158px; white-space: nowrap }
+  body.pdp-view .foot { padding-bottom: 64px }
+  body.pdp-view .toast { bottom: 88px }
   .pd-in { grid-template-columns: minmax(0, 1fr) }
   .pd-pic svg { max-width: 220px }
   .pbox { padding: 16px }
@@ -562,7 +568,6 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .line { grid-template-columns: 72px minmax(0, 1fr); padding: 12px }
   .line .right { grid-column: 1 / -1; grid-template-columns: auto auto auto; justify-content: space-between; align-items: center; justify-items: start }
   .pdp .crumbs { padding-left: 0 }
-  .buyrow .btn { flex: 1; justify-content: center; white-space: nowrap }
   .hide-m { display: none }
   body { font-size: 12px; line-height: 1.4286 }
 }
