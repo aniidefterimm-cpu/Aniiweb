@@ -403,8 +403,7 @@
   $('#favBtn').onclick = () => { titles.fav = 'Favorilerim'; go('k-fav') };
   $('#cartBtn').onclick = () => go('sepet');
   $('#userBtn').onclick = () => toast('Üye girişi, site bir sunucuya bağlandığında eklenecek');
-  $('#news').addEventListener('submit', e => { e.preventDefault(); toast('Teşekkürler! (Taslak: e-posta henüz bir yere kaydedilmiyor)'); e.target.reset() });
-  $('#contact').innerHTML = `Telefon: ${SHOP.phone}<br>WhatsApp: ${SHOP.whatsapp}<br>E-posta: ${SHOP.email}`;
+  $$('.facc').forEach(b => b.addEventListener('click', () => { if (!matchMedia('(max-width: 900px)').matches) return; const o = b.closest('.fcol').classList.toggle('open'); b.setAttribute('aria-expanded', o) }));
   $('#footCats').innerHTML = [['Yıldönümü Hediyeleri', 'yildonumu'], ['Sevgiliye Hediye', 'sevgili'], ['Doğum Günü Hediyeleri', 'dogumgunu'], ['Kadına Hediye', 'kadin'], ['Erkeğe Hediye', 'erkek'], ['Arkadaşa Hediye', 'arkadas'], ['Hediye Kutusu', 'kutu'], ['Yılbaşı Hediyeleri', 'yilbasi']].map(([t, g]) => `<a href="#k-${g}" data-tag="${g}" data-title="${t}">${t}</a>`).join('');
 
   renderCounts();

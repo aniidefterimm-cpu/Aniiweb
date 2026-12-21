@@ -158,11 +158,6 @@ svg { display: block }
 .banner .card-img svg { height: 92% }
 .banner.pink .card-img { background: #fff }
 
-/* Avantajlar */
-.perks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-block: 40px 10px }
-.perks div { border: 1px solid #cfd5da; border-radius: 6px; padding: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; text-align: center }
-.perks svg { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--red); stroke-width: 1.5; stroke-linejoin: round; border: 1.5px solid var(--red); border-radius: 50%; padding: 4px }
-
 /* Liste sayfası */
 .list { padding-block: 18px 40px; min-height: 60vh }
 .crumbs { font-size: 13px; color: var(--muted); margin-bottom: 14px }
@@ -176,25 +171,34 @@ svg { display: block }
 .empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted) }
 
 /* Alt bilgi */
-.foot { padding-top: 26px }
-.foot-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px }
-.foot h4 { font-size: 15px; margin-bottom: 14px }
-.foot nav a, .foot-in > div > a { display: block; font-size: 12px; padding: 5px 0 }
+.foot { padding-top: 24px }
+.perks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-bottom: 32px }
+.perks div { border: 1px solid #cfd5da; border-radius: 6px; min-height: 62px; padding: 10px 14px; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; font-size: 14.5px; white-space: nowrap }
+.perks div { overflow: hidden; text-overflow: ellipsis }
+.pi { flex: none; width: 28px; height: 28px; border: 1.3px solid var(--red); border-radius: 50%; display: grid; place-items: center }
+.pi svg { width: 16px; height: 16px; fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linejoin: round }
+.foot-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-bottom: 40px }
+.foot h4 { font-size: 15px; font-weight: 500; margin-bottom: 18px }
+.facc { border: 0; background: none; padding: 0; font: inherit; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: start; cursor: default }
+.facc svg { display: none; width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2; transition: transform .2s }
+.fcol nav a { display: block; font-size: 12.5px; padding: 0; margin-bottom: 13px; line-height: 1.2 }
 .foot a:hover { color: var(--red) }
-.foot p { font-size: 12px; color: var(--muted) }
-.news label { display: block; font-weight: 500; margin-bottom: 8px }
-.news div { display: flex; gap: 6px }
-.news input { flex: 1; border: 1px solid #cfd5da; border-radius: 6px; padding: 10px 12px; font-size: 16px }
-.news .btn { min-height: 44px; padding: 10px 14px }
-.social { display: flex; gap: 12px; margin: 22px 0 }
+.fbrand { display: grid; justify-items: center; align-content: start; text-align: center }
+.stores { display: flex; gap: 8px; justify-self: start }
+.stores a { display: flex; align-items: center; gap: 6px; background: #000; color: #fff; border-radius: 5px; padding: 5px 10px; height: 36px; min-width: 120px }
+.stores a:hover { color: #fff; opacity: .85 }
+.stores .si { width: 22px; height: 22px; fill: #fff }
+.stores span { display: grid; font-size: 16px; line-height: 1; text-align: start; letter-spacing: -.2px }
+.stores small { font-size: 8px; letter-spacing: 0 }
+.social { display: flex; gap: 12px; margin: 24px 0 22px; justify-self: start }
 .social a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #cfd5da; display: grid; place-items: center }
-.social svg { width: 20px; height: 20px; fill: none; stroke: var(--navy); stroke-width: 1.8 }
-.social .dot { fill: var(--navy); stroke: none }
-.foot .logo.small { justify-content: center }
+.social svg { width: 22px; height: 22px }
+.social .ln { fill: none; stroke: #2b3a45; stroke-width: 1.8 }
+.social .fl { fill: #2b3a45 }
 .foot .logo.small span { font-size: 20px }
 .foot .logo.small svg { width: 22px; height: 22px }
-.copy { text-align: center }
-.sample { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-block: 14px; margin-top: 30px !important; text-align: center }
+.copy { font-size: 12px; margin: 8px 0 0; color: var(--ink) !important }
+.sample { font-size: 11px; color: #9aa4ab; padding-bottom: 16px; margin: 0 auto !important; text-align: center }
 
 /* Mobil menü paneli (soldan açılır) */
 .shade { position: fixed; inset: 0; background: #000000a6; z-index: 40 }
@@ -293,7 +297,7 @@ svg { display: block }
 .rv-txt { border-left: 1px solid #d5d9dd; padding-left: 24px; color: var(--muted); font-size: 14px }
 
 /* Sepet sayfası */
-body.checkout .announce, body.checkout .nav, body.checkout .search, body.checkout .actions, body.checkout .menu-btn, body.checkout .foot-in, body.checkout .sample { display: none !important }
+body.checkout .announce, body.checkout .nav, body.checkout .search, body.checkout .actions, body.checkout .menu-btn, body.checkout .foot-in, body.checkout .perks, body.checkout .sample { display: none !important }
 body.checkout .top { border-bottom: 1px solid #c9cdd0; position: static }
 body.checkout .top-in { justify-content: center; padding-block: 12px }
 body.checkout .foot { padding-top: 0 }
@@ -385,8 +389,19 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .row { grid-auto-columns: calc((100% - 12px) / 2.3); gap: 12px }
   .banner-in { grid-template-columns: minmax(0, 1fr) }
   .banner .card-img { margin-block: 0 24px }
-  .perks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
-  .foot-in { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .perks { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .foot .foot-in { grid-template-columns: minmax(0, 1fr); gap: 0; padding-inline: 0 }
+  .fcol { border-bottom: 1px solid #d5d9dd }
+  .fcol:first-child { border-top: 1px solid #d5d9dd }
+  .foot h4 { margin: 0 }
+  .facc { padding: 16px 24px; cursor: pointer; font-weight: 500; min-height: 52px }
+  .facc svg { display: block }
+  .facc[aria-expanded=true] svg { transform: rotate(180deg) }
+  .fcol nav { display: none; padding: 0 24px 8px }
+  .fcol.open nav { display: block }
+  .fcol nav a { font-size: 14px; margin-bottom: 16px }
+  .fbrand { padding-top: 24px }
+  .stores, .social { justify-self: center }
   .pd-in { grid-template-columns: minmax(0, 1fr) }
   .pd-pic svg { max-width: 220px }
   .pbox { padding: 16px }
@@ -405,8 +420,6 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .disc { min-width: 0; font-size: 13px; padding: 3px 6px }
   .price strong { font-size: 16px }
   .arrows { display: none }
-  .perks div { font-size: 13px; padding: 10px; flex-direction: column; gap: 6px }
-  .foot-in { grid-template-columns: minmax(0, 1fr) }
   .sort { margin-left: 0 }
   .pd-info { padding: 18px }
   .line { grid-template-columns: 72px minmax(0, 1fr); padding: 12px }

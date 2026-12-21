@@ -48,12 +48,6 @@
 
     <div id="sections"></div>
 
-    <section class="wrap perks" aria-label="Avantajlar">
-      <div><svg viewBox="0 0 24 24"><path d="M3 7h10v8H3zM13 10h4l3 3v2h-7z"/><circle cx="7" cy="16.5" r="1.6"/><circle cx="16.5" cy="16.5" r="1.6"/></svg>1250 TL Üzeri Ücretsiz Kargo</div>
-      <div><svg viewBox="0 0 24 24"><path d="M4 10h16v4H4zM6 14h12v6H6zM12 10v10M12 10c-3-4-6-2-4-.5 1 .5 4 .5 4 .5zM12 10c3-4 6-2 4-.5-1 .5-4 .5-4 .5z"/></svg>Ücretsiz Hediye Paketi</div>
-      <div><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>Güvenli Alışveriş</div>
-      <div><svg viewBox="0 0 24 24"><path d="M3 12h4M2 9h5M4 15h3"/><path d="M8 7h8v8H8zM16 10h3l2 2.5V15h-5z"/><circle cx="11" cy="16.5" r="1.4"/><circle cx="18" cy="16.5" r="1.4"/></svg>Hızlı Gönderim</div>
-    </section>
   </div>
 
   <section class="wrap pdp" id="pdp" hidden></section>
@@ -80,20 +74,27 @@
 </main>
 
 <footer class="foot" id="yardim">
+  <section class="wrap perks" aria-label="Avantajlar">
+    <div><span class="pi"><svg viewBox="0 0 24 24"><path d="M3 7h10v8H3zM13 10h4l3 3v2h-7z"/><circle cx="7" cy="16.5" r="1.6"/><circle cx="16.5" cy="16.5" r="1.6"/></svg></span>1250 TL Üzeri Ücretsiz Kargo</div>
+    <div><span class="pi"><svg viewBox="0 0 24 24"><path d="M4 10h16v4H4zM6 14h12v6H6zM12 10v10M12 10c-3-4-6-2-4-.5 1 .5 4 .5 4 .5zM12 10c3-4 6-2 4-.5-1 .5-4 .5-4 .5z"/></svg></span>Ücretsiz Şık Hediye Paketi</div>
+    <div><span class="pi"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>Güvenli Alışveriş</div>
+    <div><span class="pi"><svg viewBox="0 0 24 24"><path d="M8 7h8v8H8zM16 10h3l2 2.5V15h-5z"/><circle cx="11" cy="16.5" r="1.4"/><circle cx="18" cy="16.5" r="1.4"/><path d="M2 9h4M3 12h3"/></svg></span>Hızlı Gönderim</div>
+  </section>
   <div class="wrap foot-in">
-    <div><h4>Popüler Kategoriler</h4><nav id="footCats"></nav></div>
-    <div><h4>Yardım &amp; İletişim</h4><a href="#">Hakkımızda</a><a href="#">İletişim</a><a href="#">Sıkça Sorulan Sorular</a><a href="#">Gönderim ve Kargo</a><a href="#">Ödeme Seçenekleri</a><a href="#">İade ve Değişim</a><p id="contact"></p></div>
-    <div><h4>Blog'dan Yazılar</h4><a href="#">Sevgiliye alınacak hediye fikirleri</a><a href="#">Anneler için hediye rehberi</a><a href="#">Doğum günü mesajları</a><a href="#">Yeni yıl mesajları</a><a href="#">Yıldönümü sürprizleri</a></div>
-    <div class="foot-brand">
-      <form class="news" id="news">
-        <label for="newsMail">Kampanyalardan haberdar olun</label>
-        <div><input id="newsMail" type="email" placeholder="E-posta adresiniz" required><button class="btn">Abone ol</button></div>
-      </form>
+    <div class="fcol"><h4><button class="facc" aria-expanded="false">Popüler Kategoriler<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></h4><nav id="footCats"></nav></div>
+    <div class="fcol"><h4><button class="facc" aria-expanded="false">Yardım &amp; İletişim<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></h4><nav><a href="#">Hakkımızda</a><a href="#">İletişim</a><a href="#">Sıkça Sorulan Sorular</a><a href="#">Gönderim ve Kargo</a><a href="#">Ödeme Seçenekleri</a><a href="#">Armağanım Güvenilir mi</a></nav></div>
+    <div class="fcol"><h4><button class="facc" aria-expanded="false">Blog'dan İlgi Çekici Yazılar<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></h4><nav><a href="#">Dostluk Sözleri</a><a href="#">Sevgiliye Alınacak Hediye Fikirleri</a><a href="#">Özlem Sözleri</a><a href="#">Saatlerin Anlamı</a><a href="#">Burç Tarihleri</a><a href="#">Biyografi Sözleri</a><a href="#">Kardeşe Doğum Günü Mesajları</a><a href="#">Uzaktaki Sevgiliye Sözler</a><a href="#">Özür Mesajları</a><a href="#">Değer Sözleri</a></nav></div>
+    <div class="fbrand">
+      <div class="stores">
+        <a href="#" aria-label="App Store'dan indirin"><svg viewBox="0 0 24 24" class="si"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7 2-1.1 2.8-2.3c.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-.9-2.5-3.8zM14.1 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z"/></svg><span><small>Download on the</small>App Store</span></a>
+        <a href="#" aria-label="Google Play'den indirin"><svg viewBox="0 0 24 24" class="si gp"><path d="M4 3l10 9-10 9z" fill="#2fbf71"/><path d="M4 3l13 7.4-3 1.6z" fill="#3fa9f5"/><path d="M4 21l13-7.4-3-1.6z" fill="#f2564e"/><path d="M17 10.4l3 1.6-3 1.6-3-1.6z" fill="#ffc83d"/></svg><span><small>GET IT ON</small>Google Play</span></a>
+      </div>
       <div class="social">
-        <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="16.8" cy="7.2" r=".8" class="dot"/></svg></a>
-        <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h2V5h-2.5C11 5 10 6.6 10 8.8V11H8v3h2v6h3v-6h2.3l.5-3H13V9c0-.6.4-1 1-1z" class="dot"/></svg></a>
-        <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="m10 9.5 5 2.5-5 2.5z" class="dot"/></svg></a>
-        <a href="#" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M13 4v11a3 3 0 1 1-3-3M13 4c.5 2.5 2 4 5 4"/></svg></a>
+        <a href="#" aria-label="X"><svg viewBox="0 0 24 24"><path d="M5 4h4l10 16h-4zM19 4l-6.2 7M5 20l6.2-7" class="ln"/></svg></a>
+        <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" class="fl"/><path d="M13.2 20v-6h2l.3-2.4h-2.3v-1.5c0-.7.2-1.2 1.2-1.2h1.2V6.8c-.2 0-1-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.8H8.8V14h2v6z" fill="#fff"/></svg></a>
+        <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" class="ln"/><circle cx="12" cy="12" r="3.6" class="ln"/><circle cx="16.8" cy="7.2" r="1" class="fl"/></svg></a>
+        <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4" class="fl"/><path d="m10 9.2 5 2.8-5 2.8z" fill="#fff"/></svg></a>
+        <a href="#" aria-label="TikTok"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" class="fl"/><path d="M13 7v7.2a2 2 0 1 1-2-2M13 7c.4 1.6 1.4 2.5 3 2.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></a>
       </div>
       <a class="logo small" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13h24v5H4zM6 18h20v11H6zM16 13v16M16 13c-4-7-10-5-7-1 1.5 1.5 7 1 7 1zM16 13c4-7 10-5 7-1-1.5 1.5-7 1-7 1z"/></svg><span>armağan<em>ım</em></span></a>
       <p class="copy">Telif hakkı © 2026 Armağanım. Tüm hakları saklıdır.</p>
