@@ -24,6 +24,7 @@ Kişiye özel hediyeler için hazırlanmış, kurulum gerektirmeyen bir e-ticare
 | Ürünler, fiyatlar, etiketler | `js/data.js` → `PRODUCTS` |
 | Menü ve alt menüler | `js/data.js` → `MENU` |
 | Ana sayfa bölümlerinin sırası, kart yazıları | `js/data.js` → `SECTIONS` |
+| Kategori sayfasındaki filtreler (Cinsiyet, Kime, Hediye Tipi, Fiyat) | `js/data.js` → `FILTERS` |
 | Keşfet videoları | `videos/` klasörüne .mp4 koyun, `js/data.js` → `REELS` içinde `video: 'videos/dosya.mp4'` yazın |
 | Renkler | `css/style.css` en üstteki `--brand`, `--deep`, `--sun` |
 | Logo yazısı | `index.html` içindeki `Armağan<span>ım</span>` |

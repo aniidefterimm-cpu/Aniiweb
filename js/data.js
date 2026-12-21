@@ -94,6 +94,15 @@ window.TAGN = {
   dekor: 'Dekorasyon Ürünleri', kutu: 'Hediye Kutusu', all: 'Tüm Ürünler', firsat: 'Fırsat Ürünleri', kampanya: 'Kampanyalı Ürünler',
   best: 'En Beğenilenler', new: 'En Yeniler', custom: 'Senin İçin Seçtiklerimiz', fav: 'Favorilerim'
 };
+// Liste sayfasındaki filtreler. Değer: etiket adı, '@custom' (kişiye özel) ya da '$alt-üst' (fiyat aralığı)
+window.FILTERS = [
+  { t: 'Cinsiyet', opts: [['kadin', 'Kadın'], ['erkek', 'Erkek']] },
+  { t: 'Kime', opts: [['sevgili', 'Sevgili'], ['arkadas', 'Arkadaş'], ['anne', 'Anne'], ['baba', 'Baba'], ['aile', 'Aile'], ['cocuk', 'Çocuk'], ['ogretmen', 'Öğretmen']] },
+  { t: 'Hediye Tipi', opts: [['kutu', 'Hediye Kutusu'], ['dekor', 'Dekoratif'], ['@custom', 'Kişiye Özel'], ['foto', 'Fotoğraflı'], ['kupa', 'Kupa & Bardak'], ['puzzle', 'Puzzle'], ['giyim', 'Giyim'], ['aksesuar', 'Aksesuar']] },
+  { t: 'Fiyat', opts: [['$0-250', '0 - 250 TL'], ['$250-500', '250 - 500 TL'], ['$500-1000', '500 - 1.000 TL'], ['$1000-999999', '1.000 TL ve üzeri']] }
+];
+// Kısa kategori adları (liste sayfasındaki kategori kartları için)
+window.SHORTN = { kadin: 'Kadın', erkek: 'Erkek', sevgili: 'Sevgili', arkadas: 'Arkadaş', anne: 'Anne', baba: 'Baba', aile: 'Aile', cocuk: 'Çocuk', ogretmen: 'Öğretmen', dogumgunu: 'Doğum Günü', yildonumu: 'Yıldönümü', yilbasi: 'Yılbaşı', yeniev: 'Yeni Ev', yeniis: 'Yeni İş', kurumsal: 'Kurumsal', kupa: 'Kupa Bardak', puzzle: 'Puzzle', foto: 'Fotoğraflı', giyim: 'Giyim', aksesuar: 'Aksesuar', cikolata: 'Çikolata', dekor: 'Dekorasyon', kutu: 'Hediye Kutusu' };
 // Ürünün ana kategorisi (sayfa yolu ve "ilgili ürünler" için): bu sıradaki ilk eşleşen etiket
 window.MAIN_CATS = ['kupa', 'puzzle', 'giyim', 'cikolata', 'kutu', 'aksesuar', 'dekor', 'foto'];
 

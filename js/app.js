@@ -151,26 +151,57 @@
   }
 
   // ---------- Liste sayfası ----------
-  let listItems = [];
-  function renderList(title, items, note = '') {
-    listItems = items;
+  let listItems = [], listSort = 'rec', curTag = '';
+  const checked = new Set();
+  const matchOpt = (p, v) => v === '@custom' ? p.custom : v[0] === '$' ? (([a, b]) => p.price >= a && p.price < b)(v.slice(1).split('-').map(Number)) : p.tags.includes(v);
+  function renderList(title, items, note = '', tag = '') {
+    listItems = items; curTag = tag; listSort = 'rec'; checked.clear();
     $('#crumb').textContent = title;
     $('#listTitle').textContent = title;
     $('#listNote').textContent = note;
     $('#listNote').hidden = !note;
-    $('#sort').value = 'rec';
+    // Bu listedeki ürünlerde en sık geçen diğer kategoriler: alt kategoriler ve kategori kartları
+    const cnt = {};
+    items.forEach(p => p.tags.forEach(t => { if (t !== tag && SHORTN[t]) cnt[t] = (cnt[t] || 0) + 1 }));
+    const rel = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+    const used = new Set();
+    $('#catSlider').innerHTML = rel.slice(0, 10).map(t => { const p = P.find(x => x.tags.includes(t) && !used.has(x.id)) || items.find(x => x.tags.includes(t)); used.add(p.id);
+      return `<button class="ccard" data-tag="${t}" data-title="${esc(TAGN[t])}"><span class="ill" style="--bg-p:${p.bg}">${art(p, '')}</span><span class="ct">${SHORTN[t]}</span></button>` }).join('');
+    $('#catSlider').hidden = !rel.length;
+    $('#subList').innerHTML = rel.slice(0, 8).map(t => `<li><button data-tag="${t}" data-title="${esc(TAGN[t])}">${TAGN[t]}</button></li>`).join('');
+    $('#subcats').hidden = !rel.length;
+    $('[data-lf=cats]').hidden = !rel.length;
+    $('#filters').innerHTML = FILTERS.map(g => { const o = g.opts.filter(([v]) => items.some(p => matchOpt(p, v)));
+      return o.length ? `<div class="fgroup"><h5>${g.t}</h5>${o.map(([v, l]) => `<label class="cbox"><input type="checkbox" value="${v}"><span></span>${l}</label>`).join('')}</div>` : '' }).join('');
     drawList();
   }
   function drawList() {
-    const it = [...listItems], s = $('#sort').value;
+    // Aynı gruptaki seçimlerden biri, farklı gruplardan hepsi tutmalı
+    const groups = FILTERS.map(g => g.opts.map(o => o[0]).filter(v => checked.has(v))).filter(g => g.length);
+    const it = listItems.filter(p => groups.every(g => g.some(v => matchOpt(p, v))));
+    const s = listSort;
     if (s === 'asc') it.sort((a, b) => a.price - b.price);
     if (s === 'desc') it.sort((a, b) => b.price - a.price);
     if (s === 'rev') it.sort((a, b) => b.reviews - a.reviews);
-    if (s === 'disc') it.sort((a, b) => disc(b) - disc(a));
-    $('#listCount').textContent = `${it.length} ürün`;
-    $('#listGrid').innerHTML = it.length ? it.map(p => card(p)).join('') : '<p class="empty">Burada henüz ürün yok. Menüden başka bir kategoriye göz atabilirsiniz.</p>';
+    if (s === 'new') it.sort((a, b) => (b.isNew - a.isNew) || b.id - a.id);
+    $$('#lorder button').forEach(b => b.setAttribute('aria-selected', b.dataset.sort === s));
+    $('#listCount').textContent = `(${it.length} Ürün)`;
+    $('.fbtn[data-lf=filter]').classList.toggle('on', checked.size > 0);
+    $('#listGrid').innerHTML = it.length ? it.map(p => card(p)).join('') : '<p class="empty">Seçtiğiniz filtrelere uygun ürün bulunamadı.</p>';
   }
-  $('#sort').addEventListener('change', drawList);
+  $('#lorder').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { listSort = b.dataset.sort; drawList() } });
+  $('#filters').addEventListener('change', e => { const v = e.target.value; e.target.checked ? checked.add(v) : checked.delete(v); if (!lsideOpen()) drawList() });
+  const lside = $('#lside');
+  const lsideOpen = () => lside.classList.contains('open');
+  function openSide(mode) {
+    lside.dataset.mode = mode; $('#lsTitle').textContent = mode === 'cats' ? 'Alt Kategoriler' : 'Filtrele';
+    lside.classList.add('open'); document.body.classList.add('noscroll');
+  }
+  function closeSide() { lside.classList.remove('open'); document.body.classList.remove('noscroll') }
+  $$('[data-lf]').forEach(b => b.onclick = () => openSide(b.dataset.lf));
+  $('#lsClose').onclick = closeSide;
+  $('#lsReset').onclick = () => { checked.clear(); $$('#filters input').forEach(i => (i.checked = false)); drawList() };
+  $('#lsApply').onclick = () => { drawList(); if (lsideOpen()) { closeSide(); $('#lorder').scrollIntoView({ block: 'start' }) } };
   $('#back').onclick = () => go('');
 
   // ---------- Ürün sayfası ----------
@@ -400,7 +431,7 @@
   function show(view) {
     ['home', 'list', 'pdp', 'cartPage'].forEach(v => ($('#' + v).hidden = v !== view));
     document.body.classList.toggle('checkout', view === 'cartPage');
-    closeNav(); sugg.hidden = true;
+    closeNav(); closeSide(); sugg.hidden = true;
     if (pd.open) pd.close();
     if (rvDlg.open) closeReel();
     scrollTo({ top: 0 });
@@ -410,7 +441,7 @@
     let m;
     if (h === 'sepet') { renderCart(); show('cartPage') }
     else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
-    else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1])); show('list') }
+    else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1]), '', m[1]); show('list') }
     else if (h === 'arama' && lastResult) { renderList(lastResult.title, lastResult.items, lastResult.note); show('list') }
     else { renderHome(); show('home') }
   }

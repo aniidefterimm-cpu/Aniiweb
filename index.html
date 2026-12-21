@@ -54,22 +54,34 @@
   <section class="wrap cartpage" id="cartPage" hidden></section>
 
   <section class="wrap list" id="list" hidden>
-    <nav class="crumbs"><button id="back">Ana Sayfa</button> › <span id="crumb"></span></nav>
-    <div class="list-head">
-      <h1 id="listTitle">Ürünler</h1>
-      <span class="muted" id="listCount"></span>
-      <label class="sort">Sırala
-        <select id="sort">
-          <option value="rec">Önerilen</option>
-          <option value="asc">Fiyat: düşükten yükseğe</option>
-          <option value="desc">Fiyat: yüksekten düşüğe</option>
-          <option value="rev">En çok değerlendirilen</option>
-          <option value="disc">En yüksek indirim</option>
-        </select>
-      </label>
+    <nav class="crumbs lcrumbs"><button id="back">Armağanım</button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span id="crumb"></span></nav>
+    <div class="ltitle"><h1 id="listTitle">Ürünler</h1> <span id="listCount"></span></div>
+    <div class="catslider" id="catSlider"></div>
+    <div class="lbtns">
+      <button class="fbtn" data-lf="cats"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.5M3.5 12h.5M3.5 18h.5"/></svg>Alt Kategoriler</button>
+      <button class="fbtn" data-lf="filter"><svg viewBox="0 0 24 24" class="red"><path d="M3 6h18M6 12h12M10 18h4"/></svg>Filtrele</button>
     </div>
-    <p class="note" id="listNote" hidden></p>
-    <div class="grid" id="listGrid"></div>
+    <div class="lgrid">
+      <aside class="lside" id="lside" aria-label="Filtreler">
+        <div class="lside-head"><button id="lsClose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><span id="lsTitle">Filtrele</span><button id="lsReset">Sıfırla</button></div>
+        <div class="lside-body">
+          <div class="lpanel" id="subcats"><h5>Alt Kategoriler</h5><ul id="subList"></ul></div>
+          <div class="lpanel" id="filters"></div>
+        </div>
+        <div class="lside-foot"><button class="btn" id="lsApply">Filtrele</button></div>
+      </aside>
+      <div class="lmain">
+        <div class="lorder" role="tablist" id="lorder">
+          <button data-sort="rec" aria-selected="true">Çok Satılana Göre</button>
+          <button data-sort="asc">Ucuzdan Pahalıya</button>
+          <button data-sort="desc">Pahalıdan Ucuza</button>
+          <button data-sort="new">Yeniden Eskiye</button>
+          <button data-sort="rev">En Çok Yorum Alan</button>
+        </div>
+        <p class="note" id="listNote" hidden></p>
+        <div class="grid" id="listGrid"></div>
+      </div>
+    </div>
   </section>
 </main>
 
