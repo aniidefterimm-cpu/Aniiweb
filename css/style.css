@@ -775,6 +775,83 @@ body.cz-view:has(.cz-body.dark), .cz:has(.cz-body.dark) { background: #0f2a37 }
 @media (max-width: 380px) { .crop-panel { grid-template-columns: auto auto; } .zoom { grid-column: 1 / -1; order: 3 } }
 body.cz-view .toast { bottom: 88px }
 
+/* ---------- Ödeme sayfası ---------- */
+.paypage { padding-top: 16px; padding-bottom: 24px }
+.pay-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start }
+.pay-main h1 { font-size: 20px; font-weight: 500; line-height: 28px; margin-bottom: 14px }
+.pay-side { position: sticky; top: 16px }
+.pcard { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px }
+.pcard h2 { font-size: 16px; font-weight: 500; margin-bottom: 14px }
+.pcard h2 small { font-size: 13px; color: var(--muted); font-weight: 400 }
+.pf + .pf, .pf2 + .pf, .pf + .pf2 { margin-top: 12px }
+.pf label { display: block; font-size: 13px; font-weight: 500; color: #3a4650; margin-bottom: 6px }
+.pf input, .pf textarea { width: 100%; height: 48px; border: 1px solid #cfd5da; border-radius: 8px; padding: 0 14px; font: 16px Rubik, sans-serif; color: var(--ink); background: #fff }
+.pf textarea { height: auto; padding: 12px 14px; resize: vertical; line-height: 1.4 }
+.pf input:focus, .pf textarea:focus { outline: 0; border-color: var(--red) }
+.pf.bad input, .pf.bad textarea { border-color: #d32f2f; background: #fff8f7 }
+.err { display: block; color: #c62828; font-size: 12px; margin-top: 4px }
+.pf2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.pf2 .pf + .pf { margin-top: 0 }
+.pchk { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; margin-bottom: 12px }
+.pchk input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--red) }
+.pchk a { text-decoration: underline; font-weight: 500 }
+.agree { margin: 4px 2px 0; font-size: 13px }
+#agreeErr { margin: -6px 2px 8px 32px }
+.plines { list-style: none; margin: 0 0 8px; padding: 0 }
+.plines li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f2f3 }
+.plines .th { width: 56px; height: 56px; border-radius: 4px; background: var(--bg-p); display: grid; place-items: center; overflow: hidden }
+.plines .th svg { width: 86% }
+.plines .th img { width: 100%; height: 100%; object-fit: cover }
+.plines .nm b { display: block; font-size: 13px; font-weight: 400; line-height: 1.3 }
+.plines .nm small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px }
+.plines .pr { font-size: 14px; font-weight: 500; white-space: nowrap }
+.psum > div { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0 }
+.psum .gr { color: var(--green) }
+.psum .tot { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 10px; font-size: 17px; font-weight: 600 }
+.pedit { border: 0; background: none; padding: 8px 0 0; font-size: 13px; text-decoration: underline; color: var(--muted) }
+.psafe { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--muted); margin: 6px 2px 14px; line-height: 1.45 }
+.psafe svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--green); stroke-width: 2; stroke-linejoin: round }
+.paybar { display: grid; gap: 10px }
+.paybar .pb-t { display: none }
+.paybar .btn { width: 100%; font-weight: 600 }
+/* Ödeme penceresi */
+.pay-dlg .pd-spin, .ord .pd-spin { width: 44px; height: 44px; margin: 4px auto 14px; border-radius: 50%; border: 4px solid #f6d3cd; border-top-color: var(--red); animation: spin .8s linear infinite }
+@keyframes spin { to { transform: rotate(360deg) } }
+.pay-dlg .bar { height: 6px; background: #eef0f1; border-radius: 3px; overflow: hidden }
+.pay-dlg .bar i { display: block; height: 100%; background: var(--red); transition: width .3s }
+.cz-ok .ok-i.bad { border-color: #d32f2f; color: #d32f2f }
+.cz-ok .ok-b.one { grid-template-columns: 1fr }
+/* Sipariş sonucu */
+.ordpage { padding-block: 16px 40px }
+.ord { max-width: 560px; margin: 0 auto; text-align: center }
+.ord .oi { display: block; width: 72px; height: 72px; margin: 12px auto 10px }
+.ord .oi svg { width: 100%; height: 100%; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke: var(--red) }
+.ord.is-ok .oi svg { stroke: var(--green) }
+.ord.is-wait .oi svg { stroke: #d9a404 }
+.ord h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px }
+.ord > p { font-size: 14px; color: #3a4650; margin: 0 auto 14px; max-width: 30em }
+.ord .ono { color: var(--muted); margin-bottom: 10px }
+.ord .ono b { color: var(--ink) }
+.ord > .btn { margin-bottom: 14px }
+.oreason { text-align: left; background: #fdecea; border-left: 4px solid #d32f2f; border-radius: 8px; padding: 12px 16px; margin: 6px 0 14px }
+.oreason b { font-size: 13px; color: #b71c1c }
+.oreason p { margin: 4px 0 0; font-size: 14px; color: #3a2522; line-height: 1.45 }
+.osum { text-align: left; margin-top: 8px }
+.obtns { display: grid; gap: 10px; margin: 16px 0 }
+.ohelp { font-size: 12px !important; color: var(--muted) !important }
+.demo-note { background: #fff6d6; color: #6b4e00 !important; padding: 8px 12px; border-radius: 6px; font-size: 12px !important }
+@media (max-width: 900px) {
+  .pay-grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
+  .pay-side { position: static }
+  .paypage { padding-bottom: 88px }
+  .paybar { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: 72px; background: #fff; box-shadow: 0 -1px 0 #9ca8af; padding: 0 16px; padding-bottom: env(safe-area-inset-bottom); grid-template-columns: auto 1fr; align-items: center; gap: 16px }
+  .paybar .pb-t { display: grid }
+  .paybar .pb-t small { font-size: 12px; color: var(--muted) }
+  .paybar .pb-t b { font-size: 18px; font-weight: 600; white-space: nowrap }
+  body.pay-view .toast { bottom: 88px }
+  body.pay-view .foot { padding-bottom: 72px }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ba *, .rv-box .poster { animation: none !important }
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important }

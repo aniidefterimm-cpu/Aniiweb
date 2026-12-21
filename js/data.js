@@ -19,12 +19,35 @@ window.SHOP = {
   shippingFee: 89.9,
   phone: '0850 000 00 00',
   whatsapp: '0500 000 00 00',
-  email: 'destek@alanadiniz.com'
+  email: 'destek@alanadiniz.com',
+  // Ödeme sunucusunun adresi (Cloudflare Pages'te site ile aynı yerde çalışır). Ödeme yapılmazsa sipariş kaç dakika sonra "ödenmedi" sayılır:
+  api: '/api',
+  payTimeoutMin: 30,
+  // Ödeme sayfasındaki sözleşmelerin adresleri (ör. 'sozlesmeler/on-bilgilendirme.html'). Boşsa "henüz eklenmedi" yazar.
+  docs: { on: '', ms: '' }
 };
 
 window.CAMPAIGNS = {
   '5al4': { label: '5 al 4 öde', calc: (q, price) => Math.floor(q / 5) * price },
   '2y30': { label: '2. ürün %30 indirimli', calc: (q, price) => Math.floor(q / 2) * price * 0.3 }
+};
+
+// Sepet tutarı: tarayıcı ve ödeme sunucusu aynı hesabı kullanır (sunucu tutarı kendisi hesaplar, müşteriden gelen tutara güvenmez).
+// Aynı ürünün farklı satırları kampanyada birlikte sayılır.
+window.cartTotals = function (lines) {
+  const r2 = n => Math.round(n * 100) / 100;
+  const qOf = {};
+  let sub = 0, saving = 0;
+  lines.forEach(l => (qOf[l.id] = (qOf[l.id] || 0) + l.qty));
+  const out = lines.map(l => {
+    const p = PRODUCTS.find(x => x.id === +l.id), gross = p.price * l.qty, all = qOf[l.id];
+    const off = p.camp ? CAMPAIGNS[p.camp].calc(all, p.price) * l.qty / all : 0;
+    sub += gross; saving += off;
+    return { ...l, p, gross, off };
+  });
+  const net = r2(sub - saving), free = net >= SHOP.freeShipping || out.some(l => l.p.free);
+  const ship = lines.length && !free ? SHOP.shippingFee : 0;
+  return { lines: out, sub: r2(sub), saving: r2(saving), net, ship, free, total: r2(net + ship) };
 };
 
 window.PRODUCTS = [

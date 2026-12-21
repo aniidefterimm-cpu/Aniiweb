@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sipariş Yönetimi</title>
+<style>
+  :root { --red: #e2523a; --green: #1f6b45; --amber: #b7791f; --muted: #6b6b6b; --line: #e6e1da; --bg: #f7f4ef }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; background: var(--bg) }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: #fff; border-bottom: 1px solid var(--line) }
+  header h1 { font-size: 17px; margin: 0; flex: 1 }
+  main { max-width: 860px; margin: 0 auto; padding: 16px }
+  button, select, input { font: inherit }
+  .btn { border: 0; border-radius: 8px; background: var(--red); color: #fff; padding: 10px 14px; font-weight: 600; cursor: pointer }
+  .btn.ghost { background: #fff; color: var(--red); border: 1px solid var(--red) }
+  .btn.sm { padding: 6px 10px; font-size: 13px }
+  .login { max-width: 360px; margin: 12vh auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px #0001 }
+  .login input { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0 14px }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px }
+  .bar select, .bar input { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff }
+  .bar input { flex: 1; min-width: 160px }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; color: var(--muted) }
+  .stats b { color: #222 }
+  details { background: #fff; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px #0000000d }
+  summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px }
+  summary::-webkit-details-marker { display: none }
+  .sid { font-weight: 700 }
+  .sm-t { font-size: 13px; color: var(--muted) }
+  .tot { text-align: right; font-weight: 700 }
+  .st { justify-self: end; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px }
+  .st-odendi { background: #e3f3ea; color: var(--green) }
+  .st-bekliyor, .st-hazirlaniyor { background: #fdf1dc; color: var(--amber) }
+  .st-odenmedi, .st-hata { background: #fde5e1; color: #b3261e }
+  .body { padding: 0 14px 14px; border-top: 1px solid var(--line) }
+  .body h3 { font-size: 14px; margin: 14px 0 6px }
+  .body p { margin: 2px 0 }
+  .ln { padding: 8px 0; border-bottom: 1px dashed var(--line) }
+  .ln:last-child { border: 0 }
+  .ph { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
+  .ph a { display: block; width: 72px; height: 72px; border-radius: 6px; overflow: hidden; background: #eee }
+  .ph img { width: 100%; height: 100%; object-fit: cover }
+  .warn { background: #fde5e1; color: #b3261e; padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 14px }
+  .hist { font-size: 13px; color: var(--muted) }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0 }
+  .msg { color: #b3261e; font-size: 14px; min-height: 1.4em }
+  .tools { margin-top: 28px; padding: 14px; background: #fff; border-radius: 10px; font-size: 14px }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+{
+  const $ = s => document.querySelector(s), app = $('#app');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tl = n => (+n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+  const dt = t => new Date(t).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' });
+  const ST = { odendi: 'Ödendi', bekliyor: 'Ödeme bekleniyor', hazirlaniyor: 'Hazırlanıyor', odenmedi: 'Ödenmedi', hata: 'Hata' };
+  let key = sessionStorage.getItem('arm-admin') || '', orders = [], filter = 'odendi', q = '';
+  const api = async (u, o = {}) => {
+    const r = await fetch('/api/yonetim/' + u, { ...o, headers: { 'x-admin-key': key, ...(o.headers || {}) } });
+    if (r.status === 401) { key = ''; sessionStorage.removeItem('arm-admin'); login('Anahtar hatalı.'); throw new Error('401') }
+    return r;
+  };
+  function login(msg = '') {
+    app.innerHTML = `<form class="login" id="lf"><h1 style="font-size:20px;margin:0">Sipariş Yönetimi</h1>
+      <input type="password" name="k" placeholder="Yönetim anahtarı (ADMIN_KEY)" autocomplete="current-password" required>
+      <p class="msg">${esc(msg)}</p><button class="btn" style="width:100%">Giriş</button></form>`;
+    $('#lf').onsubmit = e => { e.preventDefault(); key = e.target.k.value.trim(); sessionStorage.setItem('arm-admin', key); load() };
+  }
+  async function load() {
+    app.innerHTML = '<p class="empty">Yükleniyor…</p>';
+    try { const r = await api('siparisler'); orders = await r.json(); if (!r.ok) throw new Error(orders.error); draw() }
+    catch (e) { if (e.message !== '401') app.innerHTML = `<p class="empty">Siparişler alınamadı: ${esc(e.message)}</p>` }
+  }
+  function draw() {
+    const list = orders.filter(o => (filter === 'hepsi' || o.status === filter || (filter === 'bekliyor' && o.status === 'hazirlaniyor'))
+      && (!q || JSON.stringify([o.id, o.customer]).toLocaleLowerCase('tr').includes(q)));
+    const paid = orders.filter(o => o.status === 'odendi');
+    app.innerHTML = `<header><h1>Siparişler</h1><button class="btn ghost sm" id="rf">Yenile</button><button class="btn ghost sm" id="lo">Çıkış</button></header>
+    <main>
+      <div class="stats"><span>Ödenen: <b>${paid.length}</b></span><span>Ciro: <b>${tl(paid.reduce((a, o) => a + (+o.totals?.total || 0), 0))}</b></span><span>Toplam kayıt: <b>${orders.length}</b></span></div>
+      <div class="bar"><select id="fl">${[['odendi', 'Ödenenler'], ['bekliyor', 'Ödeme bekleyenler'], ['odenmedi', 'Ödenmeyenler'], ['hata', 'Hatalılar'], ['hepsi', 'Hepsi']].map(([v, t]) => `<option value="${v}"${v === filter ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <input id="q" type="search" placeholder="Sipariş no, ad, telefon…" value="${esc(q)}"></div>
+      ${list.length ? list.map(card).join('') : '<p class="empty">Bu listede sipariş yok.</p>'}
+      <div class="tools"><b>Kurulum</b><p>Shopier ödeme bildirimlerini bu siteye bağlamak için bir kez çalıştırın (tekrar çalıştırmak yeni bir bildirim kaydı oluşturur).</p>
+        <button class="btn sm" id="wh">Shopier bildirimini kur</button> <span class="msg" id="whm"></span></div>
+    </main>`;
+    $('#rf').onclick = load; $('#lo').onclick = () => { sessionStorage.removeItem('arm-admin'); key = ''; login() };
+    $('#fl').onchange = e => { filter = e.target.value; draw() };
+    $('#q').oninput = e => { q = e.target.value.toLocaleLowerCase('tr'); const p = e.target.selectionStart; draw(); const i = $('#q'); i.focus(); i.setSelectionRange(p, p) };
+    $('#wh').onclick = async () => {
+      if (!confirm('Shopier bildirim kaydı oluşturulsun mu?')) return;
+      try { const r = await api('webhook-kur', { method: 'POST' }), d = await r.json(); $('#whm').textContent = r.ok ? 'Kuruldu: ' + d.url : d.error }
+      catch (e) { $('#whm').textContent = e.message }
+    };
+    app.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => d.open && loadPhotos(d), { once: true }));
+  }
+  function card(o) {
+    const c = o.customer || {}, s = o.shopier || {};
+    return `<details><summary><span class="sid">${esc(o.id)}</span><span class="tot">${tl(o.totals?.total)}</span>
+      <span class="sm-t">${dt(o.created)} · ${esc(c.name)}</span><span class="st st-${esc(o.status)}">${ST[o.status] || esc(o.status)}</span></summary>
+      <div class="body">
+        ${o.warning ? `<p class="warn">${esc(o.warning)}</p>` : ''}${o.reason && o.status !== 'odendi' ? `<p class="warn">${esc(o.reason)}</p>` : ''}
+        <h3>Ürünler</h3>${(o.lines || []).map((l, i) => `<div class="ln"><b>${l.qty} × ${esc(l.title)}</b> — ${tl(l.total)}
+          ${Object.entries(l.sel || {}).map(([k, v]) => `<p class="sm-t">${esc(k)}: ${esc(v)}</p>`).join('')}
+          ${l.name ? `<p class="sm-t">Kişiselleştirme: ${esc(l.name)}</p>` : ''}${l.text ? `<p class="sm-t" style="white-space:pre-wrap">Metin: ${esc(l.text)}</p>` : ''}
+          ${l.photoCount ? `<p class="sm-t">${l.photos?.length || 0} / ${l.photoCount} fotoğraf yüklendi</p><div class="ph">${(l.photos || []).map(k => `<a data-k="${esc(k)}" target="_blank" title="${esc(k)}"></a>`).join('')}</div>` : ''}</div>`).join('')}
+        <p class="sm-t">Ara toplam ${tl(o.totals?.sub)}${+o.totals?.saving ? ' · İndirim −' + tl(o.totals.saving) : ''} · Kargo ${tl(o.totals?.ship)}</p>
+        <h3>Teslimat</h3><p>${esc(c.name)} · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a> · ${esc(c.email)}</p><p>${esc(c.address)}, ${esc(c.district)} / ${esc(c.city)}</p>
+        ${o.letter ? `<h3>Mektup adresi</h3><p>${esc(o.letter.name)}</p><p>${esc(o.letter.address)}</p>` : ''}
+        ${o.note ? `<h3>Not</h3><p style="white-space:pre-wrap">${esc(o.note)}</p>` : ''}
+        ${s.orderId ? `<h3>Shopier</h3><p>Sipariş: ${esc(s.orderId)} · Ödenen: ${tl(s.paid)}${s.installments ? ' · Taksitli' : ''}</p>` : ''}
+        <h3>Geçmiş</h3>${(o.history || []).map(([t, m]) => `<p class="hist">${dt(t)} — ${esc(m)}</p>`).join('')}
+      </div></details>`;
+  }
+  async function loadPhotos(d) {
+    for (const a of d.querySelectorAll('[data-k]')) {
+      try { const r = await api('foto/' + encodeURIComponent(a.dataset.k)); if (!r.ok) continue;
+        const u = URL.createObjectURL(await r.blob()); a.href = u; a.download = a.dataset.k.replace('/', '_'); a.innerHTML = `<img src="${u}" alt="">` } catch {}
+    }
+  }
+  key ? load() : login();
+}
+</script>
+</body>
+</html>

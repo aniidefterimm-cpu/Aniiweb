@@ -25,9 +25,9 @@
   const stars = r => `<span class="stars" aria-label="${r} puan">${'★'.repeat(Math.round(r))}</span>`;
   const sparkle = `<svg class="bgd" viewBox="0 0 260 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[30, 40, 'g'], [220, 50, 'r'], [40, 210, 'r'], [228, 200, 'g'], [130, 22, 'd'], [18, 130, 'd'], [244, 128, 'd'], [120, 240, 'd']].map(([x, y, k]) => k === 'd' ? `<circle cx="${x}" cy="${y}" r="1.6" fill="#c9b8a8"/>` : `<path d="M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="${k === 'g' ? '#e2b04a' : '#e9736a'}"/>`).join('')}</svg>`;
 
-  function toast(msg, action) {
+  function toast(msg, action, href = '#sepet') {
     const t = $('#toast');
-    t.innerHTML = esc(msg) + (action ? ` <a href="#sepet" style="text-decoration:underline;margin-left:8px;font-weight:600">${action}</a>` : '');
+    t.innerHTML = esc(msg) + (action ? ` <a href="${href}" style="text-decoration:underline;margin-left:8px;font-weight:600">${action}</a>` : '');
     t.classList.add('show');
     clearTimeout(toast.h);
     toast.h = setTimeout(() => t.classList.remove('show'), 3200);
@@ -377,8 +377,8 @@
     const mx = Math.max(0, (sw - W) / (2 * sw)), my = Math.max(0, (sh - H) / (2 * sh));
     ph.x = Math.max(-mx, Math.min(mx, ph.x)); ph.y = Math.max(-my, Math.min(my, ph.y));
   }
-  function drawPh(cv, ph, W, H) {
-    const dpr = Math.min(2, devicePixelRatio || 1), ctx = cv.getContext('2d');
+  function drawPh(cv, ph, W, H, dpr = Math.min(2, devicePixelRatio || 1)) {
+    const ctx = cv.getContext('2d');
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
@@ -655,21 +655,7 @@
   rvDlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') openReel(rvIdx - 1); if (e.key === 'ArrowRight') openReel(rvIdx + 1) });
 
   // ---------- Sepet ----------
-  function totals() {
-    let sub = 0, saving = 0;
-    const qOf = {};
-    cart.forEach(l => (qOf[l.id] = (qOf[l.id] || 0) + l.qty));
-    const lines = cart.map(l => {
-      const p = byId(l.id), gross = p.price * l.qty, all = qOf[l.id];
-      const off = p.camp ? CAMPAIGNS[p.camp].calc(all, p.price) * l.qty / all : 0;
-      sub += gross; saving += off;
-      return { ...l, p, gross, off };
-    });
-    const net = sub - saving;
-    const free = net >= SHOP.freeShipping || lines.some(l => l.p.free);
-    const ship = cart.length && !free ? SHOP.shippingFee : 0;
-    return { lines, sub, saving, net, ship, free, total: net + ship };
-  }
+  const totals = () => cartTotals(cart);
   function renderCounts() {
     $('#cartCount').textContent = cart.reduce((a, l) => a + l.qty, 0) || '';
     $('#favCount').textContent = favs.size || '';
@@ -704,8 +690,7 @@
         <div><span>Kargo</span><span>${t.ship ? tl(t.ship) : 'Bedava'}</span></div>
         <div><span>Özel paketleme</span><span>Bedava</span></div>
         <div class="tot"><span>Toplam</span><span>${tl(t.total)}</span></div>
-        <button class="btn" id="checkout">Siparişi Tamamla</button>
-        <span class="info" id="checkInfo" hidden>Bu bir site taslağıdır: ödeme altyapısı (ör. iyzico veya PayTR) bağlandığında bu düğme ödeme sayfasına gider.</span>
+        <button class="btn" data-go="odeme">Ödemeye Geç</button>
         <button class="keep" data-home>Alışverişe Devam Et</button>
       </aside></div>`;
   }
@@ -717,14 +702,249 @@
     if (!quiet) toast(`${byId(id).name} sepete eklendi.`, 'Sepete git');
   }
 
+  // ---------- Ödeme sayfası ----------
+  // Canlı sitede: sipariş sunucuya kaydedilir, fotoğraflar yüklenir, Shopier'de sepet tutarında ürün oluşturulur ve müşteri oraya gider.
+  // Sunucu yoksa (ör. önizleme) sonuç sayfaları örnek olarak gösterilir.
+  const payDlg = $('#payDlg');
+  const orders = store.get('arm-orders', {}); // sipariş no -> { token, keys } (müşterinin kendi siparişleri)
+  const saveOrders = () => store.set('arm-orders', orders);
+  const IL = 'Adana Adıyaman Afyonkarahisar Ağrı Aksaray Amasya Ankara Antalya Ardahan Artvin Aydın Balıkesir Bartın Batman Bayburt Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Düzce Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkari Hatay Iğdır Isparta İstanbul İzmir Kahramanmaraş Karabük Karaman Kars Kastamonu Kayseri Kilis Kırıkkale Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Mardin Mersin Muğla Muş Nevşehir Niğde Ordu Osmaniye Rize Sakarya Samsun Şanlıurfa Siirt Sinop Şırnak Sivas Tekirdağ Tokat Trabzon Tunceli Uşak Van Yalova Yozgat Zonguldak'.split(' ');
+  const fld = (name, label, attrs = '', tag = 'input') => `<div class="pf"><label for="pf-${name}">${label}</label>${tag === 'textarea' ? `<textarea id="pf-${name}" name="${name}" ${attrs}></textarea>` : `<input id="pf-${name}" name="${name}" ${attrs}>`}<small class="err" hidden></small></div>`;
+  const sumRows = t => `<div><span>Ara toplam</span><span>${tl(t.sub)}</span></div>
+    ${t.saving ? `<div class="gr"><span>Kampanya indirimi</span><span>−${tl(t.saving)}</span></div>` : ''}
+    <div><span>Kargo</span><span>${t.ship ? tl(t.ship) : 'Bedava'}</span></div>
+    <div><span>Özel paketleme</span><span>Bedava</span></div>
+    <div class="tot"><span>Toplam</span><span>${tl(t.total)}</span></div>`;
+  const lineSub = l => { const pc = l.photoCount ?? (l.photos ? l.photos.filter(Boolean).length : 0); return [...Object.values(l.sel || {}), l.name, pc ? `${pc} fotoğraf` : ''].filter(Boolean).map(esc).join(' · ') };
+
+  function renderPay() {
+    if (!cart.length) { go('sepet'); return false }
+    const t = totals(), n = cart.reduce((a, l) => a + l.qty, 0), hasLetter = cart.some(l => byId(l.id).letter);
+    const a = store.get('arm-addr', {});
+    $('#payPage').innerHTML = `<form class="pay-grid" id="payForm" novalidate>
+      <div class="pay-main">
+        <h1>Ödeme</h1>
+        <section class="pcard"><h2>İletişim Bilgileri</h2>
+          ${fld('name', 'Ad Soyad', 'autocomplete="name" maxlength="80" required')}
+          ${fld('phone', 'Cep Telefonu', 'type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" maxlength="16" required')}
+          ${fld('email', 'E-posta', 'type="email" inputmode="email" autocomplete="email" maxlength="120" required')}
+        </section>
+        <section class="pcard"><h2>Teslimat Adresi</h2>
+          <div class="pf2">${fld('city', 'İl', 'list="iller" autocomplete="address-level1" maxlength="40" required')}${fld('district', 'İlçe', 'autocomplete="address-level2" maxlength="60" required')}</div>
+          ${fld('address', 'Açık Adres', 'rows="3" autocomplete="street-address" maxlength="400" placeholder="Mahalle, sokak, bina ve daire no" required', 'textarea')}
+          <datalist id="iller">${IL.map(x => `<option value="${x}">`).join('')}</datalist>
+        </section>
+        ${hasLetter ? `<section class="pcard"><h2>Mektubun Gideceği Adres</h2>
+          <label class="pchk"><input type="checkbox" name="lsame" id="pf-lsame"><span>Mektup teslimat adresine gönderilsin</span></label>
+          <div id="lAddr">${fld('lname', 'Alıcının Adı Soyadı', 'maxlength="80"')}${fld('laddress', 'Alıcının Adresi (il, ilçe dahil)', 'rows="3" maxlength="400"', 'textarea')}</div>
+        </section>` : ''}
+        <section class="pcard"><h2>Sipariş Notu <small>(isteğe bağlı)</small></h2>${fld('note', 'Not', 'rows="2" maxlength="500" placeholder="Bize iletmek istediğiniz bir not varsa yazın"', 'textarea')}</section>
+      </div>
+      <aside class="pay-side">
+        <section class="pcard"><h2>Sipariş Özeti <small>(${n} Ürün)</small></h2>
+          <ul class="plines">${t.lines.map(l => `<li><span class="th" style="--bg-p:${l.p.bg}">${l.thumb ? `<img src="${l.thumb}" alt="">` : art({ ...l.p, c: lineColor(l) }, l.name || undefined)}</span><span class="nm"><b>${l.qty > 1 ? l.qty + ' × ' : ''}${esc(l.p.name)}</b><small>${lineSub(l)}</small></span><span class="pr">${tl(l.gross - l.off)}</span></li>`).join('')}</ul>
+          <div class="psum">${sumRows(t)}</div>
+          <button type="button" class="pedit" data-go="sepet">Sepeti Düzenle</button>
+        </section>
+        <label class="pchk agree"><input type="checkbox" name="agree" id="pf-agree"><span><a href="#" data-doc="on">Ön Bilgilendirme Formu</a>'nu ve <a href="#" data-doc="ms">Mesafeli Satış Sözleşmesi</a>'ni okudum, onaylıyorum.</span></label>
+        <small class="err" id="agreeErr" hidden>Devam etmek için onay kutusunu işaretleyin.</small>
+        <p class="psafe"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Ödemeniz <b>Shopier</b> güvenli ödeme sayfasında, kredi kartı veya banka kartıyla alınır. Kart bilgileriniz bize ulaşmaz.</span></p>
+        <div class="paybar"><div class="pb-t"><small>Toplam</small><b>${tl(t.total)}</b></div><button class="btn" type="submit">Ödemeye Geç</button></div>
+      </aside>
+    </form>`;
+    const f = $('#payForm');
+    for (const [k, v] of Object.entries(a)) if (f.elements[k] && f.elements[k].type !== 'checkbox') f.elements[k].value = v;
+    if (f.elements.lsame) { f.elements.lsame.checked = !!a.lsame; $('#lAddr').hidden = !!a.lsame }
+    return true;
+  }
+  const PHONE = v => v.replace(/\D/g, '').replace(/^90(?=5)/, '');
+  function checkPay(f) {
+    const v = k => (f.elements[k]?.value || '').trim(), errs = {};
+    if (v('name').length < 3 || !/\s/.test(v('name'))) errs.name = 'Adınızı ve soyadınızı yazın.';
+    if (!/^0?5\d{9}$/.test(PHONE(v('phone')))) errs.phone = 'Geçerli bir cep telefonu yazın (05xx xxx xx xx).';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) errs.email = 'Geçerli bir e-posta adresi yazın.';
+    if (!v('city')) errs.city = 'İl seçin.';
+    if (!v('district')) errs.district = 'İlçe yazın.';
+    if (v('address').length < 10) errs.address = 'Açık adresinizi yazın.';
+    if (f.elements.lsame && !f.elements.lsame.checked) {
+      if (v('lname').length < 3) errs.lname = 'Mektubun alıcısının adını yazın.';
+      if (v('laddress').length < 10) errs.laddress = 'Mektubun gideceği adresi yazın.';
+    }
+    $$('#payForm .pf').forEach(p => { const i = p.querySelector('input,textarea'), e = p.querySelector('.err'); e.hidden = !errs[i.name]; e.textContent = errs[i.name] || ''; p.classList.toggle('bad', !!errs[i.name]) });
+    const agree = f.elements.agree.checked;
+    $('#agreeErr').hidden = agree;
+    const first = Object.keys(errs)[0];
+    if (first) { f.elements[first].focus(); f.elements[first].scrollIntoView({ block: 'center' }); return null }
+    if (!agree) { $('#agreeErr').scrollIntoView({ block: 'center' }); return null }
+    const data = Object.fromEntries(['name', 'phone', 'email', 'city', 'district', 'address', 'note', 'lname', 'laddress'].map(k => [k, v(k)]));
+    data.phone = PHONE(data.phone).replace(/^5/, '05');
+    data.lsame = !!f.elements.lsame?.checked;
+    return data;
+  }
+  $('#payPage').addEventListener('change', e => { if (e.target.name === 'lsame') $('#lAddr').hidden = e.target.checked });
+  $('#payPage').addEventListener('input', e => { const p = e.target.closest('.pf.bad'); if (p) { p.classList.remove('bad'); p.querySelector('.err').hidden = true } });
+  $('#payPage').addEventListener('submit', e => { e.preventDefault(); const d = checkPay(e.target); if (d) { store.set('arm-addr', d); startPay(d) } });
+
+  // Ödeme sürecinin adımları (pencerede)
+  function payStep(title, text, pct) {
+    payDlg.innerHTML = `<div class="pd-spin"></div><h3>${title}</h3><p>${text}</p>${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}`;
+    if (!payDlg.open) payDlg.showModal();
+  }
+  function payError(msg) {
+    payDlg.innerHTML = `<span class="ok-i bad">!</span><h3>Ödeme başlatılamadı</h3><p>${esc(msg)}</p><div class="ok-b one"><button class="btn" data-pdclose>Tamam</button></div>`;
+    if (!payDlg.open) payDlg.showModal();
+  }
+  payDlg.addEventListener('cancel', e => { if (payDlg.dataset.busy) e.preventDefault() });
+  payDlg.addEventListener('click', e => {
+    if (e.target.closest('[data-pdclose]')) payDlg.close();
+    const dm = e.target.closest('[data-demo]'); if (dm) { payDlg.close(); go('siparis-ORNEK-' + dm.dataset.demo) }
+  });
+  async function finalBlob(p, ph) { // müşterinin gördüğü kırpılmış hali, baskı çözünürlüğünde
+    const P0 = await getPhoto(ph.id);
+    if (!P0) throw new Error('Bir fotoğraf bu cihazda bulunamadı. Ürünü sepette "Düzenle" ile açıp fotoğrafı yeniden yükleyin.');
+    const r = ratioOf(p, ph), L = Math.min(2400, Math.max(P0.img.naturalWidth, P0.img.naturalHeight));
+    const c = document.createElement('canvas');
+    drawPh(c, ph, r >= 1 ? L : L * r, r >= 1 ? L / r : L, 1);
+    return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('Fotoğraf hazırlanamadı.'))), 'image/jpeg', .92));
+  }
+  async function api(path, opt = {}) {
+    const r = await fetch(SHOP.api + path, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+    const isJson = (r.headers.get('content-type') || '').includes('json');
+    if (!isJson) { const e = new Error('Ödeme sunucusuna ulaşılamadı.'); e.noServer = r.status === 404 || r.status === 405 || r.status === 501 || r.ok; throw e }
+    const d = await r.json();
+    if (!r.ok) { const e = new Error(d.error || 'Bir hata oluştu.'); e.data = d; throw e }
+    return d;
+  }
+  async function startPay(form) {
+    const lines = cart.map(l => ({ id: l.id, qty: l.qty, sel: l.sel, name: l.name, text: l.text, photoCount: l.photos ? l.photos.filter(Boolean).length : undefined }));
+    const body = { lines, agree: true, note: form.note,
+      customer: { name: form.name, phone: form.phone, email: form.email, city: form.city, district: form.district, address: form.address },
+      letter: cart.some(l => byId(l.id).letter) ? (form.lsame ? { same: true } : { name: form.lname, address: form.laddress }) : undefined };
+    payDlg.dataset.busy = '1';
+    payStep('Siparişiniz oluşturuluyor', 'Lütfen bu sayfadan ayrılmayın.');
+    let o;
+    try { o = await api('/siparis', { method: 'POST', body: JSON.stringify(body) }) }
+    catch (e) {
+      delete payDlg.dataset.busy;
+      if (e.noServer || e instanceof TypeError) return payDemo();
+      return payError(e.message);
+    }
+    orders[o.id] = { token: o.token, keys: cart.map(l => l.key), at: Date.now() }; saveOrders();
+    try {
+      const shots = cart.map(l => (l.photos || []).filter(Boolean));
+      for (let k = 0; k < o.uploads.length; k++) {
+        const u = o.uploads[k], l = cart[u.line];
+        payStep('Fotoğraflarınız yükleniyor', `${k + 1} / ${o.uploads.length} fotoğraf`, (k / o.uploads.length) * 100);
+        const blob = await finalBlob(byId(l.id), shots[u.line][u.n]);
+        const r = await fetch(`${SHOP.api}/foto/${o.id}/${u.line}/${u.n}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg', 'x-upload-token': o.uploadToken }, body: blob });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Fotoğraf yüklenemedi, internet bağlantınızı kontrol edip tekrar deneyin.');
+      }
+      payStep('Ödeme sayfası hazırlanıyor', `${tl(o.total)} tutarındaki ödemeniz için Shopier'e yönlendiriliyorsunuz.`);
+      const r = await api(`/odeme/${o.id}`, { method: 'POST', headers: { 'x-order-token': o.token } });
+      history.pushState(null, '', '#siparis-' + o.id); // Shopier'den geri gelince sonuç sayfası açılsın
+      location.href = r.url;
+    } catch (e) {
+      delete payDlg.dataset.busy;
+      payError(e.message);
+    }
+  }
+  function payDemo() {
+    payDlg.innerHTML = `<span class="ok-i">i</span><h3>Önizleme: ödeme sunucusu yok</h3><p>Canlı sitede bu adımda sepet tutarında bir Shopier ürünü oluşturulur ve müşteri o ürünün ödeme sayfasına gider. Sonuç sayfalarını görmek için birini seçin:</p>
+      <div class="ok-b"><button class="btn ghost" data-demo="hata">Başarısız ödeme</button><button class="btn" data-demo="ok">Başarılı ödeme</button></div>`;
+    if (!payDlg.open) payDlg.showModal();
+  }
+
+  // ---------- Sipariş sonucu ----------
+  let ordTimer = 0;
+  const ICON = {
+    ok: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="m14 25 7 7 13-14"/></svg>',
+    bad: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="M17 17l14 14M31 17 17 31"/></svg>',
+    wait: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="M24 12v13l8 5"/></svg>'
+  };
+  function renderOrder(id) {
+    clearTimeout(ordTimer);
+    const demo = id.match(/^ORNEK-(ok|hata)$/);
+    if (demo) {
+      const t = totals();
+      drawOrder({ id: 'AR-ORNEK01', status: demo[1] === 'ok' ? 'odendi' : 'odenmedi', totals: t, demo: true,
+        reason: demo[1] === 'ok' ? '' : 'Ödeme 30 dakika içinde tamamlanmadı. Kart bankanız tarafından reddedilmiş, 3D Secure doğrulaması yapılmamış ya da ödeme yarıda bırakılmış olabilir. Shopier başarısız ödemelerin sebebini bildirmiyor; kartınızdan para çekildiyse bizimle iletişime geçin.',
+        lines: t.lines.map(l => ({ id: l.id, qty: l.qty, title: l.p.name, sel: l.sel, name: l.name, photoCount: l.photos ? l.photos.filter(Boolean).length : 0, total: l.gross - l.off })) });
+      return;
+    }
+    const mine = orders[id];
+    if (!mine) { $('#ordPage').innerHTML = `<div class="ord"><span class="oi bad">${ICON.bad}</span><h1>Sipariş bulunamadı</h1><p>Bu sipariş bu cihazdan verilmemiş görünüyor. Sorunuz varsa sipariş numaranızla bize ulaşın.</p><button class="btn" data-home>Alışverişe Devam Et</button></div>`; return }
+    $('#ordPage').innerHTML = `<div class="ord"><div class="pd-spin"></div><p>Sipariş durumu kontrol ediliyor…</p></div>`;
+    const poll = async () => {
+      if (location.hash !== '#siparis-' + id) return;
+      try { const o = await api(`/siparis/${id}?t=${encodeURIComponent(mine.token)}`); drawOrder(o); if (o.status === 'bekliyor') ordTimer = setTimeout(poll, 5000) }
+      catch (e) { $('#ordPage').innerHTML = `<div class="ord"><span class="oi bad">${ICON.bad}</span><h1>Durum alınamadı</h1><p>${esc(e.message)}</p><button class="btn" data-ordre="${id}">Tekrar Kontrol Et</button></div>` }
+    };
+    poll();
+  }
+  function drawOrder(o) {
+    const st = o.status, ok = st === 'odendi', wait = st === 'bekliyor' || st === 'hazirlaniyor';
+    if (ok && !o.demo) { // ödenen ürünleri sepetten çıkar
+      const keys = new Set(orders[o.id]?.keys || []);
+      if (keys.size && cart.some(l => keys.has(l.key))) { cart = cart.filter(l => !keys.has(l.key)); save(); renderCounts(); gcPhotos() }
+      orders[o.id].paid = true; saveOrders();
+    }
+    const t = o.totals;
+    $('#ordPage').innerHTML = `<div class="ord ${ok ? 'is-ok' : wait ? 'is-wait' : 'is-bad'}">
+      ${o.demo ? '<p class="demo-note">Örnek görünüm: canlı sitede bu sayfa Shopier\'den gelen sonuca göre açılır.</p>' : ''}
+      <span class="oi">${ok ? ICON.ok : wait ? ICON.wait : ICON.bad}</span>
+      <h1>${ok ? 'Siparişiniz alındı' : wait ? 'Ödemeniz bekleniyor' : 'Ödeme başarısız'}</h1>
+      <p class="ono">Sipariş no: <b>${esc(o.id)}</b></p>
+      ${ok ? `<p>Ödemeniz başarıyla alındı. Siparişinizi özenle hazırlamaya başlıyoruz; kargoya verildiğinde size haber vereceğiz.</p>`
+        : wait ? `<p>Shopier ödeme sayfasında ödemeyi tamamladıysanız onay birkaç saniye içinde burada görünür. Bu sayfa kendini yeniler.</p>${o.url ? `<a class="btn" href="${esc(o.url)}">Ödeme Sayfasına Git</a>` : ''}`
+        : `<div class="oreason"><b>Sebep</b><p>${esc(o.reason || 'Ödeme tamamlanmadı.')}</p></div>`}
+      <section class="pcard osum"><h2>Sipariş Özeti</h2>
+        <ul class="plines">${o.lines.map(l => { const p = byId(l.id); return `<li><span class="th" style="--bg-p:${p ? p.bg : '#eee'}">${p ? art(p, l.name || undefined) : ''}</span><span class="nm"><b>${l.qty > 1 ? l.qty + ' × ' : ''}${esc(l.title)}</b><small>${lineSub(l)}</small></span><span class="pr">${tl(l.total)}</span></li>` }).join('')}</ul>
+        <div class="psum">${sumRows(t)}</div>
+      </section>
+      <div class="obtns">${ok ? '<button class="btn" data-home>Alışverişe Devam Et</button>'
+        : wait ? '<button class="btn ghost" data-go="sepet">Sepete Dön</button>'
+        : `${o.demo ? '' : `<button class="btn" data-ordretry="${esc(o.id)}">Tekrar Dene</button>`}<button class="btn ghost" data-go="sepet">Sepete Dön</button>`}</div>
+      <p class="ohelp">Sorunuz mu var? Sipariş numaranızla bize ulaşın: <b>${SHOP.phone}</b> · WhatsApp <b>${SHOP.whatsapp}</b></p>
+    </div>`;
+  }
+  $('#ordPage').addEventListener('click', async e => {
+    const re = e.target.closest('[data-ordre]'); if (re) renderOrder(re.dataset.ordre);
+    const b = e.target.closest('[data-ordretry]'); if (!b) return;
+    const id = b.dataset.ordretry;
+    payDlg.dataset.busy = '1';
+    payStep('Ödeme sayfası hazırlanıyor', 'Shopier\'e yönlendiriliyorsunuz.');
+    try { const r = await api(`/odeme/${id}`, { method: 'POST', headers: { 'x-order-token': orders[id].token } }); location.href = r.url }
+    catch (err) { delete payDlg.dataset.busy; payError(err.message) }
+  });
+  // Shopier'den başka bir sayfaya dönülürse: bekleyen siparişin sonucunu haber ver
+  function checkPending() {
+    const ids = Object.keys(orders).filter(id => !orders[id].paid && !orders[id].told && Date.now() - orders[id].at < 864e5);
+    ids.slice(-1).forEach(id => api(`/siparis/${id}?t=${encodeURIComponent(orders[id].token)}`).then(o => {
+      if (location.hash === '#siparis-' + id) return;
+      if (o.status === 'odendi') { drawOrder(o); toast(`Siparişiniz (${id}) alındı.`, 'Siparişi gör', '#siparis-' + id) }
+      else if (o.status === 'odenmedi') { orders[id].told = true; saveOrders(); toast(`${id} numaralı siparişin ödemesi tamamlanmadı.`, 'Ayrıntılar', '#siparis-' + id) }
+    }).catch(() => {}));
+  }
+  // Sözleşme bağlantıları: metinlerin adreslerini data.js'te SHOP.docs içine yazın
+  $('#payPage').addEventListener('click', e => {
+    const d = e.target.closest('[data-doc]'); if (!d) return;
+    e.preventDefault();
+    const href = (SHOP.docs || {})[d.dataset.doc];
+    if (href) { open(href, '_blank', 'noopener'); return }
+    payDlg.innerHTML = `<span class="ok-i">i</span><h3>${esc(d.textContent)}</h3><p>Bu sözleşmenin metni henüz eklenmedi. Site sahibi metni hazırlayıp js/data.js içindeki SHOP.docs alanına adresini yazmalıdır.</p><div class="ok-b one"><button class="btn" data-pdclose>Tamam</button></div>`;
+    payDlg.showModal();
+  });
+
   // ---------- Sayfa geçişleri (adres çubuğundaki #) ----------
   const titles = {};
   function go(h) { if (location.hash.slice(1) === h) route(); else location.hash = h }
   function show(view) {
-    ['home', 'list', 'pdp', 'cartPage', 'cz'].forEach(v => ($('#' + v).hidden = v !== view));
+    ['home', 'list', 'pdp', 'cartPage', 'cz', 'payPage', 'ordPage'].forEach(v => ($('#' + v).hidden = v !== view));
     document.body.classList.toggle('cz-view', view === 'cz');
     if (czOk.open) czOk.close();
-    document.body.classList.toggle('checkout', view === 'cartPage');
+    document.body.classList.toggle('checkout', ['cartPage', 'payPage', 'ordPage'].includes(view));
+    document.body.classList.toggle('pay-view', view === 'payPage');
+    if (payDlg.open && !payDlg.dataset.busy) payDlg.close();
     document.body.classList.toggle('pdp-view', view === 'pdp');
     closeNav(); closeSide(); closeMS(); sugg.hidden = true;
     if (rvDlg.open) closeReel();
@@ -734,6 +954,8 @@
     const h = decodeURIComponent(location.hash.slice(1));
     let m;
     if (h === 'sepet') { renderCart(); show('cartPage') }
+    else if (h === 'odeme') { if (renderPay()) show('payPage') }
+    else if ((m = h.match(/^siparis-([A-Za-z0-9-]+)$/))) { renderOrder(m[1]); show('ordPage') }
     else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
     else if ((m = h.match(/^(ozellestir|duzenle)-(\w+)(?:\/(\w+))?$/)) && openCz(m[1], m[2], m[3])) show('cz')
     else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1]), '', m[1]); show('list') }
@@ -744,7 +966,7 @@
 
   // ---------- Tıklamalar ----------
   document.addEventListener('click', e => {
-    const el = e.target.closest('[data-reel],[data-rv],[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-dup],[data-acc],[data-gal],[data-thumb],[data-tab],#checkout,.logo,.help-link,.sg-item');
+    const el = e.target.closest('[data-reel],[data-rv],[data-home],[data-more],[data-fav],[data-custom],[data-add],[data-tag],[data-scroll],[data-q],[data-rm],[data-dup],[data-go],[data-acc],[data-gal],[data-thumb],[data-tab],.logo,.help-link,.sg-item');
     if (!el) return;
     const ds = el.dataset;
     if (el.classList.contains('sg-item')) { sugg.hidden = true; q.blur(); return }
@@ -771,7 +993,7 @@
     else if (ds.gal) setGal(galIdx + +ds.gal);
     else if (ds.thumb) setGal(+ds.thumb);
     else if (ds.tab) { $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === el)); $('#tab0').hidden = ds.tab !== '0'; $('#tab1').hidden = ds.tab !== '1' }
-    else if (el.id === 'checkout') $('#checkInfo').hidden = false;
+    else if (ds.go) go(ds.go);
   });
   addEventListener('keydown', e => { if (e.key === 'Escape') { closeNav(); closeMS(); sugg.hidden = true } });
   $('#favBtn').onclick = () => { titles.fav = 'Favorilerim'; go('k-fav') };
@@ -780,6 +1002,9 @@
   $$('.facc').forEach(b => b.addEventListener('click', () => { if (!matchMedia('(max-width: 900px)').matches) return; const o = b.closest('.fcol').classList.toggle('open'); b.setAttribute('aria-expanded', o) }));
   $('#footCats').innerHTML = FOOT_CATS.filter(g => TAGN[g]).map(g => `<a href="#k-${g}" data-tag="${g}" data-title="${TAGN[g]}">${TAGN[g]}</a>`).join('');
 
+  // Shopier'den geri tuşuyla dönülünce tarayıcı sayfayı önbellekten açabilir: açık kalan "yönlendiriliyor" penceresini kapat
+  addEventListener('pageshow', e => { if (e.persisted) { delete payDlg.dataset.busy; if (payDlg.open) payDlg.close(); route() } });
   renderCounts();
   route();
+  checkPending();
 }

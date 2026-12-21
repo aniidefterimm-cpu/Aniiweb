@@ -23,11 +23,15 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 - Keşfet: dikey video kartları ve tıklayınca açılan video oynatıcı (`js/data.js` → `REELS`)
 - Favoriler, kategori sayfaları, sıralama; sepet ve favoriler tarayıcıda saklanır
 - Sayfaların kendi adresi vardır (ör. `#urun-5`, `#sepet`, `#k-defter`); tarayıcının geri tuşu çalışır
+- Ödeme sayfası (`#odeme`): iletişim ve teslimat bilgileri, isteğe bağlı mektup adresi, sipariş notu, sözleşme onayı;
+  sepet tutarında anlık bir Shopier ürünü oluşturulur ve müşteri onun ödeme sayfasına gider
+- Sipariş sonucu (`#siparis-AR-…`): ödendi / bekleniyor / başarısız (sebebiyle); fotoğraflar baskıya hazır hâliyle sunucuya yüklenir
+- Yönetim sayfası (`/yonetim`): siparişler, müşteri bilgileri ve baskı fotoğrafları. Kurulum için **KURULUM.md**
 
 ## Nasıl değiştiririm
 | Ne | Nerede |
 |---|---|
-| Site adı, telefon, e-posta, kargo sınırı | `js/data.js` → `SHOP` |
+| Site adı, telefon, e-posta, kargo sınırı, ödeme bekleme süresi, sözleşme adresleri | `js/data.js` → `SHOP` |
 | Ürünler, fiyatlar, etiketler | `js/data.js` → `PRODUCTS` |
 | Ürün seçenekleri, fotoğraf sayısı ve baskı oranı | `js/data.js` → ürünlerdeki `opts`, `photos`, `ratio`, `slot`, `minPx`, `letter` (dosyanın başında açıklaması var) |
 | Ürün çizim türleri (journal, set, stickers, washi, pattern, polaroid, prints, strip, frame, letter, club, postcard, seal) | `js/art.js` |
@@ -45,7 +49,6 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 Ürün görselleri şimdilik çizimdir; gerçek fotoğraflarınız geldiğinde kartlara eklenebilir.
 
 ## Henüz olmayanlar
-Yüklenen fotoğraflar şimdilik yalnızca müşterinin tarayıcısında saklanır. Siparişlerin size ulaşması için
-fotoğrafların bir sunucuya (ör. bulut depolama) yüklenmesi gerekir; bu, ödeme altyapısıyla birlikte eklenmelidir.
-Gerçek ödeme (iyzico, PayTR vb.), sipariş kaydı, üyelik ve yönetim paneli bir sunucu
-gerektirir. "Siparişi tamamla" düğmesi şimdilik bu durumu belirten bir not gösterir.
+Üyelik yok; siparişler misafir olarak verilir. Ödeme ve sipariş kaydı için sunucu kurulumu gerekir (KURULUM.md).
+Sunucu olmadan açıldığında ödeme adımı bir önizleme gösterir. Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi
+metinleri eklenmelidir (`SHOP.docs`).
