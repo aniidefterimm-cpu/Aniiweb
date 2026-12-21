@@ -833,6 +833,7 @@ body.cz-view .toast { bottom: 88px }
 .ord .ono { color: var(--muted); margin-bottom: 10px }
 .ord .ono b { color: var(--ink) }
 .ord > .btn { margin-bottom: 14px }
+img.pimg { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #fff }
 .oship { background: #e3f3ea; color: #1f6b45; border-radius: 10px; padding: 12px 14px; margin: 6px 0 14px; text-align: left }
 .oship p { margin: 4px 0 0; color: #23352b }
 .add.sold, .btn.sold { background: #d9d6d2 !important; color: #6b6b6b !important; border-color: #d9d6d2 !important; cursor: not-allowed }

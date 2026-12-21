@@ -51,23 +51,52 @@ Sunucu Shopier'e `order.created` bildirimini kaydeder ve imza anahtarını sakla
 
 ## 4. Yönetim paneli (`/yonetim`)
 
-Panel telefona göre tasarlandı; alttaki sekmelerle gezilir.
+Panel telefona göre tasarlandı; alttaki 5 sekmeyle gezilir: **Özet, Siparişler, Baskı, Ürünler, Ayarlar**.
 
-- **Özet:** Kargolanacak sipariş sayısı, bugünkü ve bu ayki ciro, ödeme bekleyenler, en çok satanlar. Kurulumda eksik bir şey varsa (anahtar, bildirim, fotoğraf deposu) uyarı gösterir.
-- **Siparişler:** Yeni / Hazırlanıyor / Kargoda / Teslim / İptal / Ödenmemiş sekmeleri. İsim, telefon, sipariş ya da takip numarasıyla arama.
-- **Sipariş ayrıntısı:**
-  - Durumu değiştirme. "Kargoda" seçilince kargo firması ve takip numarası istenir; müşteri bunları sipariş sayfasında görür.
-  - Seçenekler, isim ve mektup metni (kopyalama düğmesiyle).
-  - Baskıya hazır fotoğraflar. **Fotoğrafları indir** düğmesi hepsini ürün ürün klasörlenmiş tek bir ZIP dosyası olarak indirir.
-  - Müşteriyi arama, WhatsApp'tan yazma ve adresi kopyalama düğmeleri.
-  - Kendinize not, **paket fişi yazdırma** ve sipariş geçmişi.
-  - Ödenmemiş siparişler silinebilir (fotoğraflarıyla birlikte). Ödenmiş siparişler silinemez, gerekirse "İptal" yapılır.
-- **Ürünler:**
-  - Fiyat ve eski (üstü çizili) fiyat değiştirme.
-  - **Satışta / Tükendi / Gizli** durumu. Tükenen ürün sitede görünür ama satın alınamaz; gizli ürün görünmez.
-  - Değişiklikler kaydedildikten en geç 1 dakika sonra sitede görünür. Ödeme sunucusu da aynı fiyatları kullanır.
-  - Yeni ürün eklemek, ad, açıklama ya da seçenek değiştirmek için hâlâ `js/data.js` düzenlenir.
-- **Ayarlar:** Kargo ücreti, ücretsiz kargo sınırı ve ödeme bekleme süresi. Shopier bağlantı durumu ve testi. Çıkış.
+### Sipariş durumları
+**Basılmadı → Basıldı → Kargoda → Teslim** (ve **İptal**). Ödenmemiş siparişler ayrı bir sekmededir.
+- Bir siparişin tüm fotoğrafları "basıldı" işaretlenince sipariş kendiliğinden **Basıldı** olur. Müşteri sipariş sayfasında "hazırlandı" yazısını görür.
+- "Kargoda" seçilince kargo firması ve takip numarası istenir; müşteri bunları sipariş sayfasında görür.
+
+### Özet
+Basılacak baskı sayısı, kargoya verilecek siparişler, bugünkü ve bu ayki ciro, basılmamış siparişler, en çok satanlar. Kurulumda eksik bir şey varsa (anahtar, bildirim, fotoğraf deposu) uyarı gösterir.
+
+### Baskı (boyuta göre liste)
+- Ödenmiş siparişlerdeki fotoğraflar **baskı ölçüsüne ve kâğıt tipine göre** gruplanır (ör. "10x15 · Mat", "Polaroid 8,8x10,7 · Parlak", "Sticker 5x5").
+- **Dosyaları İndir** seçili siparişlerin fotoğraflarını baskıya hazır hâliyle tek ZIP olarak indirir:
+  - Her dosya tam baskı ölçüsünde ve 300 DPI'dır (çok büyük posterlerde dosya boyutu için biraz daha düşük). JPEG'in içine DPI bilgisi yazılır; laboratuvar ya da yazıcı doğru ölçüde basar.
+  - Fotoğraf yataysa kâğıt da yatay hazırlanır.
+  - **Polaroid:** beyaz çerçeveli, kare fotoğraflı. **Şerit:** 4 kare alt alta, altta marka adı. **Sticker:** A4 sayfalara dizilir, kesim çizgileriyle.
+  - Dosya adı `SİPARİŞNO_ürün-fotoğraf_x2.jpg` biçimindedir; `_x2` o dosyadan kaç adet basılacağını gösterir.
+  - ZIP'teki `baski-listesi.txt` dosyası sipariş listesini ve düşük çözünürlüklü fotoğraf uyarılarını içerir.
+- **Basıldı İşaretle** seçili kalemleri basıldı yapar. "Basıldı (son 30 gün)" sekmesinden geri alınabilir.
+- Dosyalar tarayıcıda hazırlanır. Çok fotoğraflı gruplarda bilgisayardan indirmeniz önerilir.
+
+### Sipariş ayrıntısı
+- Her ürünün baskı ölçüsü ve Basıldı / Basılmadı etiketi. Kalem kalem işaretleme düğmesi.
+- O siparişin baskı dosyalarını ölçü klasörlerine ayrılmış hâlde indirme.
+- Seçenekler, isim ve mektup metni (kopyalama düğmesiyle).
+- Müşteriyi arama, WhatsApp'tan yazma, adresi kopyalama.
+- Kendinize not, **paket fişi yazdırma** ve sipariş geçmişi.
+- Ödenmemiş siparişler silinebilir (fotoğraflarıyla birlikte). Ödenmiş siparişler silinemez; gerekirse "İptal" yapılır.
+
+### Ürünler
+- Listede fiyat, eski (üstü çizili) fiyat ve **Satışta / Tükendi / Gizli** durumu hızlıca değiştirilir. Tükenen ürün görünür ama satın alınamaz; gizli ürün görünmez.
+- **Yeni Ürün Ekle** ve **Düzenle** formu:
+  - Ad, açıklama, fiyat ve durum.
+  - **Kategoriler:** birden fazla seçilebilir. **Yeni kategori** eklenebilir; menüye de eklenir. Eklenen kategoriler Ayarlar'dan silinir.
+  - **Ürün fotoğrafları:** en fazla 8 tane; ilki kapaktır. Fotoğraf yoksa seçilen çizim ve renkler kullanılır.
+  - Kampanya, kargo bedava ve "Yeni" etiketi.
+  - **Kişiselleştirme:** hazır ürün, isim/yazı, fotoğraf baskı, fotoğraf + isim, mektup.
+  - **Fotoğraf ayarları:** en fazla ve en az fotoğraf, **baskı ölçüsü** (hazır listeden ya da elle en/boy), düzen (fotoğraf / polaroid / şerit / sticker), oran, baskı adedi, en az piksel. Baskı sekmesi dosyaları bu ölçüye göre hazırlar.
+  - **Seçenekler:** ör. Kâğıt Tipi (Mat / Parlak) ya da Kapak Rengi (renkli seçenek).
+  - Kopyasını oluşturma. Panelden eklenen ürünler silinebilir.
+- Değişiklikler kaydedildikten en geç 1 dakika sonra sitede görünür. Ödeme sunucusu da aynı fiyatları kullanır.
+- `js/data.js` içindeki ürünler değiştirildiğinde yalnızca farklar saklanır.
+- Ürün fotoğrafları R2 deposunda (`urun/` klasörü) tutulur.
+
+### Ayarlar
+Kargo ücreti, ücretsiz kargo sınırı, ödeme bekleme süresi, eklenen kategoriler, Shopier bağlantı durumu ve testi, çıkış.
 
 Ödenen tutar sipariş tutarından farklıysa sipariş kırmızı bir uyarıyla işaretlenir.
 

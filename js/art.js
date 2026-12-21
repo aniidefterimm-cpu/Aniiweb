@@ -3,6 +3,7 @@
 window.esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 window.art = function (p, label, attrs = '') {
+  if (p.imgs && p.imgs.length) return `<img class="pimg" src="${esc(p.imgs[0])}" alt="${esc(p.name || '')}" loading="lazy" decoding="async" ${attrs}>`;
   const c = p.c || '#d6245f', c2 = p.c2 || '#ffc93c';
   const raw = label ?? p.label ?? '';
   const L = esc(raw);

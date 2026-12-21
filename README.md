@@ -26,15 +26,20 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 - Ödeme sayfası (`#odeme`): iletişim ve teslimat bilgileri, isteğe bağlı mektup adresi, sipariş notu, sözleşme onayı;
   sepet tutarında anlık bir Shopier ürünü oluşturulur ve müşteri onun ödeme sayfasına gider
 - Sipariş sonucu (`#siparis-AR-…`): ödendi / bekleniyor / başarısız (sebebiyle); fotoğraflar baskıya hazır hâliyle sunucuya yüklenir
-- Yönetim paneli (`/yonetim`, alt bilgide "Satıcı Girişi"): özet, siparişler (kargo durumu, takip no, fotoğrafları ZIP indirme, paket fişi),
-  ürünler (fiyat, tükendi/gizli), ayarlar (kargo ücreti, Shopier bağlantısı). Kurulum için **KURULUM.md**
+- Yönetim paneli (`/yonetim`, alt bilgide "Satıcı Girişi"):
+  - siparişler: Basılmadı / Basıldı / Kargoda / Teslim / İptal, takip no, paket fişi
+  - **Baskı**: fotoğraflar boyuta ve kâğıda göre listelenir; baskıya hazır dosyalar (ölçüsünde, 300 DPI; polaroid, şerit, A4 sticker) ZIP olarak indirilir
+  - ürünler: ekleme ve düzenleme (kategori, yeni kategori, ürün fotoğrafları, kişiselleştirme, baskı ölçüsü, seçenekler); tükendi / gizli
+  - ayarlar: kargo, kategoriler, Shopier bağlantısı
+  - Kurulum için **KURULUM.md**
 
 ## Nasıl değiştiririm
 | Ne | Nerede |
 |---|---|
 | Site adı, telefon, e-posta, kargo sınırı, ödeme bekleme süresi, sözleşme adresleri | `js/data.js` → `SHOP` |
-| Ürünler, fiyatlar, etiketler | `js/data.js` → `PRODUCTS` |
-| Ürün seçenekleri, fotoğraf sayısı ve baskı oranı | `js/data.js` → ürünlerdeki `opts`, `photos`, `ratio`, `slot`, `minPx`, `letter` (dosyanın başında açıklaması var) |
+| Ürünler, fiyatlar, kategoriler, ürün fotoğrafları (kolay yol) | Yönetim paneli → Ürünler |
+| Ürünler, fiyatlar, etiketler (dosyadan) | `js/data.js` → `PRODUCTS` |
+| Ürün seçenekleri, fotoğraf sayısı ve baskı oranı | `js/data.js` → ürünlerdeki `opts`, `photos`, `ratio`, `slot`, `minPx`, `letter`, baskı ölçüsü `print` (dosyanın başında açıklaması var) |
 | Ürün çizim türleri (journal, set, stickers, washi, pattern, polaroid, prints, strip, frame, letter, club, postcard, seal) | `js/art.js` |
 | Ana sayfadaki 8 kategori kutucuğu | `js/data.js` → `OCCASIONS` |
 | Kategori adları | `js/data.js` → `TAGN` (sayfa başlığı) ve `SHORTN` (kısa ad) |

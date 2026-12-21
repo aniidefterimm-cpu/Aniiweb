@@ -1,0 +1,743 @@
+// Yönetim paneli: özet, siparişler, baskı (boyuta göre, baskıya hazır dosyalar), ürünler (ekle/düzenle), ayarlar.
+// Sunucu uç noktaları: functions/api/[[path]].js (yonetim/...). Sunucu yoksa "Örnek Verilerle İncele" modu çalışır.
+{
+  applyCatalog({}); // dosyadaki ürünlerin ilk hâlini sakla (_BASE)
+  const $ = s => document.querySelector(s), app = $('#app');
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const tl = n => (+n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+  const tl0 = n => (+n || 0).toLocaleString('tr-TR', { maximumFractionDigits: 0 }) + ' TL';
+  const dt = t => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const num = v => (v === '' || v === undefined || v === null || +v === 0 ? '' : String(v).replace('.', ','));
+  const dec = v => { const s = String(v ?? '').trim().replace(/\s/g, '').replace(',', '.'); return s === '' ? '' : +s };
+  const slug = s => String(s).toLocaleLowerCase('tr').replace(/[çğıöşü]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' }[c])).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const BASEP = id => _BASE.find(p => p.id === +id);
+  const I = {
+    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',
+    box: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/>',
+    printer: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+    cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/>',
+    ref: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    back: '<path d="m15 5-7 7 7 7"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    alert: '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.01"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>'
+  };
+  const ic = (k, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24">${I[k]}</svg>`;
+  const SHIP = { yeni: 'Basılmadı', basildi: 'Basıldı', kargoda: 'Kargoda', teslim: 'Teslim', iptal: 'İptal' };
+  const LBL = { ...SHIP, teslim: 'Teslim edildi', odeme: 'Ödeme bekleniyor', yarim: 'Ödenmedi' };
+  const CARRIERS = ['Yurtiçi Kargo', 'Aras Kargo', 'MNG Kargo', 'PTT Kargo', 'Sürat Kargo', 'HepsiJet', 'Trendyol Express', 'Kolay Gelsin', 'DHL', 'Elden teslim', 'Diğer'];
+  const stOf = o => { if (o.status !== 'odendi') return o.status === 'bekliyor' ? 'odeme' : 'yarim'; const s = o.ship?.state || 'yeni'; return s === 'hazirlaniyor' ? 'basildi' : s };
+  const pill = o => `<span class="pill s-${stOf(o)}">${LBL[stOf(o)]}</span>`;
+  const paid = o => o.status === 'odendi' && stOf(o) !== 'iptal';
+  const CATS = () => Object.keys(SHORTN);
+
+  let S = { key: localStorage.getItem('arm-admin') || sessionStorage.getItem('arm-admin') || '', demo: false, orders: null, ov: null, edit: null, status: null,
+    filter: 'yeni', q: '', pq: '', pf: 'all', ship: {}, pview: 'todo', unchecked: new Set(), form: null };
+  const photoCache = new Map();
+
+  // ---------- sunucu ----------
+  class NoServer extends Error {}
+  async function api(path, opt = {}) {
+    if (S.demo) return demoApi(path, opt);
+    let r;
+    const isBlob = opt.body instanceof Blob;
+    try { r = await fetch('api/yonetim/' + path, { ...opt, body: opt.body && (isBlob ? opt.body : JSON.stringify(opt.body)), headers: { 'x-admin-key': S.key, ...(opt.body ? { 'content-type': isBlob ? opt.body.type : 'application/json' } : {}) } }) }
+    catch { throw new Error('İnternet bağlantınızı kontrol edin.') }
+    if (opt.raw && r.ok) return r;
+    const ct = r.headers.get('content-type') || '';
+    if (!ct.includes('json')) throw new NoServer('Ödeme sunucusu bulunamadı.');
+    const d = await r.json();
+    if (r.status === 401) { logout('Anahtar hatalı ya da oturum sona erdi.'); throw new Error('Yetkisiz') }
+    if (!r.ok) throw new Error(d.error || 'İşlem yapılamadı.');
+    return d;
+  }
+  const normOv = ov => ({ p: ov.p || {}, np: ov.np || {}, cats: ov.cats || {}, shop: ov.shop || {} });
+  async function loadAll(force) {
+    if (S.orders && !force) return;
+    const [o, ov, st] = await Promise.all([api('siparisler'), api('katalog'), api('durum')]);
+    S.orders = o; S.ov = normOv(ov); S.edit = clone(S.ov); S.status = st;
+    applyCatalog(S.ov);
+  }
+  async function saveCatalog(msg = 'Kaydedildi · sitede en geç 1 dakikada görünür') {
+    const r = await api('katalog', { method: 'PUT', body: S.edit });
+    S.ov = normOv(r); S.edit = clone(S.ov); applyCatalog(S.ov); toast(msg);
+  }
+  const dirty = () => S.edit && JSON.stringify(S.edit) !== JSON.stringify(S.ov);
+  function toast(msg) {
+    document.querySelector('.toast')?.remove();
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  // ---------- giriş ----------
+  function login(msg = '', noServer) {
+    app.innerHTML = `<div class="login"><div class="logo"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e2523a" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg><span>${esc(SHOP.name)} <b>yönetim</b></span></div>
+      <form class="card" id="lf"><h1>Giriş</h1><p class="muted small" style="margin:0">Siparişleri, baskıları, ürünleri ve ayarları buradan yönetirsiniz.</p>
+        <label class="fld"><span>Yönetim anahtarı</span><input type="password" name="k" autocomplete="current-password" placeholder="ADMIN_KEY" required></label>
+        <label class="chk"><input type="checkbox" name="r" checked> Bu cihazda beni hatırla</label>
+        <p class="err" id="lerr">${esc(msg)}</p>
+        <button class="btn wide">Giriş Yap</button>
+        ${noServer ? `<div class="demo"><b>Ödeme sunucusu bu adreste çalışmıyor.</b> Panel, site Cloudflare Pages'e kurulunca gerçek siparişlerle açılır (KURULUM.md). Şimdilik görünümü örnek verilerle inceleyebilirsiniz.
+          <button type="button" class="btn ghost wide" id="demo" style="margin-top:10px">Örnek Verilerle İncele</button></div>` : ''}
+      </form></div>`;
+    $('#lf').onsubmit = async e => {
+      e.preventDefault();
+      const f = e.target; S.key = f.k.value.trim();
+      const b = f.querySelector('.btn'); b.disabled = true; $('#lerr').textContent = '';
+      try { await loadAll(true); (f.r.checked ? localStorage : sessionStorage).setItem('arm-admin', S.key); route() }
+      catch (er) { if (er instanceof NoServer) login(er.message, true); else if (er.message !== 'Yetkisiz') $('#lerr').textContent = er.message }
+      b.disabled = false;
+    };
+    const d = $('#demo'); if (d) d.onclick = () => { S.demo = true; S.key = 'demo'; demoInit(); loadAll(true).then(() => { location.hash = 'ozet'; route() }) };
+  }
+  function logout(msg) { localStorage.removeItem('arm-admin'); sessionStorage.removeItem('arm-admin'); S = { ...S, key: '', orders: null, demo: false }; login(msg) }
+
+  // ---------- çerçeve ----------
+  function frame(title, body, { tab, back } = {}) {
+    const todo = (S.orders || []).filter(o => ['yeni', 'basildi'].includes(stOf(o))).length, pr = printItems(false).length;
+    app.innerHTML = `${S.demo ? '<div class="demo-bar">Örnek veriler · değişiklikler kaydedilmez</div>' : ''}
+      <header class="top">${back ? `<button class="back" data-back="${back}">${ic('back')}Geri</button>` : ''}<h1>${title}</h1><button class="ib" id="rf" aria-label="Yenile">${ic('ref')}</button></header>
+      <main>${body}</main>
+      <nav class="nav">
+        <a href="#ozet" class="${tab === 'ozet' ? 'on' : ''}">${ic('home')}Özet</a>
+        <a href="#siparisler" class="${tab === 'siparisler' ? 'on' : ''}">${ic('box')}Siparişler${todo ? `<span class="dot">${todo}</span>` : ''}</a>
+        <a href="#baski" class="${tab === 'baski' ? 'on' : ''}">${ic('printer')}Baskı${pr ? `<span class="dot">${pr}</span>` : ''}</a>
+        <a href="#urunler" class="${tab === 'urunler' ? 'on' : ''}">${ic('tag')}Ürünler</a>
+        <a href="#ayarlar" class="${tab === 'ayarlar' ? 'on' : ''}">${ic('cog')}Ayarlar</a>
+      </nav>`;
+    $('#rf').onclick = async () => {
+      if (dirty() && !confirm('Kaydedilmemiş ürün değişiklikleri silinsin mi?')) return;
+      app.querySelector('main').innerHTML = '<div class="spin"></div>'; try { await loadAll(true); S.form = null; route(); toast('Güncellendi') } catch (e) { toast(e.message) }
+    };
+    const b = app.querySelector('[data-back]'); if (b) b.onclick = () => (S.cameIn && history.length > 1 ? history.back() : (location.hash = b.dataset.back));
+  }
+
+  // ---------- özet ----------
+  function vOzet() {
+    const os = S.orders, now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const sum = l => l.reduce((a, o) => a + (+o.totals?.total || 0), 0);
+    const today = os.filter(o => paid(o) && (o.paidAt || o.created) >= d0), month = os.filter(o => paid(o) && (o.paidAt || o.created) >= m0);
+    const ready = os.filter(o => stOf(o) === 'basildi'), unprinted = printItems(false), waiting = os.filter(o => stOf(o) === 'odeme');
+    const top = {}; month.forEach(o => o.lines.forEach(l => (top[l.title] = (top[l.title] || 0) + l.qty)));
+    const topL = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const st = S.status || {};
+    const warn = [!st.pat && 'Shopier anahtarı (SHOPIER_PAT) tanımlı değil, ödeme alınamaz.', st.pat && !st.webhook && 'Shopier ödeme bildirimi kurulmadı. Ayarlar\'dan bir kez kurun.', !st.photos && 'Fotoğraf deposu (R2) bağlı değil, fotoğraflı siparişler alınamaz.'].filter(Boolean);
+    const newOnes = os.filter(o => stOf(o) === 'yeni').sort((a, b) => a.created - b.created);
+    frame('Özet', `
+      ${warn.map(w => `<a class="alert" href="#ayarlar">${ic('alert', '')}<span>${w}</span></a>`).join('')}
+      <div class="tiles">
+        <a class="tile hot" href="#baski"><small>Basılacak</small><b>${unprinted.reduce((a, x) => a + x.count, 0)}</b><span>baskı · ${new Set(unprinted.map(x => x.o.id)).size} sipariş</span></a>
+        <a class="tile" href="#siparisler" data-f="basildi"><small>Kargoya verilecek</small><b>${ready.length}</b><span>sipariş (basıldı)</span></a>
+        <div class="tile"><small>Bugün</small><b>${tl0(sum(today))}</b><span>${today.length} sipariş</span></div>
+        <div class="tile"><small>Bu ay</small><b>${tl0(sum(month))}</b><span>${month.length} sipariş${waiting.length ? ` · ${waiting.length} ödeme bekliyor` : ''}</span></div>
+      </div>
+      <section class="card"><h2>Basılmamış siparişler <a href="#siparisler" data-f="yeni">Tümü</a></h2>
+        ${newOnes.length ? newOnes.slice(0, 5).map(orow).join('') : '<p class="muted small" style="margin:0">Bekleyen sipariş yok.</p>'}</section>
+      <section class="card"><h2>Bu ay en çok satanlar</h2>
+        ${topL.length ? `<ul class="plain top5">${topL.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q} adet</b></li>`).join('')}</ul>` : '<p class="muted small" style="margin:0">Bu ay henüz satış yok.</p>'}</section>`, { tab: 'ozet' });
+    app.querySelectorAll('[data-f]').forEach(a => a.addEventListener('click', () => (S.filter = a.dataset.f)));
+  }
+
+  // ---------- siparişler ----------
+  const FILTERS = [['yeni', 'Basılmadı'], ['basildi', 'Basıldı'], ['kargoda', 'Kargoda'], ['teslim', 'Teslim'], ['iptal', 'İptal'], ['odenmemis', 'Ödenmemiş'], ['hepsi', 'Tümü']];
+  const inF = (o, f) => f === 'hepsi' || (f === 'odenmemis' ? ['odeme', 'yarim'].includes(stOf(o)) : stOf(o) === f);
+  function orow(o) {
+    const n = o.lines.reduce((a, l) => a + l.qty, 0), ph = o.lines.reduce((a, l) => a + (l.photoCount || 0), 0);
+    return `<a class="orow" href="#siparis/${o.id}"><span class="id">${esc(o.id)}</span><span class="tot">${tl(o.totals?.total)}</span>
+      <span class="sub">${dt(o.created)} · ${esc(o.customer?.name)} · ${esc(o.customer?.city)}</span>${pill(o)}
+      <span class="sub" style="grid-column:1/-1">${n} ürün${ph ? ` · ${ph} fotoğraf` : ''} · ${esc(o.lines.map(l => l.title).join(', '))}</span></a>`;
+  }
+  function vSiparisler() {
+    const q = S.q.toLocaleLowerCase('tr');
+    const list = S.orders.filter(o => inF(o, S.filter) && (!q || [o.id, o.customer?.name, o.customer?.phone, o.customer?.email, o.customer?.city, o.ship?.code].join(' ').toLocaleLowerCase('tr').includes(q)));
+    if (['yeni', 'basildi'].includes(S.filter)) list.sort((a, b) => a.created - b.created);
+    frame('Siparişler', `
+      <div class="search">${ic('search')}<input class="inp" id="q" type="search" placeholder="Sipariş no, isim, telefon, takip no" value="${esc(S.q)}"></div>
+      <div class="chips">${FILTERS.map(([k, t]) => `<button class="chip${S.filter === k ? ' on' : ''}" data-chip="${k}">${t}<i>${S.orders.filter(o => inF(o, k)).length}</i></button>`).join('')}</div>
+      <div id="ol">${list.length ? list.map(orow).join('') : '<p class="empty">Bu listede sipariş yok.</p>'}</div>`, { tab: 'siparisler' });
+    app.querySelectorAll('[data-chip]').forEach(b => (b.onclick = () => { S.filter = b.dataset.chip; vSiparisler(); app.querySelector('.chip.on').scrollIntoView({ inline: 'center', block: 'nearest' }) }));
+    $('#q').oninput = e => { S.q = e.target.value; const p = e.target.selectionStart; vSiparisler(); const i = $('#q'); i.focus(); i.setSelectionRange(p, p) };
+  }
+
+  // ---------- sipariş detayı ----------
+  function vSiparis(id) {
+    const o = S.orders.find(x => x.id === id);
+    if (!o) return frame('Sipariş', '<p class="empty">Sipariş bulunamadı.</p>', { tab: 'siparisler', back: 'siparisler' });
+    const c = o.customer || {}, s = o.shopier || {}, isPaid = o.status === 'odendi';
+    const sh = S.ship[id] || (S.ship[id] = { state: stOf(o) in SHIP ? stOf(o) : 'yeni', carrier: o.ship?.carrier || CARRIERS[0], code: o.ship?.code || '' });
+    const tel = (c.phone || '').replace(/\D/g, '').replace(/^0/, '90');
+    const addr = `${c.name}\n${c.address}\n${c.district} / ${c.city}\n${c.phone}`;
+    const printable = o.lines.some(l => (l.photos || []).length);
+    frame(esc(o.id), `
+      <section class="card"><div class="ohead"><div><div class="muted small">${dt(o.created)}</div><div style="margin-top:4px">${pill(o)}</div></div><div class="tot">${tl(o.totals?.total)}</div></div>
+        ${o.warning ? `<p class="warn">${esc(o.warning)}</p>` : ''}${o.reason && !isPaid ? `<p class="warn">${esc(o.reason)}</p>` : ''}</section>
+      ${isPaid ? `<section class="card"><h2>Sipariş durumu</h2>
+        <div class="seg">${Object.entries(SHIP).map(([k, t]) => `<button data-st="${k}" class="${sh.state === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        ${sh.state === 'kargoda' ? `<div class="row2" style="margin-top:10px"><label class="fld" style="margin:0"><span>Kargo firması</span><select id="car">${CARRIERS.map(x => `<option${x === sh.carrier ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label class="fld" style="margin:0"><span>Takip numarası</span><input id="code" value="${esc(sh.code)}" autocomplete="off"></label></div>` : ''}
+        <button class="btn wide" id="saveSt" style="margin-top:10px">Durumu Kaydet</button>
+        <p class="muted small" style="margin:8px 0 0">Müşteri sipariş sayfasında durumu ve takip numarasını görür. Tüm fotoğraflar "basıldı" işaretlenince sipariş kendiliğinden "Basıldı" olur.</p></section>` : ''}
+      <section class="card"><h2>Ürünler ${printable && isPaid ? '<button id="pdl">Baskı dosyalarını indir</button>' : ''}</h2>
+        ${o.lines.map((l, i) => { const p = PRODUCTS.find(x => x.id === l.id) || BASEP(l.id), sp = specOf(l), cp = (sp?.copies || 1) * l.qty; return `<div class="line"><span class="th" style="--bg-p:${p?.bg || '#f3efe9'}">${p ? art(p, l.name || undefined) : ''}</span><div>
+          <b>${l.qty} × ${esc(l.title)}</b><span class="opt">${tl(l.total)}</span>
+          ${Object.entries(l.sel || {}).map(([k, v]) => `<div class="opt">${esc(k)}: <b style="display:inline;color:var(--ink)">${esc(v)}</b></div>`).join('')}
+          ${l.name ? `<div class="opt">${esc(p?.field || 'Yazı')}: <b style="display:inline;color:var(--ink)">${esc(l.name)}</b></div>` : ''}
+          ${l.text ? `<div class="letter">${esc(l.text)}</div><button class="btn gray sm" data-copy="${esc(l.text)}" style="margin-top:6px">Mektubu kopyala</button>` : ''}
+          ${l.photoCount ? `<div>${sp ? `<span class="ptag sz">${esc(sp.label)}</span>` : ''}${isPaid ? `<span class="ptag ${l.printedAt ? 'ok' : 'no'}">${l.printedAt ? '✓ Basıldı' : 'Basılmadı'}</span>` : ''}</div>
+            <div class="opt">${(l.photos || []).length} / ${l.photoCount} fotoğraf${cp > 1 ? ` · ${sp?.kind === 'strip' ? 'şerit' : 'her biri'} ${cp} adet` : ''}</div>
+            <div class="phs">${(l.photos || []).map(k => `<a data-k="${esc(k)}" target="_blank" rel="noopener" aria-label="Fotoğraf"></a>`).join('')}</div>
+            ${isPaid ? `<button class="btn ${l.printedAt ? 'gray' : 'dark'} sm" data-pr="${i}" style="margin-top:8px">${l.printedAt ? 'Basılmadı olarak işaretle' : 'Basıldı olarak işaretle'}</button>` : ''}` : ''}
+        </div></div>` }).join('')}
+        <p class="prog" id="prog"></p>
+        <div class="kv" style="margin-top:6px"><span>Ara toplam</span><span>${tl(o.totals?.sub)}</span>${+o.totals?.saving ? `<span>Kampanya indirimi</span><span>−${tl(o.totals.saving)}</span>` : ''}<span>Kargo</span><span>${+o.totals?.ship ? tl(o.totals.ship) : 'Bedava'}</span><span class="t">Toplam</span><span class="t">${tl(o.totals?.total)}</span></div></section>
+      <section class="card"><h2>Müşteri</h2>
+        <b>${esc(c.name)}</b><div class="small">${esc(c.phone)} · ${esc(c.email)}</div>
+        <p style="margin:8px 0 0;white-space:pre-line">${esc(c.address)}\n${esc(c.district)} / ${esc(c.city)}</p>
+        <div class="acts"><a class="btn gray sm" href="tel:${esc(c.phone)}">Ara</a><a class="btn gray sm" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(`Merhaba ${c.name}, ${SHOP.name} ${o.id} numaralı siparişiniz hakkında yazıyoruz.`)}">WhatsApp</a><button class="btn gray sm" data-copy="${esc(addr)}">Adresi kopyala</button></div>
+        ${o.letter ? `<h2 style="margin-top:16px">Mektubun gideceği adres</h2>${o.letter.same ? '<p class="small" style="margin:0">Teslimat adresiyle aynı.</p>' : `<b>${esc(o.letter.name)}</b><p style="margin:4px 0 0;white-space:pre-line">${esc(o.letter.address)}</p>`}` : ''}
+        ${o.note ? `<h2 style="margin-top:16px">Müşteri notu</h2><p style="margin:0;white-space:pre-wrap">${esc(o.note)}</p>` : ''}</section>
+      <section class="card"><h2>Kendi notunuz</h2><textarea class="inp" id="an" rows="3" placeholder="Yalnızca siz görürsünüz">${esc(o.adminNote || '')}</textarea><button class="btn gray sm" id="saveNote" style="margin-top:8px">Notu Kaydet</button></section>
+      ${s.orderId ? `<section class="card"><h2>Shopier</h2><div class="kv"><span>Shopier sipariş no</span><span>${esc(s.orderId)}</span><span>Ödenen</span><span>${tl(s.paid)}</span><span>Ödeme</span><span>${s.installments ? 'Taksitli' : 'Tek çekim'}</span></div></section>` : ''}
+      <section class="card"><h2>Geçmiş</h2><ul class="plain hist">${(o.history || []).map(([t, m]) => `<li><time>${dt(t)}</time>${esc(m)}</li>`).join('')}</ul></section>
+      <div class="acts"><button class="btn ghost" id="slip">Paket Fişi Yazdır</button>${!isPaid ? '<button class="btn gray" id="del">Siparişi Sil</button>' : ''}</div>`, { tab: 'siparisler', back: 'siparisler' });
+
+    app.querySelectorAll('[data-st]').forEach(b => (b.onclick = () => { sh.state = b.dataset.st; vSiparis(id) }));
+    const car = $('#car'), code = $('#code');
+    if (car) car.onchange = () => (sh.carrier = car.value);
+    if (code) code.oninput = () => (sh.code = code.value);
+    const ss = $('#saveSt');
+    if (ss) ss.onclick = async () => {
+      if (sh.state === 'kargoda' && !sh.code.trim()) { toast('Takip numarasını yazın.'); code.focus(); return }
+      ss.disabled = true;
+      try { upd(await api('siparis/' + id, { method: 'PATCH', body: { ship: sh } })); delete S.ship[id]; toast('Durum kaydedildi'); vSiparis(id) } catch (e) { toast(e.message); ss.disabled = false }
+    };
+    app.querySelectorAll('[data-pr]').forEach(b => (b.onclick = async () => {
+      const i = +b.dataset.pr; b.disabled = true;
+      try { upd(await api('siparis/' + id, { method: 'PATCH', body: { print: { lines: [i], done: !o.lines[i].printedAt } } })); delete S.ship[id]; vSiparis(id) } catch (e) { toast(e.message); b.disabled = false }
+    }));
+    $('#saveNote').onclick = async () => { try { upd(await api('siparis/' + id, { method: 'PATCH', body: { adminNote: $('#an').value } })); toast('Not kaydedildi') } catch (e) { toast(e.message) } };
+    app.querySelectorAll('[data-copy]').forEach(b => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Kopyalandı') } catch { toast('Kopyalanamadı') } }));
+    $('#slip').onclick = () => printSlip(o);
+    const del = $('#del');
+    if (del) del.onclick = async () => {
+      if (!confirm(`${id} silinsin mi? Bu işlem geri alınamaz.`)) return;
+      try { await api('siparis/' + id, { method: 'DELETE' }); S.orders = S.orders.filter(x => x.id !== id); toast('Sipariş silindi'); location.hash = 'siparisler' } catch (e) { toast(e.message) }
+    };
+    const pdl = $('#pdl');
+    if (pdl) pdl.onclick = () => exportPrints(o.lines.map((l, i) => ({ o, l, i })).filter(x => (x.l.photos || []).length), `${o.id}-baski`, pdl, $('#prog'), true);
+    loadPhotos();
+  }
+  const upd = o => { const i = S.orders.findIndex(x => x.id === o.id); if (i >= 0) S.orders[i] = o };
+  async function photoBlob(k) {
+    if (photoCache.has(k)) return photoCache.get(k);
+    const r = await api('foto/' + encodeURIComponent(k), { raw: true });
+    const b = r instanceof Blob ? r : await r.blob(), u = { url: URL.createObjectURL(b), blob: b };
+    photoCache.set(k, u); return u;
+  }
+  async function loadPhotos() {
+    const q = [...app.querySelectorAll('[data-k]')];
+    const run = async () => { for (let a; (a = q.shift());) try { const { url } = await photoBlob(a.dataset.k); a.href = url; a.style.backgroundImage = `url("${url}")` } catch {} };
+    await Promise.all([run(), run(), run(), run()]);
+  }
+  function printSlip(o) {
+    const c = o.customer || {};
+    $('#print').innerHTML = `<h1>${esc(SHOP.name)} · ${esc(o.id)}</h1><div>${dt(o.created)}</div>
+      <div class="addr"><b>ALICI</b><br>${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.district)} / ${esc(c.city)}<br>Tel: ${esc(c.phone)}</div>
+      ${o.letter && !o.letter.same ? `<div class="addr"><b>MEKTUP ALICISI</b><br>${esc(o.letter.name)}<br>${esc(o.letter.address)}</div>` : ''}
+      <table><tr><th>Adet</th><th>Ürün</th><th>Ayrıntı</th></tr>${o.lines.map(l => `<tr><td>${l.qty}</td><td>${esc(l.title)}</td><td>${[...Object.entries(l.sel || {}).map(([k, v]) => `${esc(k)}: ${esc(v)}`), l.name ? 'Yazı: ' + esc(l.name) : '', l.photoCount ? (l.photos || []).length + ' fotoğraf' : ''].filter(Boolean).join('<br>')}</td></tr>`).join('')}</table>
+      ${o.note ? `<p><b>Müşteri notu:</b> ${esc(o.note)}</p>` : ''}<p>Teşekkür ederiz! · ${esc(SHOP.phone)}</p>`;
+    print();
+  }
+
+  // ---------- baskı: boyuta göre gruplama ----------
+  const specOf = l => l.print || (PRODUCTS.find(p => p.id === l.id) || BASEP(l.id) || {}).print || null;
+  const paperOf = l => Object.entries(l.sel || {}).find(([k]) => /kâğıt|kağıt|kagit/i.test(k))?.[1] || '';
+  function printItems(done) {
+    const out = [];
+    (S.orders || []).forEach(o => {
+      if (o.status !== 'odendi' || stOf(o) === 'iptal') return;
+      o.lines.forEach((l, i) => {
+        if (!(l.photos || []).length || !!l.printedAt !== done) return;
+        if (done && Date.now() - l.printedAt > 30 * 864e5) return;
+        const sp = specOf(l), copies = (sp?.copies || 1) * l.qty;
+        const count = sp?.kind === 'strip' ? copies : l.photos.length * copies;
+        out.push({ o, l, i, sp, paper: paperOf(l), count, key: `${sp ? sp.label : 'Ölçüsü tanımsız'}|${paperOf(l)}` });
+      });
+    });
+    return out;
+  }
+  const kindName = { photo: 'Fotoğraf', polaroid: 'Polaroid (çerçeveli)', strip: 'Şerit (4 kare)', sticker: 'Sticker (A4 sayfaya dizilir)' };
+  function vBaski() {
+    const done = S.pview === 'done', items = printItems(done), groups = {};
+    items.forEach(x => (groups[x.key] ||= []).push(x));
+    const keys = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'tr', { numeric: true }));
+    const nTodo = printItems(false).length, nDone = printItems(true).length;
+    frame('Baskı', `
+      <div class="chips"><button class="chip${done ? '' : ' on'}" data-pv="todo">Basılacak<i>${nTodo}</i></button><button class="chip${done ? ' on' : ''}" data-pv="done">Basıldı (son 30 gün)<i>${nDone}</i></button></div>
+      ${!done && keys.length ? '<div class="info">Fotoğraflar <b>boyuta ve kâğıda göre</b> gruplandı. <b>Baskı dosyalarını indir</b>, her fotoğrafı baskı ölçüsünde ve 300 DPI hazırlar: polaroid çerçevesi, şerit düzeni ve A4 sticker sayfası dahil. Çok fotoğraflı gruplarda bilgisayardan indirmeniz önerilir.</div>' : ''}
+      ${keys.length ? keys.map((k, gi) => { const g = groups[k], sp = g[0].sp, total = g.reduce((a, x) => a + x.count, 0);
+        return `<section class="card grp"><h2><span>${esc(sp ? sp.label : 'Ölçüsü tanımsız')}${g[0].paper ? ' · ' + esc(g[0].paper) : ''}</span><small>${total} baskı</small></h2>
+          <div class="size">${sp ? `${kindName[sp.kind] || ''} · ${String(sp.w).replace('.', ',')} x ${String(sp.h).replace('.', ',')} cm` : 'Ürüne baskı ölçüsü girilmemiş; fotoğraflar olduğu gibi indirilir.'} · ${new Set(g.map(x => x.o.id)).size} sipariş</div>
+          ${g.map(x => { const id = x.o.id + ':' + x.i; return `<label class="pitem"><input type="checkbox" data-it="${id}" ${S.unchecked.has(id) ? '' : 'checked'}>
+            <span><a href="#siparis/${x.o.id}"><b>${esc(x.o.id)}</b></a> · ${esc(x.o.customer?.name)}<small>${esc(x.l.title)} · ${dt(x.o.paidAt || x.o.created)}${done ? ' · basıldı ' + dt(x.l.printedAt) : ''}</small></span><span class="n">${x.count} adet</span></label>` }).join('')}
+          <div class="acts">${done ? `<button class="btn gray sm" data-undo="${gi}">Basılmadı'ya geri al</button>` : `<button class="btn ghost sm" data-dl="${gi}">Dosyaları İndir</button><button class="btn dark sm" data-mk="${gi}">Basıldı İşaretle</button>`}</div>
+          <p class="prog" id="prog${gi}"></p></section>` }).join('') : `<p class="empty">${done ? 'Son 30 günde basılan fotoğraf yok.' : 'Basılacak fotoğraf yok.'}</p>`}`, { tab: 'baski' });
+    app.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { S.pview = b.dataset.pv; vBaski() }));
+    app.querySelectorAll('[data-it]').forEach(c => (c.onchange = () => (c.checked ? S.unchecked.delete(c.dataset.it) : S.unchecked.add(c.dataset.it))));
+    const sel = gi => groups[keys[gi]].filter(x => !S.unchecked.has(x.o.id + ':' + x.i));
+    const mark = async (gi, val, btn) => {
+      const list = sel(gi); if (!list.length) return toast('Önce sipariş seçin');
+      btn.disabled = true;
+      try { (await api('baski', { method: 'POST', body: { items: list.map(x => ({ id: x.o.id, line: x.i })), done: val } })).forEach(upd); toast(val ? `${list.length} kalem basıldı olarak işaretlendi` : 'Geri alındı'); vBaski() }
+      catch (e) { toast(e.message); btn.disabled = false }
+    };
+    app.querySelectorAll('[data-mk]').forEach(b => (b.onclick = () => mark(+b.dataset.mk, true, b)));
+    app.querySelectorAll('[data-undo]').forEach(b => (b.onclick = () => mark(+b.dataset.undo, false, b)));
+    app.querySelectorAll('[data-dl]').forEach(b => (b.onclick = () => {
+      const list = sel(+b.dataset.dl); if (!list.length) return toast('Önce sipariş seçin');
+      exportPrints(list, `baski-${slug(keys[+b.dataset.dl].replace('|', ' '))}`, b, $('#prog' + b.dataset.dl));
+    }));
+  }
+
+  // Baskıya hazır dosya üretimi (tarayıcıda; JPEG'e DPI bilgisi yazılır)
+  const cm = (c, dpi) => Math.round(c / 2.54 * dpi);
+  const dpiFor = (w, h) => Math.max(72, Math.min(300, Math.floor(Math.sqrt(15e6 / ((w / 2.54) * (h / 2.54))))));
+  async function loadImg(blob) { const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode(); return im }
+  function cover(ctx, im, x, y, w, h, r = 0) {
+    const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = im.naturalWidth * s, sh = im.naturalHeight * s;
+    ctx.save(); ctx.beginPath(); r && ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.clip();
+    ctx.drawImage(im, x + (w - sw) / 2, y + (h - sh) / 2, sw, sh); ctx.restore();
+  }
+  function canvas(wcm, hcm, dpi) { const c = document.createElement('canvas'); c.width = cm(wcm, dpi); c.height = cm(hcm, dpi); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; return [c, x] }
+  async function jpeg(c, dpi) {
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .95)), u = new Uint8Array(await b.arrayBuffer());
+    if (u[2] === 0xff && u[3] === 0xe0 && u[6] === 0x4a && u[7] === 0x46 && u[8] === 0x49 && u[9] === 0x46) { u[13] = 1; u[14] = dpi >> 8; u[15] = dpi & 255; u[16] = dpi >> 8; u[17] = dpi & 255 }
+    c.width = c.height = 0; return u;
+  }
+  const srcDpi = (im, wcm, hcm) => Math.floor(Math.min(Math.max(im.naturalWidth, im.naturalHeight) / (Math.max(wcm, hcm) / 2.54), Math.min(im.naturalWidth, im.naturalHeight) / (Math.min(wcm, hcm) / 2.54)));
+  async function renderLine(x, add, notes, prog) {
+    const { o, l, i } = x, sp = specOf(l), copies = (sp?.copies || 1) * l.qty, keys = [...(l.photos || [])].sort();
+    const base = `${o.id}_${i + 1}`, tag = `_x${copies}`, nn = n => String(n).padStart(2, '0');
+    const ims = [];
+    for (let n = 0; n < keys.length; n++) { prog(`${o.id}: fotoğraf ${n + 1}/${keys.length} hazırlanıyor…`); const { blob } = await photoBlob(keys[n]); ims.push({ im: await loadImg(blob), blob, n: n + 1 }) }
+    const low = (im, w, h, n) => { const q = srcDpi(im, w, h); if (q < 150) notes.push(`UYARI: ${o.id} ${i + 1}. ürün ${n}. fotoğraf düşük çözünürlüklü (yaklaşık ${q} DPI), baskı bulanık olabilir.`) };
+    if (!sp) { for (const { blob, n } of ims) add(`${base}-${nn(n)}${tag}.${blob.type.includes('png') ? 'png' : 'jpg'}`, new Uint8Array(await blob.arrayBuffer())); return }
+    if (sp.kind === 'photo') {
+      for (const { im, n } of ims) { // fotoğraf yataysa kâğıt da yatay
+        const land = im.naturalWidth > im.naturalHeight, w = land === (sp.w > sp.h) ? sp.w : sp.h, h = w === sp.w ? sp.h : sp.w, dpi = dpiFor(w, h);
+        const [c, ctx] = canvas(w, h, dpi); cover(ctx, im, 0, 0, c.width, c.height); low(im, w, h, n);
+        add(`${base}-${nn(n)}${tag}.jpg`, await jpeg(c, dpi));
+      }
+    } else if (sp.kind === 'polaroid') {
+      const m = 0.45, side = sp.w - 2 * m, dpi = 300;
+      for (const { im, n } of ims) {
+        const [c, ctx] = canvas(sp.w, sp.h, dpi); cover(ctx, im, cm(m, dpi), cm(m, dpi), cm(side, dpi), cm(side, dpi));
+        ctx.strokeStyle = '#e6e6e6'; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, c.width - 1, c.height - 1); low(im, side, side, n);
+        add(`${base}-${nn(n)}${tag}.jpg`, await jpeg(c, dpi));
+      }
+    } else if (sp.kind === 'strip') {
+      const dpi = 300, m = 0.3, gap = 0.2, fw = sp.w - 2 * m, [rw, rh] = ((PRODUCTS.find(p => p.id === l.id) || BASEP(l.id) || {}).ratio || '4:3').split(':').map(Number), fh = fw * rh / rw;
+      const [c, ctx] = canvas(sp.w, sp.h, dpi);
+      ims.forEach(({ im, n }, k) => { cover(ctx, im, cm(m, dpi), cm(m + k * (fh + gap), dpi), cm(fw, dpi), cm(fh, dpi)); low(im, fw, fh, n) });
+      await document.fonts.load(`600 ${cm(0.55, dpi)}px Caveat`).catch(() => {});
+      const end = m + ims.length * (fh + gap), ty = end + (sp.h - end) / 2;
+      ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `600 ${cm(0.55, dpi)}px Caveat, cursive`;
+      if (sp.h - end > 0.5) ctx.fillText(SHOP.name.toLocaleLowerCase('tr'), c.width / 2, cm(ty, dpi));
+      ctx.strokeStyle = '#e6e6e6'; ctx.strokeRect(0.5, 0.5, c.width - 1, c.height - 1);
+      add(`${base}-serit${tag}.jpg`, await jpeg(c, dpi));
+    } else if (sp.kind === 'sticker') { // A4 sayfaya diz, kesim çizgisiyle
+      const dpi = 300, A4 = [21, 29.7], mg = 1, gap = 0.5, cols = Math.max(1, Math.floor((A4[0] - 2 * mg + gap) / (sp.w + gap))), rows = Math.max(1, Math.floor((A4[1] - 2 * mg - 0.6 + gap) / (sp.h + gap)));
+      const all = []; for (let k = 0; k < copies; k++) all.push(...ims);
+      const per = cols * rows, pages = Math.ceil(all.length / per);
+      ims.forEach(({ im, n }) => low(im, sp.w, sp.h, n));
+      for (let pg = 0; pg < pages; pg++) {
+        const [c, ctx] = canvas(A4[0], A4[1], dpi);
+        all.slice(pg * per, pg * per + per).forEach(({ im }, k) => {
+          const x = cm(mg + (k % cols) * (sp.w + gap), dpi), y = cm(mg + Math.floor(k / cols) * (sp.h + gap), dpi), w = cm(sp.w, dpi), h = cm(sp.h, dpi);
+          cover(ctx, im, x, y, w, h, cm(0.3, dpi));
+          ctx.strokeStyle = '#c8c8c8'; ctx.lineWidth = 2; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 6, y - 6, w + 12, h + 12, cm(0.35, dpi)) : ctx.rect(x - 6, y - 6, w + 12, h + 12); ctx.stroke(); ctx.setLineDash([]);
+        });
+        ctx.fillStyle = '#999'; ctx.font = `${cm(0.3, dpi)}px sans-serif`; ctx.fillText(`${o.id} · ${l.title} · sayfa ${pg + 1}/${pages}`, cm(mg, dpi), cm(A4[1] - 0.5, dpi));
+        add(`${base}-sticker-sayfa${pg + 1}_x1.jpg`, await jpeg(c, dpi));
+      }
+    }
+  }
+  async function exportPrints(list, name, btn, progEl, perOrder) {
+    const files = [], notes = [];
+    const prog = t => { if (progEl) progEl.textContent = t };
+    btn.disabled = true;
+    try {
+      for (const x of list) {
+        const sp = specOf(x.l), dir = perOrder ? `${slug(sp ? sp.label : 'olcusuz')}${paperOf(x.l) ? '-' + slug(paperOf(x.l)) : ''}/` : '';
+        await renderLine(x, (fn, data) => files.push({ name: `${name}/${dir}${fn}`, data }), notes, prog);
+      }
+      const rows = list.map(x => { const sp = specOf(x.l), cp = (sp?.copies || 1) * x.l.qty; return `${x.o.id}  ${x.o.customer?.name || ''}  ·  ${x.i + 1}. ürün: ${x.l.title}${paperOf(x.l) ? ' (' + paperOf(x.l) + ')' : ''}  ·  ${sp ? sp.label : 'ölçüsüz'}  ·  ${(x.l.photos || []).length} fotoğraf, ${sp?.kind === 'strip' ? 'şerit' : 'her biri'} ${cp} adet` });
+      const txt = [`${SHOP.name} baskı listesi · ${dt(Date.now())}`, '', ...rows, '', 'Dosya adındaki _x2 gibi ek: o dosyadan kaç adet basılacağını gösterir.', 'Dosyalar baskı ölçüsündedir ve DPI bilgisi içerir (çoğunlukla 300 DPI). Açık gri çizgiler kesim içindir.', ...(notes.length ? ['', ...notes] : [])].join('\r\n');
+      files.push({ name: `${name}/baski-listesi.txt`, data: new TextEncoder().encode(txt) });
+      prog('ZIP hazırlanıyor…');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = `${name}.zip`; document.body.append(a); a.click(); a.remove();
+      prog(`${files.length - 1} dosya indirildi${notes.length ? ` · ${notes.length} düşük çözünürlük uyarısı (baski-listesi.txt)` : ''}`);
+    } catch (e) { prog('Hazırlanamadı: ' + e.message) }
+    btn.disabled = false;
+  }
+  // ZIP (sıkıştırmasız)
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 } return t })();
+  const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0 };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+    const w = (dv, list) => list.forEach(([o, v, n]) => (n === 4 ? dv.setUint32(o, v, true) : dv.setUint16(o, v, true)));
+    for (const f of files) {
+      const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length, h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      w(h, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, sz, 4], [22, sz, 4], [26, nm.length, 2], [28, 0, 2]]);
+      w(c, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x800, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, sz, 4], [24, sz, 4], [28, nm.length, 2], [42, off, 4]]);
+      parts.push(h, nm, f.data); cd.push(c, nm); off += 30 + nm.length + sz;
+    }
+    const size = cd.reduce((a, x) => a + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+    w(e, [[0, 0x06054b50, 4], [8, files.length, 2], [10, files.length, 2], [12, size, 4], [16, off, 4]]);
+    return new Blob([...parts, ...cd, e], { type: 'application/zip' });
+  }
+
+  // ---------- ürünler: liste ----------
+  const allIds = () => [..._BASE.map(p => p.id), ...Object.keys(S.edit.np).map(Number)];
+  const isNewP = id => !!S.edit.np[id];
+  const pOf = id => (isNewP(id) ? S.edit.np[id] : { ...BASEP(id), ...(S.edit.p[id] || {}) });
+  const stateOf = id => (isNewP(id) ? S.edit.np[id].state : S.edit.p[id]?.state) || 'sale';
+  function setQuick(id, k, v) {
+    if (isNewP(id)) { const n = S.edit.np[id]; if (k === 'state') v === 'sale' ? delete n.state : (n.state = v); else if (k === 'old') v === '' ? delete n.old : (n.old = v); else n[k] = v; return }
+    const b = BASEP(id), o = (S.edit.p[id] ||= {});
+    if (k === 'state') v === 'sale' ? delete o.state : (o.state = v);
+    else if (k === 'price') v === b.price ? delete o.price : (o.price = v);
+    else if (k === 'old') { const val = v === '' ? 0 : v; (val || 0) === (b.old || 0) ? delete o.old : (o.old = val) }
+    if (!Object.keys(o).length) delete S.edit.p[id];
+  }
+  function vUrunler() {
+    const changed = id => JSON.stringify((isNewP(id) ? S.edit.np : S.edit.p)[id] || null) !== JSON.stringify((isNewP(id) ? S.ov.np : S.ov.p)[id] || null);
+    const q = S.pq.toLocaleLowerCase('tr'), ids = allIds().sort((a, b) => (b >= 1000) - (a >= 1000) || (a >= 1000 ? b - a : a - b));
+    const list = ids.filter(id => { const p = pOf(id); return (!q || (p.name + ' ' + id).toLocaleLowerCase('tr').includes(q)) && (S.pf === 'all' || (S.pf === 'new' ? id >= 1000 : S.pf === 'chg' ? !!S.ov.p[id] || changed(id) : stateOf(id) === S.pf)) });
+    const cnt = k => ids.filter(id => (k === 'new' ? id >= 1000 : k === 'chg' ? !!S.ov.p[id] : stateOf(id) === k)).length;
+    const nd = ids.filter(changed).length;
+    frame('Ürünler', `
+      <a class="btn wide" href="#urun/yeni" style="margin-bottom:12px">${ic('plus')}Yeni Ürün Ekle</a>
+      <div class="search">${ic('search')}<input class="inp" id="pq" type="search" placeholder="Ürün ara" value="${esc(S.pq)}"></div>
+      <div class="chips">${[['all', 'Tümü', ids.length], ['new', 'Eklediklerim', cnt('new')], ['sale', 'Satışta', cnt('sale')], ['out', 'Tükendi', cnt('out')], ['hidden', 'Gizli', cnt('hidden')], ['chg', 'Değiştirilen', cnt('chg')]].map(([k, t, n]) => `<button class="chip${S.pf === k ? ' on' : ''}" data-pf="${k}">${t}<i>${n}</i></button>`).join('')}</div>
+      ${list.map(id => { const p = pOf(id), st = stateOf(id); return `<div class="prow${changed(id) ? ' dirty' : ''}${st === 'hidden' ? ' hid' : ''}" data-id="${id}">
+        <span class="th" style="--bg-p:${p.bg}">${art(p)}</span><a class="nm" href="#urun/${id}">${esc(p.name)}<small>#${id}${id >= 1000 ? ' · eklendi' : ''} · ${esc((p.tags || []).map(t => SHORTN[t] || t).slice(0, 3).join(', '))}</small></a><a class="ed" href="#urun/${id}">Düzenle</a>
+        <div class="pctl"><label>Fiyat (TL)<input class="inp" data-k="price" inputmode="decimal" value="${num(p.price)}"></label>
+          <label>Eski fiyat<input class="inp" data-k="old" inputmode="decimal" placeholder="yok" value="${num(p.old)}"></label>
+          <label>Durum<select class="inp" data-k="state">${[['sale', 'Satışta'], ['out', 'Tükendi'], ['hidden', 'Gizli']].map(([v, t]) => `<option value="${v}"${st === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></div>` }).join('') || '<p class="empty">Ürün bulunamadı.</p>'}
+      <p class="muted small">Eski fiyat yazılırsa üzeri çizili gösterilir. "Gizli" ürünler sitede görünmez; "Tükendi" ürünler görünür ama satın alınamaz. Ad, açıklama, kategori, fotoğraf ve kişiselleştirme için <b>Düzenle</b>'ye dokunun.</p>
+      ${nd ? `<div class="savebar"><span><b>${nd}</b> üründe değişiklik</span><button class="btn gray sm" id="undo">Vazgeç</button><button class="btn sm" id="psave">Kaydet</button></div>` : ''}`, { tab: 'urunler' });
+    $('#pq').oninput = e => { S.pq = e.target.value; const p = e.target.selectionStart; vUrunler(); const i = $('#pq'); i.focus(); i.setSelectionRange(p, p) };
+    app.querySelectorAll('[data-pf]').forEach(b => (b.onclick = () => { S.pf = b.dataset.pf; vUrunler() }));
+    app.querySelectorAll('.prow [data-k]').forEach(el => el.addEventListener('change', () => {
+      const id = +el.closest('.prow').dataset.id, k = el.dataset.k;
+      const v = k === 'state' ? el.value : dec(el.value);
+      if (k === 'price' && !(v > 0)) { toast('Fiyat 0\'dan büyük olmalı'); el.value = num(pOf(id).price); return }
+      if (k === 'old' && v !== '' && !(v >= 0)) { toast('Eski fiyat geçersiz'); el.value = num(pOf(id).old); return }
+      setQuick(id, k, typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+      const y = scrollY; vUrunler(); scrollTo(0, y);
+    }));
+    const u = $('#undo'); if (u) u.onclick = () => { S.edit = clone(S.ov); applyCatalog(S.ov); vUrunler() };
+    const s = $('#psave'); if (s) s.onclick = async () => { s.disabled = true; try { await saveCatalog(); vUrunler() } catch (e) { toast(e.message); s.disabled = false } };
+  }
+
+  // ---------- ürün formu (ekle / düzenle) ----------
+  const TYPES = [['journal', 'Anı defteri'], ['set', 'Defter seti'], ['stickers', 'Sticker'], ['washi', 'Washi bant'], ['pattern', 'Desenli kâğıt'], ['polaroid', 'Polaroid'], ['prints', 'Fotoğraf baskı'], ['strip', 'Fotoğraf şeridi'], ['frame', 'Poster / çerçeve'], ['letter', 'Mektup'], ['club', 'Zarf / Mail Club'], ['postcard', 'Kartpostal'], ['seal', 'Mum mühür'], ['box', 'Kutu'], ['keychain', 'Anahtarlık'], ['mug', 'Kupa']];
+  const KINDS = [['hazir', 'Hazır ürün', 'Kişiselleştirme yok, doğrudan sepete eklenir.'], ['isim', 'İsim / yazı', 'Müşteri isim veya kısa bir yazı girer.'], ['foto', 'Fotoğraf baskı', 'Müşteri fotoğraf yükler, kırpar ve onaylar.'], ['fotoisim', 'Fotoğraf + isim', 'Hem fotoğraf hem isim istenir.'], ['mektup', 'Mektup', 'Müşteri mektup metnini ve alıcı adını yazar.']];
+  const SIZES = [['', 'Ölçü seçin…'], ['6x9|photo|2:3', 'Mini 6x9'], ['10x15|photo|2:3', '10x15'], ['13x18|photo|5:7', '13x18'], ['15x21|photo|5:7', '15x21'], ['20x30|photo|2:3', '20x30'], ['30x40|photo|3:4', 'Poster 30x40'], ['50x70|photo|5:7', 'Poster 50x70'], ['8.8x10.7|polaroid|1:1', 'Polaroid 8,8x10,7'], ['5x15|strip|4:3', 'Şerit 5x15'], ['5x5|sticker|1:1', 'Sticker 5x5'], ['12x9|photo|4:3', 'Defter kapağı 12x9']];
+  const RATIOS = ['1:1', '2:3', '3:4', '4:5', '5:7', '3:2', '4:3', '16:9'];
+  function toForm(p) {
+    const kind = p.letter ? 'mektup' : p.photos && p.custom ? 'fotoisim' : p.photos ? 'foto' : p.custom ? 'isim' : 'hazir';
+    return { name: p.name || '', desc: p.desc || '', price: num(p.price), old: num(p.old), tags: [...(p.tags || [])], imgs: [...(p.imgs || [])], type: p.type || 'journal', c: p.c || '#e2523a', c2: p.c2 || '#f2b84b', bg: p.bg || '#f6efe9',
+      camp: p.camp || '', free: !!p.free, isNew: !!p.isNew, kind, field: p.field || '', label: p.label || '', photos: p.photos || 10, minPhotos: p.minPhotos || '', ratio: p.ratio || '2:3', fixed: !!p.fixed, slot: p.slot || '', unit: p.unit || '', minPx: p.minPx || '',
+      print: p.print ? { ...p.print } : { w: '', h: '', kind: 'photo', label: '', copies: '' }, opts: clone(p.opts || []) };
+  }
+  function fromForm(f) {
+    const ph = f.kind === 'foto' || f.kind === 'fotoisim', cu = ['isim', 'fotoisim', 'mektup'].includes(f.kind);
+    const pr = f.print, hasPr = ph && +dec(pr.w) > 0 && +dec(pr.h) > 0;
+    const print = hasPr ? { w: +dec(pr.w), h: +dec(pr.h), kind: pr.kind, label: String(pr.label || '').trim() || `${num(dec(pr.w))}x${num(dec(pr.h))}` } : false;
+    if (print && +pr.copies > 1) print.copies = +pr.copies;
+    return { name: f.name.trim(), desc: f.desc.trim(), price: dec(f.price), old: f.old === '' ? 0 : dec(f.old), tags: f.tags, imgs: f.imgs, type: f.type, c: f.c, c2: f.c2, bg: f.bg, camp: f.camp, free: f.free, isNew: f.isNew,
+      custom: cu, letter: f.kind === 'mektup', field: cu ? f.field.trim() || (f.kind === 'mektup' ? 'Mektubun alıcısının adı' : 'Yazılacak isim') : '', label: f.label.trim(),
+      photo: ph, photos: ph ? +f.photos : 0, minPhotos: ph ? +f.minPhotos || 0 : 0, ratio: ph ? f.ratio : '', fixed: ph ? f.fixed : false, slot: ph ? f.slot.trim() : '', unit: ph ? f.unit : '', minPx: ph ? +f.minPx || 0 : 0, print,
+      opts: f.opts.map(o => ({ t: o.t.trim(), ...(o.color ? { color: true } : {}), v: o.v.filter(v => v[0].trim()).map(v => [v[0].trim(), (v[1] || '').trim()]) })).filter(o => o.t && o.v.length) };
+  }
+  // dosyadaki ürünle karşılaştır, yalnızca değişen alanları sakla (fotoğraf alanları birlikte)
+  const PH_KEYS = ['photo', 'photos', 'minPhotos', 'ratio', 'fixed', 'slot', 'unit', 'minPx', 'print'];
+  function diffBase(b, v) {
+    const norm = x => (x === undefined || x === null || x === false || x === '' || x === 0 || (Array.isArray(x) && !x.length) ? null : Array.isArray(x) ? x.map(y => (Array.isArray(y) ? y.map(z => z ?? '') : y)) : x);
+    const nOpts = o => (o || []).map(g => ({ ...g, v: g.v.map(x => [x[0], x[1] || '']) }));
+    const same = k => JSON.stringify(norm(k === 'opts' ? nOpts(b[k]) : b[k])) === JSON.stringify(norm(k === 'opts' ? nOpts(v[k]) : v[k]));
+    const out = {};
+    for (const k of Object.keys(v)) if (!PH_KEYS.includes(k) && !same(k)) out[k] = v[k];
+    if (PH_KEYS.some(k => !same(k))) PH_KEYS.forEach(k => (out[k] = v[k]));
+    if ('old' in out && !out.old) out.old = 0;
+    return out;
+  }
+  function vUrun(ref) {
+    let id = ref === 'yeni' || ref.startsWith('kopya-') ? null : +ref;
+    if (id !== null && !allIds().includes(id)) return frame('Ürün', '<p class="empty">Ürün bulunamadı.</p>', { tab: 'urunler', back: 'urunler' });
+    if (!S.form || S.form.ref !== ref) {
+      const cp = ref.startsWith('kopya-') ? pOf(+ref.slice(6)) : null;
+      const src = id !== null ? pOf(id) : cp ? { ...cp, name: cp.name + ' (kopya)' } : { tags: [], type: 'journal' };
+      S.form = { ref, f: toForm(src), state: id !== null ? stateOf(id) : 'sale', newCat: '' };
+    }
+    const F = S.form, f = F.f, ph = f.kind === 'foto' || f.kind === 'fotoisim', cu = ['isim', 'fotoisim', 'mektup'].includes(f.kind);
+    const fld = (k, t, attrs = '', help = '') => `<label class="fld"><span>${t}</span><input data-f="${k}" value="${esc(f[k])}" ${attrs}>${help ? `<small>${help}</small>` : ''}</label>`;
+    const sizeVal = f.print.w ? `${f.print.w}x${f.print.h}|${f.print.kind}|${f.ratio}` : '';
+    const prevP = () => ({ ...fromForm(f), name: f.name, imgs: f.imgs, label: f.label || undefined });
+    frame(id !== null ? 'Ürünü Düzenle' : 'Yeni Ürün', `
+      <section class="card"><h2>Önizleme ${id !== null ? `<a href="index.html#urun-${id}" target="_blank" rel="noopener">Sitede gör</a>` : ''}</h2>
+        <div class="prev"><span class="th" id="pv" style="--bg-p:${f.bg}">${art(prevP())}</span><div><b>${esc(f.name || 'Ürün adı')}</b><div>${f.price ? tl(dec(f.price)) : ''} ${f.old ? `<s class="muted small">${tl(dec(f.old))}</s>` : ''}</div><div class="small muted">${esc(KINDS.find(k => k[0] === f.kind)[1])}${id !== null ? ' · #' + id : ''}</div></div></div></section>
+      <section class="card"><h2>Temel bilgiler</h2>
+        ${fld('name', 'Ürün adı', 'maxlength="120"')}
+        <label class="fld"><span>Açıklama</span><textarea data-f="desc" maxlength="3000" rows="4">${esc(f.desc)}</textarea></label>
+        <div class="grid2">${fld('price', 'Fiyat (TL)', 'inputmode="decimal"')}${fld('old', 'Eski fiyat (TL)', 'inputmode="decimal" placeholder="yok"', 'Üstü çizili gösterilir')}</div>
+        <span class="small" style="font-weight:500">Durum</span><div class="seg" style="--n:3;margin-top:5px">${[['sale', 'Satışta'], ['out', 'Tükendi'], ['hidden', 'Gizli']].map(([k, t]) => `<button data-state="${k}" class="${F.state === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
+      <section class="card"><h2>Kategoriler</h2>
+        <div class="chips wrap">${CATS().map(k => `<button class="chip${f.tags.includes(k) ? ' on' : ''}" data-tag="${k}">${esc(SHORTN[k])}</button>`).join('')}</div>
+        <div class="row2" style="margin-top:10px;grid-template-columns:1fr auto"><input class="inp" id="newCat" placeholder="Yeni kategori adı" value="${esc(F.newCat)}" maxlength="40"><button class="btn gray" id="addCat">Ekle</button></div>
+        <p class="muted small" style="margin:6px 0 0">Ürün, seçtiğiniz her kategorinin sayfasında görünür. Yeni kategori menüye de eklenir.</p></section>
+      <section class="card"><h2>Ürün fotoğrafları</h2>
+        <div class="imgs">${f.imgs.map((u, i) => `<figure><img src="${esc(u)}" alt="">${i ? `<button class="first" data-first="${i}" aria-label="Kapak yap">★</button>` : '<em>Kapak</em>'}<button class="x" data-rmimg="${i}" aria-label="Kaldır">×</button></figure>`).join('')}
+          ${f.imgs.length < 8 ? '<label>+ Fotoğraf ekle<input type="file" id="imgIn" accept="image/*" multiple hidden></label>' : ''}</div>
+        <p class="prog" id="imgProg"></p>
+        <p class="muted small" style="margin:4px 0 10px">Kare fotoğraflar en iyi görünür; en fazla 8 tane. Fotoğraf yoksa aşağıdaki çizim kullanılır.</p>
+        <label class="fld"><span>Çizim türü</span><select data-f="type">${TYPES.map(([k, t]) => `<option value="${k}"${f.type === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <div class="colors"><label>Ana renk<input type="color" data-f="c" value="${esc(f.c)}"></label><label>İkinci renk<input type="color" data-f="c2" value="${esc(f.c2)}"></label><label>Zemin<input type="color" data-f="bg" value="${esc(f.bg)}"></label></div></section>
+      <section class="card"><h2>Kampanya ve etiketler</h2>
+        <label class="fld"><span>Kampanya</span><select data-f="camp"><option value="">Yok</option>${Object.entries(CAMPAIGNS).map(([k, c]) => `<option value="${k}"${f.camp === k ? ' selected' : ''}>${c.label}</option>`).join('')}</select></label>
+        <label class="chk"><input type="checkbox" data-f="free" ${f.free ? 'checked' : ''}> Kargo bedava</label>
+        <label class="chk"><input type="checkbox" data-f="isNew" ${f.isNew ? 'checked' : ''}> "Yeni" etiketi göster</label></section>
+      <section class="card"><h2>Kişiselleştirme</h2>
+        <div class="seg" style="--n:5">${KINDS.map(([k, t]) => `<button data-kind="${k}" class="${f.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <p class="muted small" style="margin:6px 0 0">${KINDS.find(k => k[0] === f.kind)[2]}</p>
+        ${cu ? `${fld('field', f.kind === 'mektup' ? 'Alıcı adı alanının başlığı' : 'İsim alanının başlığı', 'maxlength="60" placeholder="ör. Kapağa yazılacak isim"')}${fld('label', 'Örnek isim (çizimde görünür)', 'maxlength="30" placeholder="ör. Anılarımız"')}` : ''}
+        ${ph ? `<div class="grid2">${fld('photos', 'En fazla fotoğraf', 'inputmode="numeric"', 'Müşteri daha azını da yükleyebilir')}${fld('minPhotos', 'En az fotoğraf', 'inputmode="numeric" placeholder="1"')}</div>
+          <label class="fld"><span>Baskı ölçüsü</span><select id="size">${SIZES.map(([v, t]) => `<option value="${v}"${v === sizeVal ? ' selected' : ''}>${t}</option>`).join('')}${sizeVal && !SIZES.some(s => s[0] === sizeVal) ? `<option selected value="${sizeVal}">Özel: ${esc(num(f.print.w))}x${esc(num(f.print.h))}</option>` : ''}</select><small>Hazır ölçü seçince oran ve düzen kendiliğinden dolar; aşağıdan değiştirebilirsiniz. Baskı sekmesi fotoğrafları bu ölçüde hazırlar.</small></label>
+          <div class="grid3"><label class="fld"><span>En (cm)</span><input data-pr="w" inputmode="decimal" value="${esc(num(f.print.w))}"></label><label class="fld"><span>Boy (cm)</span><input data-pr="h" inputmode="decimal" value="${esc(num(f.print.h))}"></label>
+            <label class="fld"><span>Düzen</span><select data-pr="kind">${[['photo', 'Fotoğraf'], ['polaroid', 'Polaroid'], ['strip', 'Şerit'], ['sticker', 'Sticker']].map(([k, t]) => `<option value="${k}"${f.print.kind === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+          <div class="grid3"><label class="fld"><span>Oran</span><select data-f="ratio">${RATIOS.map(r => `<option${f.ratio === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label>
+            <label class="fld"><span>Baskı adedi</span><input data-pr="copies" inputmode="numeric" placeholder="1" value="${esc(f.print.copies > 1 ? f.print.copies : '')}"></label>
+            <label class="fld"><span>Kısa ad</span><input data-pr="label" placeholder="10x15" value="${esc(f.print.label || '')}"></label></div>
+          <label class="chk"><input type="checkbox" data-f="fixed" ${f.fixed ? 'checked' : ''}> Oran sabit (yatay/dikey fotoğrafa göre dönmesin)</label>
+          <div class="grid2">${fld('slot', 'Kutunun adı', 'placeholder="ör. Baskı"')}${fld('minPx', 'En az piksel', 'inputmode="numeric" placeholder="ör. 1000"', 'Fotoğrafın kısa kenarı daha küçükse müşteri uyarılır')}</div>` : ''}</section>
+      <section class="card"><h2>Seçenekler <button id="addOpt">+ Seçenek grubu</button></h2>
+        ${f.opts.length ? '' : '<p class="muted small" style="margin:0">Ör. Kapak Rengi veya Kâğıt Tipi (Mat / Parlak). Müşteri özelleştirmede seçer.</p>'}
+        ${f.opts.map((o, gi) => `<div class="optg"><div class="row2" style="grid-template-columns:1fr auto"><input class="inp" data-ot="${gi}" placeholder="Grup adı (ör. Kâğıt Tipi)" value="${esc(o.t)}"><button class="rm" data-rmopt="${gi}" aria-label="Grubu sil">×</button></div>
+          <label class="chk"><input type="checkbox" data-oc="${gi}" ${o.color ? 'checked' : ''}> Renk seçeneği</label>
+          ${o.v.map((v, vi) => `<div class="optv${o.color ? ' color' : ''}"><input class="inp" data-ov="${gi}:${vi}:0" placeholder="${o.color ? 'Renk adı' : 'Değer (ör. Mat)'}" value="${esc(v[0])}">${o.color ? `<input type="color" data-ov="${gi}:${vi}:1" value="${esc(/^#[0-9a-f]{6}$/i.test(v[1]) ? v[1] : '#cccccc')}">` : `<input class="inp" data-ov="${gi}:${vi}:1" placeholder="Açıklama (isteğe bağlı)" value="${esc(v[1] || '')}">`}<button class="rm" data-rmv="${gi}:${vi}" aria-label="Sil">×</button></div>`).join('')}
+          <button class="lnk" data-addv="${gi}" style="margin-top:8px">+ Değer ekle</button></div>`).join('')}</section>
+      ${id !== null ? `<div class="acts"><a class="btn gray" href="#urun/kopya-${id}">Kopyasını Oluştur</a>${id >= 1000 ? '<button class="btn gray" id="delP">Ürünü Sil</button>' : ''}</div>` : ''}
+      <p class="err" id="ferr"></p>
+      <div class="formbar"><a class="btn gray" href="#urunler">Vazgeç</a><button class="btn" id="fsave">${id !== null ? 'Kaydet' : 'Ürünü Ekle'}</button></div>`, { tab: 'urunler', back: 'urunler' });
+
+    const rerender = () => { const y = scrollY; vUrun(ref); scrollTo(0, y) };
+    const live = () => { const pv = $('#pv'); pv.style.setProperty('--bg-p', f.bg); pv.innerHTML = art(prevP()) };
+    app.querySelectorAll('[data-f]').forEach(el => {
+      const k = el.dataset.f, ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+      el.addEventListener(ev, () => { f[k] = el.type === 'checkbox' ? el.checked : el.value; if (['type', 'c', 'c2', 'bg', 'label'].includes(k)) live() });
+    });
+    app.querySelectorAll('[data-pr]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => (f.print[el.dataset.pr] = el.value)));
+    const size = $('#size');
+    if (size) size.onchange = () => {
+      if (!size.value) return;
+      const [wh, kind, ratio] = size.value.split('|'), [w, h] = wh.split('x');
+      Object.assign(f.print, { w: +w, h: +h, kind, label: size.selectedOptions[0].textContent }); f.ratio = ratio; f.fixed = kind !== 'photo';
+      if (kind === 'strip') { f.photos = 4; f.minPhotos = 4; f.print.copies = f.print.copies || 10 }
+      rerender();
+    };
+    app.querySelectorAll('[data-state]').forEach(b => (b.onclick = () => { F.state = b.dataset.state; rerender() }));
+    app.querySelectorAll('[data-kind]').forEach(b => (b.onclick = () => { f.kind = b.dataset.kind; rerender() }));
+    app.querySelectorAll('[data-tag]').forEach(b => (b.onclick = () => { const t = b.dataset.tag; f.tags = f.tags.includes(t) ? f.tags.filter(x => x !== t) : [...f.tags, t]; b.classList.toggle('on') }));
+    $('#newCat').oninput = e => (F.newCat = e.target.value);
+    $('#addCat').onclick = () => {
+      const n = F.newCat.trim(); if (n.length < 2) return toast('Kategori adı yazın');
+      if (Object.values(SHORTN).some(v => v.toLocaleLowerCase('tr') === n.toLocaleLowerCase('tr'))) return toast('Bu kategori zaten var');
+      let k = slug(n).replace(/-/g, '').slice(0, 18); if (k.length < 2) k = 'kat' + (Date.now() % 1e5);
+      while (k in TAGN) k = k.slice(0, 18) + Math.floor(Math.random() * 90 + 10);
+      S.edit.cats[k] = n; TAGN[k] = n; SHORTN[k] = n; f.tags.push(k); F.newCat = ''; toast('Kategori eklendi; ürünle birlikte kaydedilir'); rerender();
+    };
+    const imgIn = $('#imgIn');
+    if (imgIn) imgIn.onchange = async () => {
+      const files = [...imgIn.files].slice(0, 8 - f.imgs.length), pg = $('#imgProg');
+      for (let i = 0; i < files.length; i++) {
+        pg.textContent = `Fotoğraf ${i + 1}/${files.length} yükleniyor…`;
+        try { const b = await shrink(files[i], 1600); const r = await api('gorsel', { method: 'PUT', body: b }); f.imgs.push(r.url) } catch (e) { toast(e.message) }
+      }
+      rerender();
+    };
+    app.querySelectorAll('[data-rmimg]').forEach(b => (b.onclick = () => { f.imgs.splice(+b.dataset.rmimg, 1); rerender() }));
+    app.querySelectorAll('[data-first]').forEach(b => (b.onclick = () => { const [x] = f.imgs.splice(+b.dataset.first, 1); f.imgs.unshift(x); rerender() }));
+    $('#addOpt').onclick = () => { f.opts.push({ t: '', v: [['', '']] }); rerender() };
+    app.querySelectorAll('[data-rmopt]').forEach(b => (b.onclick = () => { f.opts.splice(+b.dataset.rmopt, 1); rerender() }));
+    app.querySelectorAll('[data-ot]').forEach(el => (el.oninput = () => (f.opts[+el.dataset.ot].t = el.value)));
+    app.querySelectorAll('[data-oc]').forEach(el => (el.onchange = () => { const o = f.opts[+el.dataset.oc]; o.color = el.checked; o.v.forEach(v => (v[1] = el.checked ? (/^#/.test(v[1]) ? v[1] : '#cccccc') : '')); rerender() }));
+    app.querySelectorAll('[data-ov]').forEach(el => el.addEventListener('input', () => { const [g, v, j] = el.dataset.ov.split(':').map(Number); f.opts[g].v[v][j] = el.value }));
+    app.querySelectorAll('[data-rmv]').forEach(b => (b.onclick = () => { const [g, v] = b.dataset.rmv.split(':').map(Number); f.opts[g].v.splice(v, 1); rerender() }));
+    app.querySelectorAll('[data-addv]').forEach(b => (b.onclick = () => { const o = f.opts[+b.dataset.addv]; o.v.push(['', o.color ? '#cccccc' : '']); rerender() }));
+    const delP = $('#delP');
+    if (delP) delP.onclick = async () => {
+      if (!confirm('Ürün silinsin mi? Sepetinde bu ürün olan müşteriler onu satın alamaz.')) return;
+      delete S.edit.np[id]; try { await saveCatalog('Ürün silindi'); S.form = null; location.hash = 'urunler' } catch (e) { toast(e.message) }
+    };
+    $('#fsave').onclick = async () => {
+      const v = fromForm(f), err = $('#ferr');
+      const problem = v.name.length < 2 ? 'Ürün adını yazın.' : !(v.price > 0) ? 'Fiyatı yazın.' : !v.tags.length ? 'En az bir kategori seçin.'
+        : ph && !(v.photos >= 1 && v.photos <= 200) ? 'En fazla fotoğraf sayısı 1 ile 200 arasında olmalı.' : ph && v.minPhotos > v.photos ? 'En az fotoğraf, en fazladan büyük olamaz.'
+        : f.opts.some(o => !o.t.trim() && o.v.some(x => x[0].trim())) ? 'Seçenek grubuna ad verin.' : '';
+      if (problem) { err.textContent = problem; err.scrollIntoView({ block: 'center' }); return }
+      if (ph && !v.print && !confirm('Baskı ölçüsü seçilmedi. Baskı sekmesi bu ürünün fotoğraflarını olduğu gibi indirir. Yine de kaydedilsin mi?')) return;
+      if (!v.minPhotos) delete v.minPhotos;
+      if (id === null) {
+        const nid = Math.max(999, ...Object.keys(S.edit.np).map(Number)) + 1;
+        S.edit.np[nid] = { ...v, ...(F.state !== 'sale' ? { state: F.state } : {}) };
+      } else if (isNewP(id)) { S.edit.np[id] = { ...v }; if (F.state !== 'sale') S.edit.np[id].state = F.state }
+      else { const d = diffBase(BASEP(id), v); if (F.state !== 'sale') d.state = F.state; Object.keys(d).length ? (S.edit.p[id] = d) : delete S.edit.p[id] }
+      const b = $('#fsave'); b.disabled = true;
+      try { await saveCatalog(id === null ? 'Ürün eklendi · sitede en geç 1 dakikada görünür' : undefined); S.form = null; location.hash = 'urunler' } catch (e) { err.textContent = e.message; b.disabled = false }
+    };
+  }
+  async function shrink(file, max) {
+    const im = await loadImg(file), s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('Fotoğraf okunamadı'))), 'image/jpeg', .88));
+  }
+
+  // ---------- ayarlar ----------
+  function vAyarlar() {
+    const st = S.status || {}, sh = S.edit.shop, d = _SHOP0;
+    const row = (t, ok, okT, noT) => `<div class="st-row"><span>${t}</span><span class="${ok ? 'ok' : 'no'}">${ok ? '✓ ' + okT : '✗ ' + noT}</span></div>`;
+    const cats = Object.entries(S.edit.cats);
+    frame('Ayarlar', `
+      <form class="card" id="sf"><h2>Kargo ve ödeme</h2>
+        <label class="fld"><span>Kargo ücreti (TL)</span><input name="shippingFee" inputmode="decimal" value="${String(sh.shippingFee ?? d.shippingFee).replace('.', ',')}"></label>
+        <label class="fld"><span>Ücretsiz kargo sınırı (TL)</span><input name="freeShipping" inputmode="decimal" value="${String(sh.freeShipping ?? d.freeShipping).replace('.', ',')}"></label>
+        <label class="fld"><span>Ödeme bekleme süresi (dakika)</span><input name="payTimeoutMin" inputmode="numeric" value="${sh.payTimeoutMin ?? st.timeout ?? d.payTimeoutMin}"></label>
+        <p class="muted small" style="margin-top:0">Müşteri bu süre içinde Shopier'de ödeme yapmazsa sipariş "Ödenmedi" sayılır.</p>
+        <button class="btn wide">Kaydet</button></form>
+      <section class="card"><h2>Eklediğiniz kategoriler</h2>
+        ${cats.length ? cats.map(([k, n]) => `<div class="st-row"><span>${esc(n)} <span class="muted small">· ${allIds().filter(id => (pOf(id).tags || []).includes(k)).length} ürün</span></span><button class="lnk" data-rmcat="${k}">Sil</button></div>`).join('') : '<p class="muted small" style="margin:0">Henüz yok. Ürün eklerken ya da düzenlerken "Yeni kategori" ile ekleyebilirsiniz.</p>'}</section>
+      <section class="card"><h2>Shopier bağlantısı</h2>
+        ${row('Shopier anahtarı (PAT)', st.pat, 'Tanımlı', 'Tanımlı değil')}
+        ${row('Ödeme bildirimi', st.webhook, 'Kurulu', 'Kurulmadı')}
+        ${row('Fotoğraf deposu', st.photos, 'Bağlı', 'Bağlı değil')}
+        <div class="acts"><button class="btn gray sm" id="test">Bağlantıyı Test Et</button><button class="btn gray sm" id="wh">Bildirimi Kur</button></div>
+        <p class="muted small" style="margin:10px 0 0">Anahtar Cloudflare Pages ayarlarında gizli değişken olarak girilir, bu sayfada görünmez. Ayrıntı: KURULUM.md</p></section>
+      <section class="card"><h2>Oturum</h2><button class="btn ghost wide" id="out">Çıkış Yap</button></section>`, { tab: 'ayarlar' });
+    $('#sf').onsubmit = async e => {
+      e.preventDefault();
+      const f = new FormData(e.target), shop = {};
+      for (const [k, v] of f) { const n = dec(v); if (n === '' || Number.isNaN(n)) return toast('Tüm alanlara sayı yazın'); shop[k] = n }
+      for (const k in shop) if (shop[k] === d[k] && k !== 'payTimeoutMin') delete shop[k];
+      const prev = S.edit.shop; S.edit.shop = shop;
+      try { await saveCatalog('Kaydedildi'); S.status.timeout = shop.payTimeoutMin } catch (er) { S.edit.shop = prev; toast(er.message) }
+    };
+    app.querySelectorAll('[data-rmcat]').forEach(b => (b.onclick = async () => {
+      const k = b.dataset.rmcat, only = allIds().filter(id => { const t = pOf(id).tags || []; return t.length === 1 && t[0] === k });
+      if (only.length) return toast(`${only.length} ürünün tek kategorisi bu; önce o ürünlere başka kategori seçin.`);
+      if (!confirm(`"${S.edit.cats[k]}" kategorisi silinsin mi?`)) return;
+      delete S.edit.cats[k];
+      allIds().forEach(id => { const p = pOf(id); if ((p.tags || []).includes(k)) { const t = p.tags.filter(x => x !== k); isNewP(id) ? (S.edit.np[id].tags = t) : ((S.edit.p[id] ||= {}).tags = t) } });
+      try { await saveCatalog('Kategori silindi'); vAyarlar() } catch (e) { toast(e.message) }
+    }));
+    $('#test').onclick = async () => { try { await api('shopier-test', { method: 'POST' }); toast('Shopier bağlantısı çalışıyor ✓') } catch (e) { toast(e.message) } };
+    $('#wh').onclick = async () => {
+      if (!confirm('Shopier ödeme bildirimi bu siteye kurulsun mu?')) return;
+      try { await api('webhook-kur', { method: 'POST' }); S.status.webhook = true; toast('Bildirim kuruldu'); vAyarlar() } catch (e) { toast(e.message) }
+    };
+    $('#out').onclick = () => { if (confirm('Çıkış yapılsın mı?')) logout() };
+  }
+
+  // ---------- yönlendirme ----------
+  async function route() {
+    if (!S.key) {
+      login();
+      try { const r = await fetch('api/yonetim/durum'); if (!(r.headers.get('content-type') || '').includes('json')) login('', true) } catch { login('', true) }
+      return;
+    }
+    if (!S.orders) { app.innerHTML = '<div class="spin"></div>'; try { await loadAll() } catch (e) { return e instanceof NoServer ? login(e.message, true) : e.message === 'Yetkisiz' ? 0 : login(e.message) } }
+    const h = location.hash.slice(1) || 'ozet';
+    let m;
+    if (!/^urun\//.test(h) && S.form) { S.form = null; S.edit.cats = clone(S.ov.cats); applyCatalog({ ...S.ov }) } // kaydedilmeden eklenen kategoriyi geri al
+    if ((m = h.match(/^siparis\/(AR-[A-Z0-9]+)$/))) vSiparis(m[1]);
+    else if ((m = h.match(/^urun\/(yeni|kopya-\d+|\d+)$/))) vUrun(m[1]);
+    else if (h === 'siparisler') vSiparisler();
+    else if (h === 'baski') vBaski();
+    else if (h === 'urunler') vUrunler();
+    else if (h === 'ayarlar') vAyarlar();
+    else vOzet();
+    if (!/^siparis\//.test(h)) scrollTo(0, 0);
+  }
+  addEventListener('hashchange', () => { S.cameIn = true; route() });
+  addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = '' } });
+
+  // ---------- örnek veriler (sunucu yokken görünümü incelemek için) ----------
+  let DEMO;
+  function demoInit() {
+    const pick = id => _BASE.find(p => p.id === id);
+    const names = [['Elif Kaya', 'İstanbul', 'Kadıköy'], ['Zeynep Demir', 'Ankara', 'Çankaya'], ['Ayşe Yıldız', 'İzmir', 'Bornova'], ['Merve Şahin', 'Bursa', 'Nilüfer'], ['Selin Arslan', 'Antalya', 'Muratpaşa'], ['Deniz Aydın', 'Eskişehir', 'Tepebaşı'], ['Ece Koç', 'İstanbul', 'Beşiktaş'], ['Buse Çelik', 'Konya', 'Selçuklu'], ['Gizem Öztürk', 'Kocaeli', 'İzmit'], ['İrem Polat', 'Adana', 'Seyhan']];
+    const carts = [[[11, 1, 14]], [[1, 1], [18, 2]], [[13, 1, 32]], [[27, 1]], [[15, 2, 4], [23, 1]], [[29, 1]], [[16, 1, 1], [25, 1]], [[3, 1, 1]], [[12, 1, 26], [19, 1]], [[22, 1, 9]], [[2, 1], [31, 1]], [[14, 1, 8]], [[13, 2, 12]], [[11, 1, 6]]];
+    const states = [['odendi', 'yeni'], ['odendi', 'yeni'], ['odendi', 'basildi'], ['odendi', 'yeni'], ['odendi', 'kargoda'], ['bekliyor'], ['odendi', 'teslim'], ['odendi', 'teslim'], ['odenmedi'], ['odendi', 'yeni'], ['odendi', 'iptal'], ['hata'], ['odendi', 'yeni'], ['odendi', 'yeni']];
+    const colors = ['#f6b1a0', '#9cc7e8', '#b9dca6', '#f3d27a', '#c8b3e6', '#f2a7c3'];
+    DEMO = { photos: new Map() };
+    const t0 = Date.now();
+    DEMO.orders = carts.map((cl, i) => {
+      const [nm, city, dist] = names[i % names.length], [status, ship] = states[i], id = 'AR-DEMO' + String(1000 + i * 37).slice(-4);
+      const created = t0 - (i * 7 + 1) * 3.6e6 * (i > 6 && i < 12 ? 9 : 1);
+      const lines = cl.map(([pid, qty, ph], li) => {
+        const p = pick(pid), sel = {}; (p.opts || []).forEach((o, k) => (sel[o.t] = o.v[(i + k) % o.v.length][0]));
+        const l = { id: p.id, qty, title: p.name, sel, price: p.price, total: Math.round(p.price * qty * 100) / 100, ...(p.print ? { print: p.print } : {}) };
+        if (p.custom) l.name = ['Elif & Can', 'Defne', 'Anılarımız', 'Bizim Hikâyemiz'][i % 4];
+        if (p.letter) l.text = 'Sevgili Ayşe,\n\nUzun zamandır sana yazmak istiyordum. Geçen yaz birlikte gittiğimiz o küçük sahil kasabasını hâlâ düşünüyorum.\n\nSevgiyle, Elif';
+        if (p.photos) {
+          l.photoCount = ph;
+          const [a, b] = (p.ratio || '1:1').split(':').map(Number);
+          l.photos = Array.from({ length: ph }, (_, n) => { const k = `${id}/${li + 1}-${String(n + 1).padStart(2, '0')}.svg`, land = !p.fixed && a !== b && n % 3 === 2; DEMO.photos.set(k, { color: colors[(n + i) % colors.length], r: land ? Math.max(a, b) / Math.min(a, b) : a / b }); return k });
+          if (['basildi', 'kargoda', 'teslim'].includes(ship)) l.printedAt = created + 864e5;
+        }
+        return l;
+      });
+      const t = cartTotals(lines.map(l => ({ id: l.id, qty: l.qty })));
+      const o = { id, created, status, lines, totals: { sub: t.sub, saving: t.saving, ship: t.ship, total: t.total },
+        customer: { name: nm, phone: '05' + String(321000000 + i * 1234567).slice(0, 9), email: slug(nm).replace('-', '.') + '@example.com', city, district: dist, address: `Örnek Mah. ${i + 3}. Sokak No: ${i + 1} D: ${i + 2}` },
+        letter: lines.some(l => l.text) ? { name: 'Ayşe Yılmaz', address: 'Çiçek Sok. No: 5, Moda, Kadıköy / İstanbul' } : null,
+        note: i === 1 ? 'Hediye paketi olsun, fiyat etiketi koymayın lütfen.' : '', history: [[created, 'Sipariş oluşturuldu'], [created + 6e4, 'Shopier ödeme sayfası oluşturuldu']] };
+      if (status === 'odendi') { o.paidAt = created + 3e5; o.shopier = { orderId: String(48210000 + i * 913), paid: t.total.toFixed(2), installments: i % 3 === 0 }; o.history.push([o.paidAt, `Ödeme alındı (Shopier sipariş ${o.shopier.orderId})`]); o.ship = { state: ship, carrier: ship === 'kargoda' || ship === 'teslim' ? 'Yurtiçi Kargo' : '', code: ship === 'kargoda' || ship === 'teslim' ? '1029384756' + i : '' } }
+      if (status === 'odenmedi') o.reason = 'Ödeme 30 dakika içinde tamamlanmadı. Kart bankanız tarafından reddedilmiş, 3D Secure doğrulaması yapılmamış ya da ödeme yarıda bırakılmış olabilir.';
+      if (status === 'hata') o.reason = 'Shopier isteği kabul etmedi: Price exceeds the limit for this account';
+      return o;
+    });
+    DEMO.ov = { p: { 20: { state: 'out' }, 24: { price: 149.9, old: 169.9 } }, np: {}, cats: {}, shop: {} };
+  }
+  async function demoApi(path, opt) {
+    await new Promise(r => setTimeout(r, 120));
+    const m = opt.method || 'GET', cl = x => JSON.parse(JSON.stringify(x));
+    if (path === 'siparisler') return cl(DEMO.orders.sort((a, b) => b.created - a.created));
+    if (path === 'katalog' && m === 'GET') return cl(DEMO.ov);
+    if (path === 'katalog' && m === 'PUT') { DEMO.ov = cl(opt.body); Object.entries(DEMO.ov.np).forEach(([id, p]) => Object.assign(p, { id: +id, reviews: 0, rating: 0 })); return cl(DEMO.ov) }
+    if (path === 'durum') return { pat: true, webhook: true, photos: true, timeout: 30 };
+    if (path === 'shopier-test' || path === 'webhook-kur') return { ok: true };
+    if (path === 'gorsel') return { url: URL.createObjectURL(opt.body) };
+    if (path.startsWith('foto/')) {
+      const k = decodeURIComponent(path.slice(5)), n = +k.split('-').pop().split('.')[0], d = DEMO.photos.get(k) || { color: '#ddd', r: 1 };
+      const W = 1800, H = Math.round(W / d.r);
+      return new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${d.color}"/><circle cx="${W * .7}" cy="${H * .28}" r="${Math.min(W, H) * .1}" fill="#fff8"/><path d="M0 ${H} ${W * .33} ${H * .55}l${W * .23} ${H * .27} ${W * .15}-${H * .15} ${W * .29} ${H * .33}z" fill="#0002"/><text x="${W * .06}" y="${H * .15}" font-size="${Math.min(W, H) * .1}" font-family="sans-serif" fill="#fff">${n}</text></svg>`], { type: 'image/svg+xml' });
+    }
+    const id = path.split('/')[1], o = DEMO.orders.find(x => x.id === id);
+    const mark = (o, lines, done) => { lines.forEach(i => { const l = o.lines[i]; if (l && l.photoCount) l.printedAt = done ? Date.now() : undefined }); if (done && o.lines.filter(l => l.photoCount).every(l => l.printedAt) && (o.ship?.state || 'yeni') === 'yeni') o.ship = { ...o.ship, state: 'basildi' }; o.history.push([Date.now(), done ? 'Basıldı' : 'Basılmadı olarak işaretlendi']) };
+    if (path === 'baski') { const out = [], by = {}; opt.body.items.forEach(x => (by[x.id] ||= []).push(x.line)); Object.entries(by).forEach(([oid, ls]) => { const oo = DEMO.orders.find(x => x.id === oid); mark(oo, ls, opt.body.done); out.push(cl(oo)) }); return out }
+    if (path.startsWith('siparis/') && m === 'PATCH') {
+      if (opt.body.ship) { const s = opt.body.ship; if (s.state === 'kargoda' && !s.code) throw new Error('Takip numarası yazın.'); if ((o.ship?.state) !== s.state) o.history.push([Date.now(), 'Durum: ' + SHIP[s.state]]); o.ship = { ...s } }
+      if (opt.body.print) mark(o, opt.body.print.lines, opt.body.print.done);
+      if (typeof opt.body.adminNote === 'string') o.adminNote = opt.body.adminNote;
+      return cl(o);
+    }
+    if (path.startsWith('siparis/') && m === 'DELETE') { DEMO.orders = DEMO.orders.filter(x => x.id !== id); return { ok: true } }
+    throw new Error('Örnek modda desteklenmiyor');
+  }
+
+  route();
+}

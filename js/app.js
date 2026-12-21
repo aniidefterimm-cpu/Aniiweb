@@ -42,7 +42,7 @@
         <span class="badges">${p.out ? '<span class="b-out">TÜKENDİ</span>' : ''}${p.isNew ? '<span>YENİ</span>' : ''}${p.free ? '<span class="b-ship">Kargo Bedava</span>' : ''}</span>
       </a>
       <div class="body">
-        <div class="rate">${stars(p.rating)} (${p.reviews})</div>
+        <div class="rate">${p.reviews ? `${stars(p.rating)} (${p.reviews})` : '&nbsp;'}</div>
         <h3><a href="#urun-${p.id}">${esc(p.name)}</a></h3>
         ${p.camp ? `<span class="cpill">${CAMPAIGNS[p.camp].label}</span>` : ''}
         <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
@@ -221,6 +221,7 @@
   // ---------- Ürün sayfası ----------
   let galIdx = 0, pdpProduct = null;
   function variants(p) {
+    if (p.imgs && p.imgs.length) return p.imgs.map(src => ({ bg: '#fff', img: src }));
     const tints = [p.bg, '#f3efe9', '#ffffff', '#eef1f4', p.bg];
     const labels = [undefined, undefined, '', undefined, p.label ? p.label.split(' ')[0] : ''];
     return tints.map((bg, i) => ({ bg, label: labels[i], c: i === 3 && p.c2 ? p.c2 : p.c, c2: i === 3 ? p.c : p.c2 }));
@@ -235,27 +236,27 @@
     const rel = [p, ...P.filter(x => x !== p && x.type === p.type)].slice(0, 4);
     const also = P.filter(x => !x.tags.includes(cat) && x.tags.some(t => p.tags.includes(t))).slice(0, 8);
     const similar = [...P.filter(x => x !== p && x.tags.includes(cat)), ...P.filter(x => x !== p && !x.tags.includes(cat) && x.type === p.type)].slice(0, 8);
-    const dist = distribution(p.reviews, p.rating), max = Math.max(...dist);
+    const dist = distribution(p.reviews || 0, p.rating || 5), max = Math.max(...dist);
     $('#pdp').innerHTML = `
       <nav class="crumbs" aria-label="Sayfa yolu"><button data-home>Armağanım</button>›<button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]}</button>›<span>${esc(p.name)}</span></nav>
       <div class="pdp-top">
         <div class="gal">
           <div class="gal-main" id="galMain" style="--bg-p:${p.bg}">${art(p)}
             <button class="fav${f ? ' on' : ''}" data-fav="${p.id}" aria-label="Favorilere ekle" aria-pressed="${f}">${heart}</button>
-            <button class="nav-b prev" data-gal="-1" aria-label="Önceki görsel"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-            <button class="nav-b next" data-gal="1" aria-label="Sonraki görsel"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+            ${vs.length > 1 ? `<button class="nav-b prev" data-gal="-1" aria-label="Önceki görsel"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+            <button class="nav-b next" data-gal="1" aria-label="Sonraki görsel"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>` : ''}
           </div>
-          <div class="thumbs">${vs.map((v, i) => `<button class="${i ? '' : 'on'}" data-thumb="${i}" style="--bg-p:${v.bg}" aria-label="${i + 1}. görsel">${art({ ...p, c: v.c, c2: v.c2 }, v.label)}</button>`).join('')}</div>
+          <div class="thumbs">${vs.map((v, i) => `<button class="${i ? '' : 'on'}" data-thumb="${i}" style="--bg-p:${v.bg}" aria-label="${i + 1}. görsel">${v.img ? art({ ...p, imgs: [v.img] }) : art({ ...p, c: v.c, c2: v.c2 }, v.label)}</button>`).join('')}</div>
           <div class="chips">${p.tags.map(t => `<button data-tag="${t}" data-title="${TAGN[t]}">${SHORTN[t] || TAGN[t]}</button>`).join('')}</div>
         </div>
         <div>
           <div class="pbox">
-            <div class="rate">${stars(p.rating)} (${p.reviews})</div>
+            ${p.reviews ? `<div class="rate">${stars(p.rating)} (${p.reviews})</div>` : ''}
             <h1>${esc(p.name)}</h1>
             ${rel.length > 1 ? `<button class="rel-head" id="relHead" aria-expanded="true">İlgili Ürünler <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
             <div id="relBody">
               <div class="rel-cat"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="28" height="24" rx="3"/><rect x="13" y="16" width="28" height="24" rx="3" fill="#fff"/><path d="m33 36 3 3 6-6"/></svg><button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]} Ürünleri</button><button data-tag="${cat}" data-title="${TAGN[cat]}">Tümünü Gör</button></div>
-              ${rel.map(x => `<a class="rel-row${x === p ? ' cur' : ''}" href="#urun-${x.id}"><span class="th" style="--bg-p:${x.bg}">${art(x)}</span><span class="nm"><span class="rate">${stars(x.rating)} (${x.reviews})</span><b>${esc(x.name)}</b></span><span class="pr">${x.old ? `<s>${tl(x.old)}</s>` : ''}<strong>${tl(x.price)}</strong></span></a>`).join('')}
+              ${rel.map(x => `<a class="rel-row${x === p ? ' cur' : ''}" href="#urun-${x.id}"><span class="th" style="--bg-p:${x.bg}">${art(x)}</span><span class="nm"><span class="rate">${x.reviews ? `${stars(x.rating)} (${x.reviews})` : ''}</span><b>${esc(x.name)}</b></span><span class="pr">${x.old ? `<s>${tl(x.old)}</s>` : ''}<strong>${tl(x.price)}</strong></span></a>`).join('')}
             </div>` : ''}
             <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Şimdi</b> sipariş verirseniz <em>en geç yarın</em> kargoya verilecektir.</span></div>
             <div class="buyrow">
@@ -279,9 +280,9 @@
       <div class="tabs">
         <div class="tab-btns" role="tablist"><button role="tab" aria-selected="true" data-tab="0">Yorumlar(${p.reviews})</button><button role="tab" aria-selected="false" data-tab="1">Ürün Açıklaması</button></div>
         <div class="tab-p" id="tab0"><div class="rv">
-          <div class="rv-sum"><b>${p.reviews}</b> Değerlendirmede:<div class="big">★★★★★</div><b>${String(p.rating).replace('.', ',')}</b> Puan</div>
+          ${!p.reviews ? '<p class="rv-txt">Bu ürün için henüz değerlendirme yok. Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>' : `<div class="rv-sum"><b>${p.reviews}</b> Değerlendirmede:<div class="big">★★★★★</div><b>${String(p.rating).replace('.', ',')}</b> Puan</div>
           <div class="rv-bars">${dist.map((c, i) => `<div><span>${5 - i}★</span><i style="--w:${max ? (c / max) * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
-          <p class="rv-txt">Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>
+          <p class="rv-txt">Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>`}
         </div></div>
         <div class="tab-p pinfo-txt" id="tab1" hidden><p style="margin-top:0">${esc(p.desc)}</p><ul>${needsCustom(p) ? '<li>Siparişinize özel olarak hazırlanır.</li>' : ''}<li>Ücretsiz özel paketinde gönderilir.</li><li>${tl(SHOP.freeShipping)} üzeri siparişlerde kargo ücretsizdir.</li></ul></div>
       </div>`;
@@ -294,7 +295,7 @@
     galIdx = (i + vs.length) % vs.length;
     const v = vs[galIdx], g = $('#galMain');
     g.style.setProperty('--bg-p', v.bg);
-    g.querySelector('svg').outerHTML = art({ ...p, c: v.c, c2: v.c2 }, v.label);
+    g.querySelector('svg[role=img], img.pimg').outerHTML = v.img ? art({ ...p, imgs: [v.img] }) : art({ ...p, c: v.c, c2: v.c2 }, v.label);
     $$('.thumbs button').forEach((b, k) => b.classList.toggle('on', k === galIdx));
   }
 
@@ -805,7 +806,9 @@
   async function finalBlob(p, ph) { // müşterinin gördüğü kırpılmış hali, baskı çözünürlüğünde
     const P0 = await getPhoto(ph.id);
     if (!P0) throw new Error('Bir fotoğraf bu cihazda bulunamadı. Ürünü sepette "Düzenle" ile açıp fotoğrafı yeniden yükleyin.');
-    const r = ratioOf(p, ph), L = Math.min(2400, Math.max(P0.img.naturalWidth, P0.img.naturalHeight));
+    const r = ratioOf(p, ph), long = Math.max(r, 1 / r), src = Math.max(P0.img.naturalWidth, P0.img.naturalHeight);
+    const need = p.print ? Math.max(p.print.w, p.print.h) / 2.54 * 300 : 2400;
+    const L = Math.round(Math.min(src, need, Math.sqrt(14e6 * long), 6000));
     const c = document.createElement('canvas');
     drawPh(c, ph, r >= 1 ? L : L * r, r >= 1 ? L / r : L, 1);
     return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('Fotoğraf hazırlanamadı.'))), 'image/jpeg', .92));
@@ -889,7 +892,7 @@
     if (st === 'kargoda') return `<div class="oship"><b>Kargoya verildi</b><p>${esc(sh.carrier || 'Kargo')} · Takip no: <b>${esc(sh.code)}</b></p></div>`;
     if (st === 'teslim') return '<div class="oship"><b>Teslim edildi</b><p>Siparişiniz teslim edildi. Güzel anılarda kullanmanız dileğiyle!</p></div>';
     if (st === 'iptal') return `<div class="oreason"><b>Sipariş iptal edildi</b><p>Ayrıntı için bizimle iletişime geçin: ${esc(SHOP.whatsapp)}</p></div>`;
-    if (st === 'hazirlaniyor') return '<p>Ödemeniz alındı. Siparişiniz şu an <b>hazırlanıyor</b>; kargoya verildiğinde takip numarası burada görünecek.</p>';
+    if (st === 'basildi' || st === 'hazirlaniyor') return '<p>Ödemeniz alındı. Siparişiniz <b>hazırlandı</b>, kısa süre içinde kargoya verilecek; takip numarası burada görünecek.</p>';
     return '<p>Ödemeniz başarıyla alındı. Siparişinizi özenle hazırlamaya başlıyoruz; kargoya verildiğinde takip numarası burada görünecek.</p>';
   }
   function drawOrder(o) {

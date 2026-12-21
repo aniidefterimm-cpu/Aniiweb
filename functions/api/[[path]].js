@@ -10,13 +10,15 @@
 //  GET /api/katalog.js            Panelden yapılan fiyat/stok/kargo değişiklikleri (site açılırken yüklenir).
 //  Yönetim (X-Admin-Key başlığı ile, sayfa: /yonetim):
 //    GET  siparisler · PATCH siparis/:id (kargo durumu, takip no, not) · DELETE siparis/:id (yalnızca ödenmemiş)
-//    GET  foto/:anahtar · GET/PUT katalog · GET durum · POST shopier-test · POST webhook-kur
+//    GET  foto/:anahtar · GET/PUT katalog (ürün ekleme/düzenleme, kategoriler) · PUT gorsel (ürün fotoğrafı)
+//    POST baski (fotoğrafları basıldı/basılmadı işaretle) · GET durum · POST shopier-test · POST webhook-kur
+//  GET /api/gorsel/urun/:dosya      Panelden yüklenen ürün fotoğrafları (herkese açık)
 //
 // Gerekenler (Cloudflare Pages > Settings):
 //  Ortam değişkenleri: SHOPIER_PAT (gizli), ADMIN_KEY (gizli). İsteğe bağlı: SHOPIER_API (varsayılan https://api.shopier.com/v1),
 //  PAY_TIMEOUT_MIN (ödeme bekleme süresi, varsayılan data.js'teki SHOP.payTimeoutMin)
 //  Bağlantılar: KV ad alanı ORDERS, R2 kovası PHOTOS
-import { PRODUCTS, SHOP, cartTotals, applyCatalog } from '../../server/shop.js';
+import { PRODUCTS, SHOP, CAMPAIGNS, cartTotals, applyCatalog } from '../../server/shop.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const fail = (status, error) => json({ error }, status);
@@ -41,6 +43,11 @@ export async function onRequest(ctx) {
     applyCatalog(OV);
     if (m === 'GET' && parts[0] === 'katalog.js')
       return new Response(`window.applyCatalog && applyCatalog(${JSON.stringify(OV)});`, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+    if (m === 'GET' && parts[0] === 'gorsel' && parts[1] === 'urun' && /^[a-z0-9]+\.(jpg|png|webp)$/.test(parts[2] || '')) {
+      const obj = env.PHOTOS && await env.PHOTOS.get('urun/' + parts[2]);
+      if (!obj) return fail(404, 'Görsel yok.');
+      return new Response(obj.body, { headers: { 'content-type': obj.httpMetadata?.contentType || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } });
+    }
     if (m === 'POST' && parts[0] === 'siparis' && parts.length === 1) return await createOrder(req, env);
     if (m === 'PUT' && parts[0] === 'foto' && parts.length === 4) return await uploadPhoto(req, env, parts);
     if (m === 'POST' && parts[0] === 'odeme' && parts.length === 2) return await startPayment(req, env, parts[1], url.origin);
@@ -63,7 +70,7 @@ async function createOrder(req, env) {
     if (!p) return fail(400, 'Sepette artık satılmayan bir ürün var. Lütfen sepetinizi yenileyin.');
     if (!Number.isInteger(qty) || qty < 1 || qty > 99) return fail(400, 'Ürün adedi geçersiz.');
     if (p.out) return fail(400, `${p.name} şu an tükendi. Lütfen sepetinizden çıkarın.`);
-    const line = { id: p.id, qty, title: p.name };
+    const line = { id: p.id, qty, title: p.name, ...(p.print ? { print: p.print } : {}) };
     if (needsCustom(p)) {
       const sel = {};
       for (const o of p.opts || []) {
@@ -252,8 +259,78 @@ async function refresh(env, o) {
   return o;
 }
 
+// ---------- Ürün doğrulama (panelden gelen ürünler) ----------
+const PRINT_KINDS = ['photo', 'polaroid', 'strip', 'sticker'];
+const IMG_RE = /^(api\/gorsel\/urun\/[A-Za-z0-9._-]+|img\/[A-Za-z0-9._\/-]+|https:\/\/[^\s"'<>()]+)$/;
+function cleanProduct(v, tags, isNew) {
+  if (!v || typeof v !== 'object') return { error: 'geçersiz veri' };
+  const p = {}, num = (x, lo, hi) => { const n = +x; return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 100) / 100 : NaN };
+  const has = k => v[k] !== undefined && v[k] !== null;
+  if (has('name') || isNew) { p.name = str(v.name, 120); if (p.name.length < 2) return { error: 'ürün adı eksik' } }
+  if (has('desc')) p.desc = str(v.desc, 3000);
+  if (has('price') || isNew) { p.price = num(v.price, 0.01, 1e6); if (Number.isNaN(p.price)) return { error: 'fiyat geçersiz' } }
+  if (has('old') && v.old !== '') { p.old = num(v.old, 0, 1e6); if (Number.isNaN(p.old)) return { error: 'eski fiyat geçersiz' } }
+  if (has('state') && v.state !== 'sale') { if (!['out', 'hidden'].includes(v.state)) return { error: 'durum geçersiz' }; p.state = v.state }
+  if (has('tags') || isNew) {
+    if (!Array.isArray(v.tags) || !v.tags.length || v.tags.length > 12 || v.tags.some(t => !tags.has(t))) return { error: 'en az bir geçerli kategori seçin' };
+    p.tags = [...new Set(v.tags)];
+  }
+  if (has('type') || isNew) { p.type = /^[a-z]{2,20}$/.test(v.type) ? v.type : 'box' }
+  for (const k of ['c', 'c2', 'bg']) if (has(k)) { if (!/^#[0-9a-fA-F]{3,8}$/.test(v[k])) return { error: 'renk kodu geçersiz' }; p[k] = v[k] }
+  for (const [k, n] of [['label', 30], ['field', 60], ['slot', 40], ['unit', 20]]) if (has(k)) p[k] = str(v[k], n);
+  if (has('camp')) { if (v.camp && !CAMPAIGNS[v.camp]) return { error: 'kampanya geçersiz' }; p.camp = v.camp || null }
+  for (const k of ['free', 'isNew', 'custom', 'letter', 'photo', 'fixed']) if (has(k)) p[k] = !!v[k];
+  if (has('photos')) {
+    if (!v.photos) { p.photos = null; p.photo = false; p.print = null }
+    else {
+      p.photos = Math.round(num(v.photos, 1, 200)); if (!p.photos) return { error: 'fotoğraf sayısı 1-200 olmalı' };
+      p.photo = true;
+      p.minPhotos = has('minPhotos') && v.minPhotos ? Math.round(num(v.minPhotos, 1, p.photos)) : null;
+      if (Number.isNaN(p.minPhotos)) return { error: 'en az fotoğraf sayısı geçersiz' };
+      if (has('ratio')) { if (!/^\d{1,2}:\d{1,2}$/.test(v.ratio)) return { error: 'oran geçersiz (ör. 2:3)' }; p.ratio = v.ratio }
+      if (has('minPx')) p.minPx = Math.round(num(v.minPx, 0, 10000)) || null;
+      if (has('print') && v.print) {
+        const pr = v.print, w = num(pr.w, 1, 200), h = num(pr.h, 1, 200);
+        if (Number.isNaN(w) || Number.isNaN(h) || !PRINT_KINDS.includes(pr.kind)) return { error: 'baskı ölçüsü geçersiz' };
+        p.print = { w, h, kind: pr.kind, label: str(pr.label, 40) || `${String(w).replace('.', ',')}x${String(h).replace('.', ',')}` };
+        if (pr.copies > 1) p.print.copies = Math.round(num(pr.copies, 1, 100)) || 1;
+      } else if (has('print')) p.print = null;
+    }
+  }
+  if (has('opts')) {
+    if (!Array.isArray(v.opts) || v.opts.length > 5) return { error: 'seçenekler geçersiz' };
+    p.opts = [];
+    for (const o of v.opts) {
+      const t = str(o && o.t, 30);
+      if (!t || !Array.isArray(o.v) || !o.v.length || o.v.length > 30) return { error: 'her seçenek grubunun adı ve en az bir değeri olmalı' };
+      const vals = o.v.map(x => [str(x && x[0], 30), str(x && x[1], 80)]).filter(x => x[0]);
+      if (!vals.length) return { error: `"${t}" seçeneğinin değerleri boş` };
+      if (o.color && vals.some(x => !/^#[0-9a-fA-F]{3,8}$/.test(x[1]))) return { error: `"${t}" renk kodları geçersiz` };
+      p.opts.push({ t, ...(o.color ? { color: true } : {}), v: vals });
+    }
+    if (!p.opts.length) p.opts = null;
+  }
+  if (has('imgs')) {
+    if (!Array.isArray(v.imgs) || v.imgs.length > 8 || v.imgs.some(x => typeof x !== 'string' || !IMG_RE.test(x))) return { error: 'ürün fotoğrafları geçersiz' };
+    p.imgs = v.imgs.length ? v.imgs : null;
+  }
+  if (isNew) { p.c ||= '#e2523a'; p.c2 ||= '#f2b84b'; p.bg ||= '#f6efe9'; p.desc ||= '' }
+  if (p.custom && !p.letter && has('field') && !p.field) p.field = 'Yazılacak isim';
+  return { p: JSON.parse(JSON.stringify(p)) }; // null = alan kaldırıldı
+}
+
 // ---------- Yönetim ----------
-const SHIP_STATES = { yeni: 'Yeni', hazirlaniyor: 'Hazırlanıyor', kargoda: 'Kargoya verildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' };
+const SHIP_STATES = { yeni: 'Basılmadı', basildi: 'Basıldı / hazırlandı', kargoda: 'Kargoya verildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' };
+// baskı işareti: satırları basıldı/basılmadı yapar; tüm fotoğraflı satırlar basılınca sipariş "Basıldı" olur
+function markPrinted(o, lines, done) {
+  const changed = [];
+  for (const i of lines) { const l = o.lines[i]; if (!l || !l.photoCount || !!l.printedAt === !!done) continue; l.printedAt = done ? now() : undefined; changed.push(i + 1) }
+  if (!changed.length) return false;
+  o.history.push([now(), `${changed.join(', ')}. ürün ${done ? 'basıldı' : 'basılmadı olarak işaretlendi'}`]);
+  const st = o.ship?.state || 'yeni', all = o.lines.filter(l => l.photoCount).every(l => l.printedAt);
+  if (done && all && st === 'yeni') { o.ship = { ...(o.ship || {}), state: 'basildi', at: now() }; o.history.push([now(), 'Durum: Basıldı / hazırlandı']) }
+  return true;
+}
 async function admin(req, env, parts, url) {
   if (!env.ADMIN_KEY || !safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) return fail(401, 'Yönetim anahtarı hatalı.');
   if (req.method === 'GET' && parts[1] === 'siparisler') {
@@ -287,6 +364,10 @@ async function admin(req, env, parts, url) {
         if (prev.state !== state) o.history.push([now(), 'Durum: ' + SHIP_STATES[state] + (state === 'kargoda' ? ` (${carrier} ${code})` : '')]);
         else if (prev.code !== code || prev.carrier !== carrier) o.history.push([now(), `Kargo bilgisi: ${carrier} ${code}`]);
       }
+      if (b.print && Array.isArray(b.print.lines)) {
+        if (o.status !== 'odendi') return fail(400, 'Ödenmemiş sipariş basılamaz.');
+        markPrinted(o, b.print.lines.map(Number), !!b.print.done);
+      }
       if (typeof b.adminNote === 'string') o.adminNote = str(b.adminNote, 2000);
       await putOrder(env, o);
       const { token, uploadToken, ...rest } = o;
@@ -306,14 +387,25 @@ async function admin(req, env, parts, url) {
     if (req.method === 'PUT') {
       const b = await req.json().catch(() => null);
       if (!b) return fail(400, 'Geçersiz veri.');
-      const ids = new Set(globalThis._ALL.map(x => x.p.id)), out = { p: {}, shop: {} };
+      const out = { p: {}, np: {}, cats: {}, shop: {} };
+      for (const [k, n] of Object.entries(b.cats || {})) {
+        if (!/^[a-z0-9]{2,20}$/.test(k) || k in globalThis._CAT0.TAGN || ['all', 'best', 'firsat', 'kampanya', 'custom', 'new', 'fav'].includes(k)) return fail(400, `Kategori anahtarı geçersiz: ${k}`);
+        const name = str(n, 40); if (name.length < 2) return fail(400, 'Kategori adı eksik.');
+        out.cats[k] = name;
+      }
+      const tags = new Set([...Object.keys(globalThis._CAT0.TAGN), ...Object.keys(out.cats), 'custom']);
+      const baseIds = new Set(globalThis._BASE.map(p => p.id));
       for (const [id, v] of Object.entries(b.p || {})) {
-        if (!ids.has(+id) || !v) continue;
-        const e = {};
-        if (v.price !== undefined && v.price !== null && v.price !== '') { const n = +v.price; if (!(n > 0 && n < 1e6)) return fail(400, `Ürün ${id}: fiyat geçersiz.`); e.price = Math.round(n * 100) / 100 }
-        if (v.old !== undefined && v.old !== null && v.old !== '') { const n = +v.old; if (!(n >= 0 && n < 1e6)) return fail(400, `Ürün ${id}: eski fiyat geçersiz.`); e.old = Math.round(n * 100) / 100 }
-        if (v.state && v.state !== 'sale') { if (!['out', 'hidden'].includes(v.state)) return fail(400, 'Durum geçersiz.'); e.state = v.state }
-        if (Object.keys(e).length) out.p[id] = e;
+        if (!baseIds.has(+id)) continue;
+        const r = cleanProduct(v, tags, false);
+        if (r.error) return fail(400, `Ürün ${id}: ${r.error}`);
+        if (Object.keys(r.p).length) out.p[id] = r.p;
+      }
+      for (const [id, v] of Object.entries(b.np || {})) {
+        if (!(+id >= 1000 && +id < 1e6) || baseIds.has(+id)) return fail(400, `Yeni ürün numarası geçersiz: ${id}`);
+        const r = cleanProduct(v, tags, true);
+        if (r.error) return fail(400, `${str(v && v.name, 60) || 'Yeni ürün'}: ${r.error}`);
+        out.np[id] = { ...r.p, id: +id, reviews: 0, rating: 0 };
       }
       const lim = { shippingFee: [0, 10000], freeShipping: [0, 1e6], payTimeoutMin: [5, 1440] };
       for (const [k, [lo, hi]] of Object.entries(lim)) {
@@ -325,6 +417,29 @@ async function admin(req, env, parts, url) {
       await env.ORDERS.put('cfg:catalog', JSON.stringify(out));
       return json(out);
     }
+  }
+  if (req.method === 'POST' && parts[1] === 'baski') { // toplu: { items: [{ id, line }], done }
+    const b = await req.json().catch(() => null);
+    if (!b || !Array.isArray(b.items) || b.items.length > 2000) return fail(400, 'Geçersiz veri.');
+    const by = {};
+    b.items.forEach(x => (by[x.id] ||= []).push(+x.line));
+    const res = [];
+    for (const [id, lines] of Object.entries(by)) {
+      const o = await getOrder(env, id);
+      if (!o || o.status !== 'odendi') continue;
+      if (markPrinted(o, lines, !!b.done)) await putOrder(env, o);
+      const { token, uploadToken, ...rest } = o; res.push(rest);
+    }
+    return json(res);
+  }
+  if (req.method === 'PUT' && parts[1] === 'gorsel') { // ürün fotoğrafı yükle
+    if (!env.PHOTOS) return fail(500, 'Fotoğraf deposu (R2) bağlı değil.');
+    const type = req.headers.get('content-type') || '';
+    if (!/^image\/(jpeg|png|webp)$/.test(type)) return fail(415, 'Görsel JPG, PNG ya da WEBP olmalı.');
+    if (+req.headers.get('content-length') > 8e6) return fail(413, 'Görsel 8 MB\'tan büyük olamaz.');
+    const key = `urun/${rnd(12).toLowerCase()}.${type.split('/')[1].replace('jpeg', 'jpg')}`;
+    await env.PHOTOS.put(key, req.body, { httpMetadata: { contentType: type } });
+    return json({ url: 'api/gorsel/' + key });
   }
   if (req.method === 'GET' && parts[1] === 'durum')
     return json({ pat: !!env.SHOPIER_PAT, webhook: !!(await env.ORDERS.get('cfg:webhookToken')), photos: !!env.PHOTOS, timeout: tmo(env), api: env.SHOPIER_API ? 'özel' : 'api.shopier.com' });
