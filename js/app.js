@@ -4,7 +4,7 @@
   const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, TAGN, MAIN_CATS, REELS, PAGE_TITLES } = window;
   // Keşfet bölümünde yalnızca videosu eklenmiş olanlar gösterilir (videosu olmayan yoksa bölüm gizlenir)
   for (let i = REELS.length; i--;) if (!REELS[i].video) REELS.splice(i, 1);
-  const bySold = (a, b) => (a.out - b.out) || (b.sold || 0) - (a.sold || 0); // ödenen siparişlerden sayılan satış adedi; eşitse js/data.js sırası
+  const bySold = (a, b) => (a.out - b.out) || (b.sold || 0) - (a.sold || 0) || (b.id >= 1000) - (a.id >= 1000); // ödenen siparişlerden sayılan satış adedi; eşitse panelden eklenen ürünler önce, sonra js/data.js sırası
   const telHref = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
   const waHref = t => { let d = String(t).replace(/\D/g, ''); if (d[0] === '0') d = '9' + d; else if (d.length === 10) d = '90' + d; return 'https://wa.me/' + d };
   const tl = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
