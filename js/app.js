@@ -516,6 +516,7 @@
     else if ('czclr' in d) { cs.name = ''; const i = $('#czName'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus() }
     else if ('cznext' in d) {
       const st = cs.steps[cs.step], bad = problem(st);
+      if (!bad && st === 'photos' && filled() < cs.photos.length && cs.photos.length > 1 && cs.asked !== filled()) { askMore(); return }
       if (bad) { toast(bad); if (st === 'text') ($('#czName') && !cs.name.trim() ? $('#czName') : $('#czText'))?.focus(); return }
       czGo(cs.step === cs.steps.length - 1 ? 'onizleme' : cs.step + 1);
     }
@@ -525,19 +526,29 @@
     else if ('czok' in d) confirmPrint();
   });
 
+  // Fotoğraf hakkının hepsi kullanılmadıysa: daha fazla ekle ya da böyle devam et
+  function askMore() {
+    const n = filled(), M = cs.photos.length;
+    czOk.innerHTML = `<button class="ok-x" data-okx aria-label="Kapat">${ICO.x}</button><span class="ok-i">!</span><h3>${M} fotoğraf hakkının ${n} tanesini kullandın</h3>
+      <p>Kalan ${M - n} fotoğraf hakkın için fotoğraf ekleyebilir ya da yüklediğin ${n} fotoğrafla devam edebilirsin.</p>
+      <div class="ok-b"><button class="btn ghost" data-okadd>Fotoğraf Ekle</button><button class="btn" data-okgo>Devam Et</button></div>`;
+    czOk.showModal();
+  }
   function confirmPrint() {
     const ph = !!cs.p.photos;
     czOk.innerHTML = `<button class="ok-x" data-okx aria-label="Kapat">${ICO.x}</button><span class="ok-i">!</span><h3>${ph ? 'Baskı onayı' : 'Sipariş onayı'}</h3>
       <p>${ph ? `${cs.photos.length > 1 && filled() < cs.photos.length ? `Yüklediğin <b>${filled()} fotoğraf</b> basılacaktır (en fazla ${cs.photos.length}). ` : ''}Onayladığın takdirde fotoğrafların ekranda gördüğün hali ile basılacaktır. Tekrar kontrol ederek düzenleme yapabilirsin.` : 'Onayladığın takdirde ürünün yazdığın ve seçtiğin hali ile hazırlanacaktır. Yazım hatası olmadığından emin ol.'}</p>
-      <div class="ok-b"><button class="btn line" data-okedit>Düzenle</button><button class="btn" data-okyes>Onayla</button></div>`;
+      <div class="ok-b"><button class="btn ghost" data-okedit>Düzenle</button><button class="btn" data-okyes>Onayla</button></div>`;
     czOk.showModal();
   }
   czOk.addEventListener('click', e => {
-    const el = e.target.closest('[data-okx],[data-okedit],[data-okyes]');
+    const el = e.target.closest('[data-okx],[data-okadd],[data-okgo],[data-okedit],[data-okyes]');
     if (e.target === czOk || el?.dataset.okx !== undefined) { czOk.close(); return }
     if (!el) return;
     const d = el.dataset; czOk.close();
-    if ('okedit' in d) czGo(cs.steps.length - 1 || '');
+    if ('okadd' in d) $('#czFile')?.click();
+    else if ('okgo' in d) { cs.asked = filled(); czGo(cs.step === cs.steps.length - 1 ? 'onizleme' : cs.step + 1) }
+    else if ('okedit' in d) czGo(cs.steps.length - 1 || '');
     else if ('okyes' in d) finishCustom();
   });
   async function finishCustom() {
