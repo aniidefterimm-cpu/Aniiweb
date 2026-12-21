@@ -132,7 +132,7 @@
   // ---------- Ana sayfa ----------
   $('#tiles').innerHTML = OCCASIONS.map(o => `<button class="tile" data-tag="${o.tag}" data-title="${o.t} Hediyeleri"><span class="ill">${sparkle}${art(o.p, '')}</span><span>${o.t}</span></button>`).join('');
   const shown = {};
-  const secHead = (t, tag, arrows) => `<div class="sec-head"><h2>${t}</h2>${tag ? `<button class="all" data-tag="${tag}" data-title="${t}">Tümü ›</button>` : ''}${arrows ? '<div class="arrows"><button data-scroll="-1" aria-label="Geri">‹</button><button data-scroll="1" aria-label="İleri">›</button></div>' : ''}</div>`;
+  const secHead = (t, tag, arrows) => `<div class="sec-head"><h2>${t}</h2>${tag ? `<button class="all" data-tag="${tag}" data-title="${t}">Tümü</button>` : ''}${arrows ? '<div class="arrows"><button data-scroll="-1" aria-label="Geri">‹</button><button data-scroll="1" aria-label="İleri">›</button></div>' : ''}</div>`;
   function renderHome() {
     $('#sections').innerHTML = SECTIONS.map((s, i) => {
       if (s.kind === 'banner') {
@@ -215,7 +215,7 @@
             <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Şimdi</b> sipariş verirseniz <em>en geç yarın</em> kargoya verilecektir.</span></div>
             <div class="buyrow">
               <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
-              ${needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}Özelleştir &amp; Sepete Ekle</button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
+              ${needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}Özelleştir<span class="hide-m">&nbsp;&amp; Sepete Ekle</span></button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
             </div>
           </div>
           <div class="pbox pinfo-txt">

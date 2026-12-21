@@ -2,7 +2,7 @@
 :root {
   color-scheme: light;
   --green: #1f6b45;      /* duyuru şeridi */
-  --red: #e24c3b;        /* butonlar, arama */
+  --red: #e04f39;        /* butonlar, arama */
   --navy: #0b2a3c;       /* tanıtım bandı, etiketler */
   --pink: #fbe9e6;       /* pembe bant, sepet kargo kutusu */
   --beige: #f6ede5;      /* kategori kutuları */
@@ -16,7 +16,7 @@
 }
 * { box-sizing: border-box; min-width: 0 }
 html { scroll-padding-top: 150px }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Rubik, system-ui, sans-serif; overflow-x: clip }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4286 Rubik, system-ui, sans-serif; overflow-x: clip }
 h1, h2, h3, h4 { margin: 0; font-weight: 500; line-height: 1.25 }
 a { color: inherit; text-decoration: none }
 button, input, select { font: inherit; color: inherit }
@@ -26,8 +26,8 @@ svg { display: block }
 .wrap { max-width: 1166px; margin: 0 auto; padding-inline: 20px; box-sizing: content-box }
 .muted { color: var(--muted) }
 [hidden] { display: none !important }
-.btn { border: 0; border-radius: 6px; background: var(--red); color: #fff; font-weight: 500; padding: 12px 18px; min-height: 48px }
-.btn:hover { background: #cf3d2d }
+.btn { border: 1px solid var(--red); border-radius: 8px; background: var(--red); color: #fff; font-size: 14px; font-weight: 500; line-height: 22px; padding: 8px 16px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.btn:hover { background: #c9432f; border-color: #c9432f }
 
 /* Duyuru şeridi */
 .announce { display: block; background: var(--green); color: #fff; text-align: center; padding: 9px 16px; font-size: 15px }
@@ -42,25 +42,27 @@ svg { display: block }
 .logo span { font-size: 28px; letter-spacing: -.5px; color: var(--ink); font-weight: 400 }
 .logo em { font-style: normal; color: var(--red) }
 .search { flex: 1; display: flex; max-width: 574px; margin-left: 40px }
-.search input { flex: 1; border: 1px solid #cfd5da; border-right: 0; border-radius: 2px 0 0 2px; padding: 11px 16px; font-size: 16px; outline: 0 }
+.search input { flex: 1; height: 48px; border: 1px solid #cdd4d7; border-right: 0; border-radius: 0; padding: 13px 16px; font-size: 16px; font-weight: 500; line-height: 20px; color: #000607; outline: 0 }
 .search input:focus { border-color: var(--red) }
-.search button { border: 0; background: var(--red); color: #fff; width: 54px; display: grid; place-items: center; border-radius: 0 2px 2px 0 }
+.search > button { border: 1px solid var(--red); background: var(--red); color: #fff; width: 54px; height: 48px; padding: 8px 16px; font-size: 20px; font-weight: 500; display: grid; place-items: center; border-radius: 0 }
+.search > button:hover { background: #c9432f; border-color: #c9432f }
+.search > button svg { width: 20px; height: 20px }
 .search > button svg, .icon-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 .icon-btn svg.solid { fill: currentColor; stroke: none }
 .actions { display: flex; gap: 14px; margin-left: auto; flex: none }
-.icon-btn { position: relative; display: grid; place-items: center; border: 0; background: none; width: 44px; height: 44px; border-radius: 8px; color: var(--navy) }
-.icon-btn:hover { background: #f3f4f5 }
-.count { position: absolute; top: 2px; right: 0; background: var(--navy); color: #fff; font-size: 11px; font-weight: 500; min-width: 18px; height: 18px; border-radius: 99px; display: grid; place-items: center; padding: 0 4px; border: 2px solid #fff }
+.icon-btn { position: relative; display: grid; place-items: center; border: 0; background: none; padding: 2px 4px; border-radius: 0; color: #011f2d; line-height: 1 }
+.icon-btn:hover { color: var(--red) }
+.count { position: absolute; top: -8px; right: -8px; background: var(--navy); color: #fff; font-size: 11px; font-weight: 500; min-width: 18px; height: 18px; border-radius: 99px; display: grid; place-items: center; padding: 0 4px; border: 2px solid #fff }
 .count:empty { display: none }
 .menu-btn { display: none }
 
 /* Menü */
 .nav-in { display: flex; align-items: center }
 .menu { list-style: none; display: flex; gap: 32px; margin: 0; padding: 0; flex: 1; position: relative }
-.menu > li > button { border: 0; background: none; padding: 10px 0 16px; font-weight: 500; font-size: 15px; display: flex; gap: 6px; align-items: center; border-bottom: 2px solid transparent }
+.menu > li > button { border: 0; background: none; padding: 16px 0; line-height: 20px; color: #011f2d; font-weight: 500; font-size: 14px; display: flex; gap: 6px; align-items: center; border-bottom: 2px solid transparent }
 .menu > li > button:hover, .menu > li:focus-within > button { color: var(--red); border-bottom-color: var(--red) }
 .menu .chev { display: none }
-.help-link { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; padding: 10px 0 16px }
+.help-link { font-size: 14px; font-weight: 500; line-height: 20px; color: #011f2d; display: flex; align-items: center; gap: 6px; padding: 16px 0 }
 .help-link::before { content: '?'; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 10px; display: grid; place-items: center }
 .menu > li { position: static }
 .mega { display: none; position: absolute; left: 0; top: 100%; width: min(982px, 100%); min-height: 250px; background: #fff; box-shadow: 0 12px 24px #0b2a3c26; padding: 24px; grid-template-columns: 230px minmax(0, 1fr); z-index: 5; border-radius: 0 0 4px 4px }
@@ -109,17 +111,17 @@ svg { display: block }
 .sec + .sec, .rule { border-top: 1px solid #d5d9dd }
 .sec-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px }
 .sec-head h2 { font-size: 18px; margin-right: auto }
-.all { border: 0; background: none; font-size: 13px; padding: 10px 4px }
+.all { border: 0; background: none; font-size: 16px; font-weight: 500; line-height: 23px; color: #011f2d; padding: 0 }
 .all:hover { color: var(--red) }
 .arrows { display: flex; gap: 4px }
-.arrows button { width: 36px; height: 36px; border: 0; background: none; font-size: 22px; line-height: 1; border-radius: 50% }
-.arrows button:hover { background: #f1f2f3 }
+.arrows button { width: 24px; height: 28px; padding: 0; border: 0; background: none; font-size: 24px; line-height: 28px; color: #000; border-radius: 0 }
+.arrows button:hover { color: var(--red) }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 24px) / 4); gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; scrollbar-width: none }
 .row::-webkit-scrollbar { display: none }
 .row > * { scroll-snap-align: start }
-.more { display: block; margin: 26px auto 8px; border: 1px solid var(--ink); background: #fff; border-radius: 6px; padding: 11px 26px; font-weight: 500; min-height: 44px }
-.more:hover { background: var(--ink); color: #fff }
+.more { display: block; margin: 26px auto 8px; border: 1px solid #011f2d; background: #fff; color: #011f2d; border-radius: 8px; padding: 8px 16px; font-size: 14px; font-weight: 500; line-height: 22px; min-height: 48px }
+.more:hover { background: #011f2d; color: #fff }
 
 /* Ürün kartı */
 .card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; transition: box-shadow .2s }
@@ -131,7 +133,7 @@ svg { display: block }
 .badges span { font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 3px; background: var(--navy); color: #fff; letter-spacing: .2px }
 .badges .b-ship { background: #fff; color: var(--green); border: 1px solid var(--green) }
 .badges .b-camp { background: var(--red) }
-.fav { position: absolute; right: 8px; top: 8px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: #00000040; display: grid; place-items: center; color: #fff }
+.fav { position: absolute; right: 8px; top: 8px; z-index: 2; width: 36px; height: 36px; padding: 8px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .34); display: grid; place-items: center; color: #fff }
 .fav svg { width: 20px; height: 20px; fill: currentColor }
 .fav.on { color: var(--red); background: #fff }
 .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1 }
@@ -144,8 +146,9 @@ svg { display: block }
 .disc small { display: block; font-size: 10px; font-weight: 400 }
 .price s { display: block; font-size: 11px; color: var(--ink) }
 .price strong { display: block; font-size: 19px; font-weight: 600; line-height: 1.2 }
-.card .add { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; border: 0; background: var(--red); color: #fff; border-radius: 4px; padding: 9px; font-weight: 500; min-height: 40px }
-.card .add:hover { background: #cf3d2d }
+.card .add { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; border: 1px solid var(--red); background: var(--red); color: #fff; border-radius: 8px; padding: 0 12px; height: 34px; font-size: 14px; font-weight: 500; line-height: 22px }
+.card .add:hover { background: #c9432f; border-color: #c9432f }
+.card .add svg { display: none }
 
 /* Tanıtım kartları (bilgisayarda tam genişlik şerit, telefonda kart) */
 .banner { --b: #0b2a3c; --bi: #fff; --mb: #1f5a3f; --mi: #fff; background: var(--b); color: var(--bi); margin-block: 40px 72px }
@@ -155,7 +158,7 @@ svg { display: block }
 .banner-txt { text-align: center; align-self: center; padding-block: 30px }
 .banner h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px }
 .banner p { margin: 0 auto 22px; max-width: 40em; font-size: 15px; font-weight: 500 }
-.banner .btn { font-size: 14px; padding: 12px 18px }
+.banner .btn { background: #e5483a; border-color: transparent }
 .banner .card-img { background: #fff; border-radius: 10px; height: 224px; margin-block: 32px -32px; box-shadow: 0 10px 30px #0b2a3c26; display: grid; place-items: center; overflow: hidden }
 .banner .card-img svg { height: 100% }
 .ba-heart, .ba-cake { padding: 22px }
@@ -213,8 +216,8 @@ svg { display: block }
 
 /* Liste sayfası */
 .list { padding-block: 18px 40px; min-height: 60vh }
-.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 14px }
-.crumbs button { border: 0; background: none; padding: 6px 0; color: var(--ink) }
+.crumbs { font-size: 12px; color: var(--muted); margin-bottom: 14px }
+.crumbs button { border: 0; background: none; padding: 6px 0; font-size: 12px; font-weight: 500; line-height: 18px; color: #011821 }
 .crumbs button:hover { color: var(--red) }
 .list-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 20px }
 .list-head h1 { font-size: 24px }
@@ -232,9 +235,9 @@ svg { display: block }
 .pi svg { width: 16px; height: 16px; fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linejoin: round }
 .foot-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-bottom: 40px }
 .foot h4 { font-size: 15px; font-weight: 500; margin-bottom: 18px }
-.facc { border: 0; background: none; padding: 0; font: inherit; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: start; cursor: default }
+.facc { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: start; cursor: default }
 .facc svg { display: none; width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2; transition: transform .2s }
-.fcol nav a { display: block; font-size: 12.5px; padding: 0; margin-bottom: 13px; line-height: 1.2 }
+.fcol nav a { display: block; font-size: 12px; color: #011821; padding: 0; margin-bottom: 13px; line-height: 1.2 }
 .foot a:hover { color: var(--red) }
 .fbrand { display: grid; justify-items: center; align-content: start; text-align: center }
 .stores { display: flex; gap: 8px; justify-self: start }
@@ -244,10 +247,10 @@ svg { display: block }
 .stores span { display: grid; font-size: 16px; line-height: 1; text-align: start; letter-spacing: -.2px }
 .stores small { font-size: 8px; letter-spacing: 0 }
 .social { display: flex; gap: 12px; margin: 24px 0 22px; justify-self: start }
-.social a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #cfd5da; display: grid; place-items: center }
+.social a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #cdd4d7; display: grid; place-items: center }
 .social svg { width: 22px; height: 22px }
-.social .ln { fill: none; stroke: #2b3a45; stroke-width: 1.8 }
-.social .fl { fill: #2b3a45 }
+.social .ln { fill: none; stroke: #395160; stroke-width: 1.8 }
+.social .fl { fill: #395160 }
 .foot .logo.small span { font-size: 20px }
 .foot .logo.small svg { width: 22px; height: 22px }
 .copy { font-size: 12px; margin: 8px 0 0; color: var(--ink) !important }
@@ -262,7 +265,7 @@ svg { display: block }
 .mnav-head .logo svg { width: 22px; height: 22px }
 .macc { list-style: none; margin: 0; padding: 0 }
 .macc > li { border-bottom: 1px solid #d5d9dd }
-.macc > li > button { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: none; padding: 16px; font-size: 13px; font-weight: 500; text-align: start; min-height: 52px }
+.macc > li > button { width: 100%; display: flex; justify-content: space-between; align-items: center; border: 0; background: none; padding: 16px; font-size: 12px; font-weight: 500; line-height: 17px; text-align: start; min-height: 52px }
 .macc > li.hot > button, .macc > li.open > button { color: var(--red) }
 .macc .arr { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s }
 .macc > li > button .arr { stroke: var(--ink) }
@@ -277,7 +280,9 @@ svg { display: block }
 .msubl ul button { border: 0; background: none; padding: 7px 0; font-size: 14px; text-align: start; min-height: 36px; display: block }
 .mhelp { padding: 18px 16px 28px }
 .mhelp h5 { margin: 0 0 14px; font-size: 13px; font-weight: 500 }
-.mhelp a { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 14px; font-size: 13px }
+.mhelp a { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; margin-bottom: 14px; font-size: 12px; color: var(--red) }
+#mnavClose { padding: 1.7px 3.4px }
+#mnavClose svg { width: 20px; height: 20px }
 .mhelp a b { font-weight: 500; display: block }
 .mhelp .ci { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #d5d9dd; display: grid; place-items: center }
 .mhelp svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round }
@@ -290,7 +295,7 @@ svg { display: block }
 .pdp-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start }
 .gal-main { position: relative; aspect-ratio: 1; background: var(--bg-p); display: grid; place-items: center }
 .gal-main > svg { width: 74% }
-.gal-main .nav-b { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; box-shadow: 0 2px 8px #0002 }
+.gal-main .nav-b { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; padding: 1px 6px; box-shadow: none }
 .gal-main .nav-b svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.2 }
 .gal-main .prev { left: 16px }
 .gal-main .next { right: 16px }
@@ -299,11 +304,11 @@ svg { display: block }
 .thumbs button.on { border-color: var(--red) }
 .thumbs svg { width: 86% }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
-.chips button { border: 0; background: #fff; box-shadow: 0 1px 3px #0b2a3c33; border-radius: 3px; padding: 6px 9px; font-size: 12px; font-weight: 500 }
+.chips button { border: 0; background: #fff; color: #011f2d; box-shadow: 0 1px 1px rgba(0, 0, 0, .2); border-radius: 3px; padding: 4px 8px; font-size: 12px; font-weight: 500; line-height: 18px }
 .chips button:hover { color: var(--red) }
 .pbox { border-radius: 4px; box-shadow: 0 1px 4px #0b2a3c1f; padding: 24px; margin-bottom: 18px }
 .pbox h1 { font-size: 19px; font-weight: 500; margin: 8px 0 18px }
-.rel-head { border: 0; background: none; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; padding: 4px }
+.rel-head { border: 0; background: none; color: #011f2d; font-size: 14px; font-weight: 400; line-height: 20px; display: flex; align-items: center; gap: 6px; padding: 2px 4px }
 .rel-head svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s }
 .rel-head[aria-expanded=false] svg { transform: rotate(180deg) }
 .rel-cat { display: flex; align-items: center; gap: 12px; padding: 18px 8px; font-size: 14px }
@@ -326,7 +331,7 @@ svg { display: block }
 .buyrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap }
 .buyrow .price { margin: 0; padding: 0 }
 .buyrow .price strong { font-size: 21px }
-.buyrow .btn { display: flex; align-items: center; gap: 8px; font-size: 15px; padding-inline: 18px }
+.buyrow .btn { display: flex; align-items: center; gap: 8px }
 .buyrow .btn svg, .card .add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2 }
 .pinfo-txt { font-size: 14px }
 .pinfo-txt b { font-weight: 600 }
@@ -336,7 +341,7 @@ svg { display: block }
 .pdp .sec-head h2 { font-size: 18px; padding-left: 12px }
 .tabs { margin-top: 30px; box-shadow: 0 1px 4px #0b2a3c1f; border-radius: 4px; padding-bottom: 18px }
 .tab-btns { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid #d5d9dd }
-.tab-btns button { border: 0; background: none; padding: 18px; font-size: 14px; font-weight: 500; margin-bottom: -2px; border-bottom: 2px solid transparent }
+.tab-btns button { border: 0; background: none; color: #011f2d; padding: 24px; font-size: 14px; font-weight: 400; line-height: 20px; margin-bottom: -2px; border-bottom: 2px solid transparent }
 .tab-btns button[aria-selected=true] { color: var(--red); border-bottom-color: var(--red) }
 .tab-p { padding: 18px 16px 0 }
 .rv { display: grid; grid-template-columns: 220px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; border: 1px solid #d5d9dd; border-radius: 4px; padding: 20px }
@@ -417,7 +422,12 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .search { margin-left: 10px }
 }
 @media (max-width: 900px) {
-  .menu-btn { display: grid; gap: 0; height: 48px }
+  .menu-btn { display: grid; gap: 0; width: 39px; height: 35px; padding: 1.7px 3.4px }
+  .menu-btn svg { width: 22px; height: 22px }
+  .icon-btn { padding: 1.7px 3.4px }
+  .search input { height: 42px; padding: 10px 16px }
+  .search > button { height: 42px }
+  .tab-btns button, .rel-head { font-size: 12px; line-height: 17px }
   .menu-btn small { font-size: 9px; font-weight: 700; line-height: 1 }
   .top-in { flex-wrap: wrap; gap: 12px 10px; padding-block: 10px 14px }
   .logo span { font-size: 24px }
@@ -438,7 +448,7 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .tile { border: 0 }
   .tile .ill { border-radius: 14px; aspect-ratio: 1 }
   .tile .ill > svg:last-child { width: 62% }
-  .tile span { padding: 8px 2px 4px; font-size: 13px }
+  .tile span { padding: 8px 2px 4px; font-size: 12px }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
   .row { grid-auto-columns: calc((100% - 12px) / 2.3); gap: 12px }
   .hr-wrap { display: none }
@@ -450,7 +460,7 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .banner-txt { padding-block: 16px 0 }
   .banner h2 { font-size: 16px; margin-bottom: 6px }
   .banner p { font-size: 13px; margin-bottom: 16px }
-  .banner .btn { width: 100%; font-size: 16px; min-height: 48px }
+  .banner .btn { width: 100% }
   .reels-row { grid-auto-columns: 46%; gap: 8px }
   .rv-box { height: 100%; width: 100%; aspect-ratio: auto; border-radius: 0 }
   .rv-prev { left: 0; right: auto } .rv-next { right: 0; left: auto }
@@ -485,13 +495,14 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
   .price { gap: 6px; flex-wrap: wrap }
   .disc { min-width: 0; font-size: 13px; padding: 3px 6px }
   .price strong { font-size: 16px }
-  .arrows { display: none }
   .sort { margin-left: 0 }
   .pd-info { padding: 18px }
   .line { grid-template-columns: 72px minmax(0, 1fr); padding: 12px }
   .line .right { grid-column: 1 / -1; grid-template-columns: auto auto auto; justify-content: space-between; align-items: center; justify-items: start }
   .pdp .crumbs { padding-left: 0 }
-  .buyrow .btn { flex: 1; justify-content: center }
+  .buyrow .btn { flex: 1; justify-content: center; white-space: nowrap }
+  .hide-m { display: none }
+  body { font-size: 12px; line-height: 1.4286 }
 }
 @media (prefers-reduced-motion: reduce) {
   .ba *, .rv-box .poster { animation: none !important }
