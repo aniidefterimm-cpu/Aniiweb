@@ -133,7 +133,7 @@ Hakkımızda, İletişim, SSS, Kargo ve Teslimat, İade ve Değişim, Gizlilik/K
 ### Ana sayfa bannerları (Ayarlar → Ana sayfa bannerları)
 - Ana sayfanın en üstündeki kayan bannerlar. Sıralama (↑ ↓), gizleme, düzenleme, silme ve yeni banner ekleme; en fazla 8 banner.
 - **Yazı + çizim:** üst yazı, başlık, açıklama, düğme yazısı, zemin ve yazı rengi (hazır renk çiftleri ya da serbest), en fazla 3 çizim (tür, renkler, üstündeki yazı).
-- **Kendi görselim:** masaüstü görseli (önerilen 2360x680) ve isteğe bağlı telefon görseli (önerilen 1000x600). Görseller R2 deposuna yüklenir.
+- **Kendi görselim:** masaüstü görseli (önerilen 2360x680) ve isteğe bağlı telefon görseli (önerilen 1000x400). Görseller R2 deposuna yüklenir.
 - Her bannerde dokununca açılacak sayfa seçilir (kategori, Fırsat Ürünleri, En Yeniler vb.).
 - Düzenlerken telefondaki ve masaüstündeki görünüm canlı önizlenir. Kaydedince sitede en geç 1 dakikada görünür.
 - "Başlangıçtaki bannerlara dön" paneldeki değişiklikleri silip `js/data.js` → `SLIDES` içindekileri kullanır.

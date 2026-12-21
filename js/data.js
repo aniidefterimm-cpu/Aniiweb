@@ -206,7 +206,7 @@ window.OCCASIONS = [
 // Ana sayfanın en üstündeki banner slider. Sırasıyla döner (5 saniyede bir), parmakla kaydırılabilir.
 //   kicker: küçük üst yazı, t: başlık, p: açıklama, btn: düğme yazısı, tag: tıklanınca açılacak kategori
 //   bg / fg: zemin ve yazı rengi, art: sağdaki çizimler (en fazla 3; ürün çizim türleri, renkler ve üstündeki yazı)
-//   Kendi banner görselinizi kullanmak için: img: 'img/banner1.jpg' (masaüstü, ör. 1180x340), imgM: 'img/banner1-m.jpg' (telefon, ör. 750x450).
+//   Kendi banner görselinizi kullanmak için: img: 'img/banner1.jpg' (masaüstü, ör. 1180x340), imgM: 'img/banner1-m.jpg' (telefon, ör. 1000x400).
 //   img verilirse yazılar ve çizimler yerine yalnızca görsel gösterilir (başlık t yine ekran okuyucular için yazılmalı).
 window.SLIDES = [
   { kicker: 'Yılbaşı koleksiyonu', t: 'Yeni yılın ilk sayfası', p: '2027 anı defterleri, yılbaşı stickerları ve hediyelik setler burada.', btn: 'Koleksiyonu Gör', tag: 'yilbasi', bg: '#1f5a3f', fg: '#ffffff',

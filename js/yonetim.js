@@ -762,7 +762,7 @@
         <div class="seg" style="--n:2">${[['art', 'Yazı + çizim'], ['img', 'Kendi görselim']].map(([k, t]) => `<button data-bmode="${k}" class="${F.mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         <p class="muted small" style="margin:6px 0 0">${isImg ? 'Kendi tasarladığınız banner görseli gösterilir; üzerine yazı eklenmez.' : 'Yazılar ve sitenin çizimleri renkli bir zemin üzerinde gösterilir.'}</p></section>
       <section class="card"><h2>${isImg ? 'Görseller' : 'Yazılar'}</h2>
-        ${isImg ? `${up('img', 'Masaüstü görseli', 'Önerilen 2360x680 (ya da 1180x340) piksel. Yazılar görselin içinde olmalı.')}${up('imgM', 'Telefon görseli (isteğe bağlı)', 'Önerilen 1000x600 piksel (5:3). Yoksa masaüstü görseli kırpılarak gösterilir.')}
+        ${isImg ? `${up('img', 'Masaüstü görseli', 'Önerilen 2360x680 (ya da 1180x340) piksel. Yazılar görselin içinde olmalı.')}${up('imgM', 'Telefon görseli (isteğe bağlı)', 'Önerilen 1000x400 piksel (5:3). Yoksa masaüstü görseli kırpılarak gösterilir.')}
           ${fld('t', 'Başlık (görselde görünmez)', 'maxlength="80"', 'Ekran okuyucular ve arama motorları için kısa bir açıklama.')}`
         : `${fld('kicker', 'Üst yazı', 'maxlength="40" placeholder="ör. Yılbaşı koleksiyonu"')}${fld('t', 'Başlık', 'maxlength="80" placeholder="ör. Yeni yılın ilk sayfası"')}
           <label class="fld"><span>Açıklama</span><textarea data-b="p" maxlength="200" rows="3" placeholder="Bir iki cümle">${esc(s.p || '')}</textarea><small>Telefonda en fazla 3 satır görünür.</small></label>${fld('btn', 'Düğme yazısı', 'maxlength="40"')}`}
