@@ -1,7 +1,12 @@
 {
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
-  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, TAGN, MAIN_CATS, REELS } = window;
+  const { PRODUCTS: P, MENU, OCCASIONS, SECTIONS, CAMPAIGNS, SHOP, TAGN, MAIN_CATS, REELS, PAGE_TITLES } = window;
+  // Keşfet bölümünde yalnızca videosu eklenmiş olanlar gösterilir (videosu olmayan yoksa bölüm gizlenir)
+  for (let i = REELS.length; i--;) if (!REELS[i].video) REELS.splice(i, 1);
+  const bySold = (a, b) => (a.out - b.out) || (b.sold || 0) - (a.sold || 0); // ödenen siparişlerden sayılan satış adedi; eşitse js/data.js sırası
+  const telHref = t => 'tel:' + String(t).replace(/[^\d+]/g, '');
+  const waHref = t => { let d = String(t).replace(/\D/g, ''); if (d[0] === '0') d = '9' + d; else if (d.length === 10) d = '90' + d; return 'https://wa.me/' + d };
   const tl = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
   const low = s => String(s).toLocaleLowerCase('tr');
   const byId = id => P.find(p => p.id === +id);
@@ -52,10 +57,10 @@
   }
 
   function filterTag(tag) {
-    if (tag === 'best') return [...P].sort((a, b) => b.reviews - a.reviews);
+    if (tag === 'best') return [...P].sort(bySold);
     if (tag === 'new') return P.filter(p => p.isNew);
     if (tag === 'all') return [...P];
-    if (tag === 'custom') return P.filter(p => p.custom).sort((a, b) => b.rating - a.rating);
+    if (tag === 'custom') return P.filter(p => p.custom).sort(bySold);
     if (tag === 'firsat') return P.filter(p => disc(p) >= 15).sort((a, b) => disc(b) - disc(a));
     if (tag === 'kampanya') return P.filter(p => p.camp || p.free);
     if (tag === 'fav') return P.filter(p => favs.has(p.id));
@@ -89,10 +94,22 @@
     ? `<li><button data-acc aria-expanded="false">${m.t}${arr}</button><ul class="msubl">${m.items.map(it => Array.isArray(it) ? `<li>${link(it)}</li>` : `<li><button data-acc aria-expanded="false">${esc(it.t)}${arr}</button>${sub(it.items)}</li>`).join('')}</ul></li>`
     : `<li class="${m.hot ? 'hot' : ''}"><button data-tag="${m.tag}" data-title="${m.t}">${m.t}</button></li>`
   ).join('');
-  $('#mhelp').innerHTML = `<h5>YARDIM</h5>
-    <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span><b>Bizi Arayın</b>${SHOP.phone}</span></a>
-    <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg></span><span><b>WhatsApp'tan yazın</b>${SHOP.whatsapp}</span></a>
-    <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><span><b>E-posta Gönderin</b>${SHOP.email}</span></a>`;
+  const IC = {
+    tel: '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-1.5-1-2-2l1-1-1-2z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'
+  };
+  const contacts = () => [
+    SHOP.phone && [telHref(SHOP.phone), IC.tel, 'Bizi Arayın', SHOP.phone],
+    SHOP.whatsapp && [waHref(SHOP.whatsapp), IC.wa, "WhatsApp'tan yazın", SHOP.whatsapp],
+    SHOP.email && ['mailto:' + SHOP.email, IC.mail, 'E-posta Gönderin', SHOP.email]
+  ].filter(Boolean);
+  const contactHtml = () => contacts().map(([h, i, t, v]) => `<a href="${esc(h)}"${h.startsWith('https') ? ' target="_blank" rel="noopener"' : ''}><span class="ci">${i}</span><span><b>${t}</b>${esc(v)}</span></a>`).join('');
+  $('#mhelp').innerHTML = contacts().length ? `<h5>YARDIM</h5>${contactHtml()}` : '';
+  // Duyuru şeridi (panel > Ayarlar)
+  { const a = $('#announce'), [b, ...r] = SHOP.announce.split(' · ');
+    if (!SHOP.announce) a.hidden = true;
+    else { a.innerHTML = `<b>${esc(b)}</b>${r.length ? ' · ' + esc(r.join(' · ')) : ''}`; if (TAGN[SHOP.announceTag]) { a.dataset.tag = SHOP.announceTag; a.dataset.title = TAGN[SHOP.announceTag] } } }
   const mnav = $('#mnav'), shade = $('#shade');
   function openNav() { mnav.classList.add('open'); mnav.setAttribute('aria-hidden', 'false'); shade.hidden = false; $('#menuBtn').setAttribute('aria-expanded', 'true'); document.body.style.overflow = 'hidden'; $('#mnavClose').focus() }
   function closeNav() { mnav.classList.remove('open'); mnav.setAttribute('aria-hidden', 'true'); shade.hidden = true; $('#menuBtn').setAttribute('aria-expanded', 'false'); document.body.style.overflow = '' }
@@ -109,7 +126,7 @@
   }
   function renderSugg() {
     const v = q.value.trim(), w = low(v), typed = v.length >= 2;
-    const hits = typed ? search(v) : [...P].sort((a, b) => b.reviews - a.reviews);
+    const hits = typed ? search(v) : [...P].sort(bySold);
     const cats = typed
       ? [...new Set([...Object.keys(TAGN).filter(k => low(TAGN[k]).includes(w) && filterTag(k).length && !['best', 'new', 'custom', 'fav'].includes(k)), ...hits.map(catOf)])].slice(0, 6)
       : POPULAR_CATS.filter(k => TAGN[k]);
@@ -178,6 +195,7 @@
       }
       if (s.kind === 'tiles') return `<section class="wrap tiles" aria-label="Kategoriler">${tilesHtml}</section>`;
       if (s.kind === 'reels') {
+        if (!REELS.length) return '';
         return `<section class="wrap sec">${secHead(s.t, '', true)}<div class="row reels-row">${REELS.map((r, k) => { const p = byId(r.id); return `<button class="reel" data-reel="${k}" aria-label="Videoyu oynat: ${esc(r.text)}">${reelPoster(p)}<span class="play"></span><span class="cap">${esc(r.text)}</span></button>` }).join('')}</div></section>`;
       }
       const all = filterTag(s.tag);
@@ -219,7 +237,7 @@
     const s = listSort;
     if (s === 'asc') it.sort((a, b) => a.price - b.price);
     if (s === 'desc') it.sort((a, b) => b.price - a.price);
-    if (s === 'rev') it.sort((a, b) => b.reviews - a.reviews);
+    if (s === 'rec') it.sort(bySold);
     if (s === 'new') it.sort((a, b) => (b.isNew - a.isNew) || b.id - a.id);
     $$('#lorder button').forEach(b => b.setAttribute('aria-selected', b.dataset.sort === s));
     $('#listCount').textContent = `(${it.length} Ürün)`;
@@ -281,7 +299,7 @@
               <div class="rel-cat"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="28" height="24" rx="3"/><rect x="13" y="16" width="28" height="24" rx="3" fill="#fff"/><path d="m33 36 3 3 6-6"/></svg><button data-tag="${cat}" data-title="${TAGN[cat]}">${TAGN[cat]} Ürünleri</button><button data-tag="${cat}" data-title="${TAGN[cat]}">Tümünü Gör</button></div>
               ${rel.map(x => `<a class="rel-row${x === p ? ' cur' : ''}" href="#urun-${x.id}"><span class="th" style="--bg-p:${x.bg}">${art(x)}</span><span class="nm"><span class="rate">${x.reviews ? `${stars(x.rating)} (${x.reviews})` : ''}</span><b>${esc(x.name)}</b></span><span class="pr">${x.old ? `<s>${tl(x.old)}</s>` : ''}<strong>${tl(x.price)}</strong></span></a>`).join('')}
             </div>` : ''}
-            <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Şimdi</b> sipariş verirseniz <em>en geç yarın</em> kargoya verilecektir.</span></div>
+            <div class="shipbox"><svg viewBox="0 0 34 24"><path d="M12 4h12v12H12zM24 8h5l3 4v4h-8"/><circle cx="16" cy="18" r="2"/><circle cx="28" cy="18" r="2"/><path d="M2 8h7M4 12h5M6 16h4"/></svg><span><b>Siparişiniz</b> ${esc(SHOP.shipNote)}</span></div>
             <div class="buyrow">
               <div class="price">${d ? `<span class="disc">%${d}<small>indirim</small></span>` : ''}<div>${p.old ? `<s>${tl(p.old)}</s>` : ''}<strong>${tl(p.price)}</strong></div></div>
               ${p.out ? '<button class="btn sold" disabled>Tükendi</button>' : needsCustom(p) ? `<button class="btn" data-custom="${p.id}">${cartIco}<span>Özelleştir<span class="hide-m"> &amp; Sepete Ekle</span></span></button>` : `<button class="btn" data-add="${p.id}">${cartIco}Sepete Ekle</button>`}
@@ -293,7 +311,6 @@
             <ul><li>${esc(p.desc)}</li>
               ${p.custom ? '<li>Yazdığınız isim veya mesaj, siparişten önce ürün görselinde önizlenir.</li>' : ''}
               ${p.photo ? '<li>Fotoğrafınızı JPG veya PNG olarak yükleyebilirsiniz; net ve aydınlık fotoğraflar en iyi sonucu verir.</li>' : ''}
-              <li>Siparişiniz 1–3 iş günü içinde hazırlanıp kargoya verilir.</li>
               <li>Bükülmeyen, korumalı <b>özel paketinde</b> gönderilir.</li></ul>
           </div>
         </div>
@@ -301,7 +318,7 @@
       ${also.length ? `<section class="sec">${secHead('Yanına Bunlar da Yakışır', '', true)}<div class="row">${also.map(x => card(x, true)).join('')}</div></section>` : ''}
       ${similar.length ? `<section class="sec">${secHead('Benzer Ürünler', '', true)}<div class="row">${similar.map(x => card(x, true)).join('')}</div></section>` : ''}
       <div class="tabs">
-        <div class="tab-btns" role="tablist"><button role="tab" aria-selected="true" data-tab="0">Yorumlar(${p.reviews})</button><button role="tab" aria-selected="false" data-tab="1">Ürün Açıklaması</button></div>
+        <div class="tab-btns" role="tablist"><button role="tab" aria-selected="true" data-tab="0">Yorumlar${p.reviews ? `(${p.reviews})` : ''}</button><button role="tab" aria-selected="false" data-tab="1">Ürün Açıklaması</button></div>
         <div class="tab-p" id="tab0"><div class="rv">
           ${!p.reviews ? '<p class="rv-txt">Bu ürün için henüz değerlendirme yok. Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>' : `<div class="rv-sum"><b>${p.reviews}</b> Değerlendirmede:<div class="big">★★★★★</div><b>${String(p.rating).replace('.', ',')}</b> Puan</div>
           <div class="rv-bars">${dist.map((c, i) => `<div><span>${5 - i}★</span><i style="--w:${max ? (c / max) * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
@@ -653,7 +670,6 @@
         <button class="rv-snd" id="rvSnd" aria-label="${rvMuted ? 'Sesi aç' : 'Sesi kapat'}">${rvMuted ? ico.off : ico.on}</button>
         <p class="rv-cap">${esc(r.text)}</p>
         <a class="rv-prod" href="#urun-${p.id}" style="--bg-p:${p.bg}" aria-label="${esc(p.name)}">${art(p)}</a>
-        ${r.video ? '' : '<span class="rv-note">Örnek görünüm: buraya kendi videonuz gelecek</span>'}
         <div class="rv-bar"><i id="rvBar"></i></div>
       </div>
       <button class="rv-nav rv-next" data-rv="1" aria-label="Sonraki video">${ico.r}</button>
@@ -661,7 +677,7 @@
     if (!rvDlg.open) rvDlg.showModal();
     const v = rvDlg.querySelector('video'), bar = $('#rvBar');
     $('#rvX').onclick = closeReel;
-    $('#rvSnd').onclick = () => { rvMuted = !rvMuted; if (v) v.muted = rvMuted; else toast('Bu örnekte henüz video yok'); $('#rvSnd').innerHTML = rvMuted ? ico.off : ico.on };
+    $('#rvSnd').onclick = () => { rvMuted = !rvMuted; if (v) v.muted = rvMuted; else toast('Bu içerikte video yok'); $('#rvSnd').innerHTML = rvMuted ? ico.off : ico.on };
     rvDlg.querySelector('.rv-prod').onclick = closeReel;
     if (v) {
       v.addEventListener('timeupdate', () => { bar.style.width = (v.currentTime / v.duration) * 100 + '%' });
@@ -730,7 +746,6 @@
 
   // ---------- Ödeme sayfası ----------
   // Canlı sitede: sipariş sunucuya kaydedilir, fotoğraflar yüklenir, Shopier'de sepet tutarında ürün oluşturulur ve müşteri oraya gider.
-  // Sunucu yoksa (ör. önizleme) sonuç sayfaları örnek olarak gösterilir.
   const payDlg = $('#payDlg');
   const orders = store.get('arm-orders', {}); // sipariş no -> { token, keys } (müşterinin kendi siparişleri)
   const saveOrders = () => store.set('arm-orders', orders);
@@ -824,7 +839,6 @@
   payDlg.addEventListener('cancel', e => { if (payDlg.dataset.busy) e.preventDefault() });
   payDlg.addEventListener('click', e => {
     if (e.target.closest('[data-pdclose]')) payDlg.close();
-    const dm = e.target.closest('[data-demo]'); if (dm) { payDlg.close(); go('siparis-ORNEK-' + dm.dataset.demo) }
   });
   async function finalBlob(p, ph) { // müşterinin gördüğü kırpılmış hali, baskı çözünürlüğünde
     const P0 = await getPhoto(ph.id);
@@ -839,7 +853,7 @@
   async function api(path, opt = {}) {
     const r = await fetch(SHOP.api + path, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
     const isJson = (r.headers.get('content-type') || '').includes('json');
-    if (!isJson) { const e = new Error('Ödeme sunucusuna ulaşılamadı.'); e.noServer = r.status === 404 || r.status === 405 || r.status === 501 || r.ok; throw e }
+    if (!isJson) throw new Error(`Ödeme sistemine şu an ulaşılamıyor (${r.status}). Birkaç dakika sonra tekrar deneyin${SHOP.whatsapp ? `; sorun sürerse WhatsApp'tan (${SHOP.whatsapp}) bize yazın` : ''}.`);
     const d = await r.json();
     if (!r.ok) { const e = new Error(d.error || 'Bir hata oluştu.'); e.data = d; throw e }
     return d;
@@ -855,8 +869,7 @@
     try { o = await api('/siparis', { method: 'POST', body: JSON.stringify(body) }) }
     catch (e) {
       delete payDlg.dataset.busy;
-      if (e.noServer || e instanceof TypeError) return payDemo();
-      return payError(e.message);
+      return payError(e instanceof TypeError ? 'İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.' : e.message);
     }
     orders[o.id] = { token: o.token, keys: cart.map(l => l.key), at: Date.now() }; saveOrders();
     try {
@@ -877,12 +890,6 @@
       payError(e.message);
     }
   }
-  function payDemo() {
-    payDlg.innerHTML = `<span class="ok-i">i</span><h3>Önizleme: ödeme sunucusu yok</h3><p>Canlı sitede bu adımda sepet tutarında bir Shopier ürünü oluşturulur ve müşteri o ürünün ödeme sayfasına gider. Sonuç sayfalarını görmek için birini seçin:</p>
-      <div class="ok-b"><button class="btn ghost" data-demo="hata">Başarısız ödeme</button><button class="btn" data-demo="ok">Başarılı ödeme</button></div>`;
-    if (!payDlg.open) payDlg.showModal();
-  }
-
   // ---------- Sipariş sonucu ----------
   let ordTimer = 0;
   const ICON = {
@@ -892,14 +899,6 @@
   };
   function renderOrder(id) {
     clearTimeout(ordTimer);
-    const demo = id.match(/^ORNEK-(ok|hata)$/);
-    if (demo) {
-      const t = totals();
-      drawOrder({ id: 'AD-ORNEK01', status: demo[1] === 'ok' ? 'odendi' : 'odenmedi', totals: t, demo: true,
-        reason: demo[1] === 'ok' ? '' : 'Ödeme 30 dakika içinde tamamlanmadı. Kart bankanız tarafından reddedilmiş, 3D Secure doğrulaması yapılmamış ya da ödeme yarıda bırakılmış olabilir. Shopier başarısız ödemelerin sebebini bildirmiyor; kartınızdan para çekildiyse bizimle iletişime geçin.',
-        lines: t.lines.map(l => ({ id: l.id, qty: l.qty, title: l.p.name, sel: l.sel, name: l.name, photoCount: l.photos ? l.photos.filter(Boolean).length : 0, total: l.gross - l.off })) });
-      return;
-    }
     const mine = orders[id];
     if (!mine) { $('#ordPage').innerHTML = `<div class="ord"><span class="oi bad">${ICON.bad}</span><h1>Sipariş bulunamadı</h1><p>Bu sipariş bu cihazdan verilmemiş görünüyor. Sorunuz varsa sipariş numaranızla bize ulaşın.</p><button class="btn" data-home>Alışverişe Devam Et</button></div>`; return }
     $('#ordPage').innerHTML = `<div class="ord"><div class="pd-spin"></div><p>Sipariş durumu kontrol ediliyor…</p></div>`;
@@ -914,20 +913,19 @@
     const st = sh?.state || 'yeni';
     if (st === 'kargoda') return `<div class="oship"><b>Kargoya verildi</b><p>${esc(sh.carrier || 'Kargo')} · Takip no: <b>${esc(sh.code)}</b></p></div>`;
     if (st === 'teslim') return '<div class="oship"><b>Teslim edildi</b><p>Siparişiniz teslim edildi. Güzel anılarda kullanmanız dileğiyle!</p></div>';
-    if (st === 'iptal') return `<div class="oreason"><b>Sipariş iptal edildi</b><p>Ayrıntı için bizimle iletişime geçin: ${esc(SHOP.whatsapp)}</p></div>`;
+    if (st === 'iptal') return `<div class="oreason"><b>Sipariş iptal edildi</b><p>Ayrıntı için bizimle iletişime geçin${SHOP.whatsapp ? ': ' + esc(SHOP.whatsapp) : '.'}</p></div>`;
     if (st === 'basildi' || st === 'hazirlaniyor') return '<p>Ödemeniz alındı. Siparişiniz <b>hazırlandı</b>, kısa süre içinde kargoya verilecek; takip numarası burada görünecek.</p>';
     return '<p>Ödemeniz başarıyla alındı. Siparişinizi özenle hazırlamaya başlıyoruz; kargoya verildiğinde takip numarası burada görünecek.</p>';
   }
   function drawOrder(o) {
     const st = o.status, ok = st === 'odendi', wait = st === 'bekliyor' || st === 'hazirlaniyor';
-    if (ok && !o.demo) { // ödenen ürünleri sepetten çıkar
+    if (ok) { // ödenen ürünleri sepetten çıkar
       const keys = new Set(orders[o.id]?.keys || []);
       if (keys.size && cart.some(l => keys.has(l.key))) { cart = cart.filter(l => !keys.has(l.key)); save(); renderCounts(); gcPhotos() }
       orders[o.id].paid = true; saveOrders();
     }
     const t = o.totals;
     $('#ordPage').innerHTML = `<div class="ord ${ok ? 'is-ok' : wait ? 'is-wait' : 'is-bad'}">
-      ${o.demo ? '<p class="demo-note">Örnek görünüm: canlı sitede bu sayfa Shopier\'den gelen sonuca göre açılır.</p>' : ''}
       <span class="oi">${ok ? ICON.ok : wait ? ICON.wait : ICON.bad}</span>
       <h1>${ok ? 'Siparişiniz alındı' : wait ? 'Ödemeniz bekleniyor' : 'Ödeme başarısız'}</h1>
       <p class="ono">Sipariş no: <b>${esc(o.id)}</b></p>
@@ -940,8 +938,8 @@
       </section>
       <div class="obtns">${ok ? '<button class="btn" data-home>Alışverişe Devam Et</button>'
         : wait ? '<button class="btn ghost" data-go="sepet">Sepete Dön</button>'
-        : `${o.demo ? '' : `<button class="btn" data-ordretry="${esc(o.id)}">Tekrar Dene</button>`}<button class="btn ghost" data-go="sepet">Sepete Dön</button>`}</div>
-      <p class="ohelp">Sorunuz mu var? Sipariş numaranızla bize ulaşın: <b>${SHOP.phone}</b> · WhatsApp <b>${SHOP.whatsapp}</b></p>
+        : `<button class="btn" data-ordretry="${esc(o.id)}">Tekrar Dene</button><button class="btn ghost" data-go="sepet">Sepete Dön</button>`}</div>
+      ${contacts().length ? `<p class="ohelp">Sorunuz mu var? Sipariş numaranızla bize ulaşın: ${contacts().map(([h, , t, v]) => `<a href="${esc(h)}"><b>${esc(v)}</b></a>`).join(' · ')}</p>` : ''}
     </div>`;
   }
   $('#ordPage').addEventListener('click', async e => {
@@ -962,21 +960,46 @@
       else if (o.status === 'odenmedi') { orders[id].told = true; saveOrders(); toast(`${id} numaralı siparişin ödemesi tamamlanmadı.`, 'Ayrıntılar', '#siparis-' + id) }
     }).catch(() => {}));
   }
-  // Sözleşme bağlantıları: metinlerin adreslerini data.js'te SHOP.docs içine yazın
-  $('#payPage').addEventListener('click', e => {
+  // Sözleşme bağlantıları: metinler yönetim panelinde (Sayfalar) yazılır, ödeme sırasında pencerede açılır
+  const DOC = { on: 'onbilgi', ms: 'mesafeli' };
+  const pageCache = {};
+  const getPage = slug => (pageCache[slug] ||= fetch(`${SHOP.api}/sayfa/${slug}`).then(r => (r.ok ? r.json() : null)).catch(() => null).then(p => (p || (delete pageCache[slug], null))));
+  $('#payPage').addEventListener('click', async e => {
     const d = e.target.closest('[data-doc]'); if (!d) return;
     e.preventDefault();
-    const href = (SHOP.docs || {})[d.dataset.doc];
-    if (href) { open(href, '_blank', 'noopener'); return }
-    payDlg.innerHTML = `<span class="ok-i">i</span><h3>${esc(d.textContent)}</h3><p>Bu sözleşmenin metni henüz eklenmedi. Site sahibi metni hazırlayıp js/data.js içindeki SHOP.docs alanına adresini yazmalıdır.</p><div class="ok-b one"><button class="btn" data-pdclose>Tamam</button></div>`;
-    payDlg.showModal();
+    payDlg.innerHTML = `<div class="pd-spin"></div><p>Yükleniyor…</p>`; payDlg.showModal();
+    const pg = await getPage(DOC[d.dataset.doc]);
+    payDlg.innerHTML = pg ? `<div class="doc-dlg"><h3>${esc(pg.title)}</h3><div class="doc-txt">${mdLite(pg.body)}</div></div><div class="ok-b one"><button class="btn" data-pdclose>Kapat</button></div>`
+      : `<span class="ok-i">i</span><h3>${esc(d.textContent)}</h3><p>Metin şu an yüklenemedi. Lütfen biraz sonra tekrar deneyin${contacts().length ? ' ya da bize ulaşın' : ''}.</p><div class="ok-b one"><button class="btn" data-pdclose>Tamam</button></div>`;
   });
 
+  // ---------- İçerik sayfaları (#sayfa-anahtar) ve Siparişlerim ----------
+  async function renderDoc(slug) {
+    const el = $('#docPage'), title = PAGE_TITLES[slug];
+    el.innerHTML = `<div class="doc"><nav class="crumbs"><button data-home>Anı Defterim</button>›<span>${esc(title)}</span></nav><h1>${esc(title)}</h1><div class="doc-txt"><div class="pd-spin"></div></div></div>`;
+    document.title = `${title} | ${SHOP.name}`;
+    const pg = SHOP.pages[slug] ? await getPage(slug) : null;
+    if (location.hash !== '#sayfa-' + slug) return;
+    const box = el.querySelector('.doc-txt'), c = contactHtml();
+    if (pg) el.querySelector('h1').textContent = pg.title;
+    box.innerHTML = (pg ? mdLite(pg.body) : slug === 'iletisim' ? '' : '<p>Bu sayfa hazırlanıyor. Sorularınız için bize ulaşabilirsiniz.</p>')
+      + (slug === 'iletisim' || !pg ? `${c ? `<div class="doc-contact mhelp">${c}</div>` : ''}${SHOP.address && slug === 'iletisim' ? `<p><b>Adres:</b> ${esc(SHOP.address)}</p>` : ''}` : '');
+  }
+  function renderMyOrders() {
+    const ids = Object.keys(orders).sort((a, b) => orders[b].at - orders[a].at);
+    document.title = `Siparişlerim | ${SHOP.name}`;
+    $('#docPage').innerHTML = `<div class="doc"><nav class="crumbs"><button data-home>Anı Defterim</button>›<span>Siparişlerim</span></nav><h1>Siparişlerim</h1>
+      ${ids.length ? `<p>Bu cihazdan verdiğiniz siparişler:</p><ul class="myord">${ids.map(id => `<li><a href="#siparis-${esc(id)}"><b>${esc(id)}</b><span>${new Date(orders[id].at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</span><span>${orders[id].paid ? 'Ödendi' : 'Durumu gör'} ›</span></a></li>`).join('')}</ul>`
+        : '<p>Bu cihazdan verilmiş bir sipariş yok. Başka bir cihazdan sipariş verdiyseniz sipariş numaranızla bize ulaşabilirsiniz.</p>'}
+      ${contactHtml() ? `<div class="doc-contact mhelp">${contactHtml()}</div>` : ''}</div>`;
+  }
+
   // ---------- Sayfa geçişleri (adres çubuğundaki #) ----------
-  const titles = {};
+  const titles = {}, baseTitle = document.title;
   function go(h) { if (location.hash.slice(1) === h) route(); else location.hash = h }
   function show(view) {
-    ['home', 'list', 'pdp', 'cartPage', 'cz', 'payPage', 'ordPage'].forEach(v => ($('#' + v).hidden = v !== view));
+    if (view !== 'docPage') document.title = baseTitle;
+    ['home', 'list', 'pdp', 'cartPage', 'cz', 'payPage', 'ordPage', 'docPage'].forEach(v => ($('#' + v).hidden = v !== view));
     document.body.classList.toggle('cz-view', view === 'cz');
     if (czOk.open) czOk.close();
     document.body.classList.toggle('checkout', ['cartPage', 'payPage', 'ordPage'].includes(view));
@@ -996,6 +1019,8 @@
     else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
     else if ((m = h.match(/^(ozellestir|duzenle)-(\w+)(?:\/(\w+))?$/)) && openCz(m[1], m[2], m[3])) show('cz')
     else if ((m = h.match(/^k-([a-z]+)$/)) && TAGN[m[1]]) { renderList(titles[m[1]] || TAGN[m[1]], filterTag(m[1]), '', m[1]); show('list') }
+    else if ((m = h.match(/^sayfa-([a-z]+)$/)) && PAGE_TITLES[m[1]]) { show('docPage'); renderDoc(m[1]) }
+    else if (h === 'siparislerim') { renderMyOrders(); show('docPage') }
     else if (h === 'arama' && lastResult) { renderList(lastResult.title, lastResult.items, lastResult.note); show('list') }
     else { renderHome(); show('home') }
   }
@@ -1035,8 +1060,14 @@
   addEventListener('keydown', e => { if (e.key === 'Escape') { closeNav(); closeMS(); sugg.hidden = true } });
   $('#favBtn').onclick = () => { titles.fav = 'Favorilerim'; go('k-fav') };
   $('#cartBtn').onclick = () => go('sepet');
-  $('#userBtn').onclick = () => toast('Üye girişi, site bir sunucuya bağlandığında eklenecek');
+  $('#userBtn').onclick = () => go('siparislerim');
   $$('.facc').forEach(b => b.addEventListener('click', () => { if (!matchMedia('(max-width: 900px)').matches) return; const o = b.closest('.fcol').classList.toggle('open'); b.setAttribute('aria-expanded', o) }));
+  // Alt bilgi: sayfalar, iletişim ve sosyal medya (panel > Ayarlar / Sayfalar)
+  $('#footHelp').innerHTML = Object.keys(PAGE_TITLES).filter(k => k === 'iletisim' || SHOP.pages[k]).map(k => `<a href="#sayfa-${k}">${esc(SHOP.pages[k] || PAGE_TITLES[k])}</a>`).join('') + '<a href="#siparislerim">Siparişlerim</a>';
+  $$('#social a').forEach(a => { const u = SHOP[a.dataset.s]; a.hidden = !u; if (u) a.href = u });
+  $('#social').hidden = !$$('#social a').some(a => !a.hidden);
+  $('#perkShip').textContent = SHOP.freeShipping > 0 ? `${SHOP.freeShipping.toLocaleString('tr-TR')} TL Üzeri Ücretsiz Kargo` : 'Ücretsiz Kargo';
+  $('#yr').textContent = new Date().getFullYear();
   $('#footCats').innerHTML = FOOT_CATS.filter(g => TAGN[g]).map(g => `<a href="#k-${g}" data-tag="${g}" data-title="${TAGN[g]}">${TAGN[g]}</a>`).join('');
 
   // Shopier'den geri tuşuyla dönülünce tarayıcı sayfayı önbellekten açabilir: açık kalan "yönlendiriliyor" penceresini kapat

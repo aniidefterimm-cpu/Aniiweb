@@ -58,8 +58,8 @@ svg { display: block }
 
 /* Menü */
 .nav-in { display: flex; align-items: center }
-.menu { list-style: none; display: flex; gap: 32px; margin: 0; padding: 0; flex: 1; position: relative }
-.menu > li > button { border: 0; background: none; padding: 16px 0; line-height: 20px; color: #011f2d; font-weight: 500; font-size: 14px; display: flex; gap: 6px; align-items: center; border-bottom: 2px solid transparent }
+.menu { list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 16px; padding-right: 24px !important; row-gap: 0; margin: 0; padding: 0; flex: 1; min-width: 0; position: relative } /* panelden kategori eklenince sığmazsa ikinci satıra geçer */
+.menu > li > button { border: 0; background: none; padding: 16px 0; line-height: 20px; color: #011f2d; font-weight: 500; font-size: 14px; display: flex; gap: 6px; align-items: center; border-bottom: 2px solid transparent; white-space: nowrap }
 .menu > li > button:hover, .menu > li:focus-within > button { color: var(--red); border-bottom-color: var(--red) }
 .menu .chev { display: none }
 .help-link { flex: none; white-space: nowrap; font-size: 14px; font-weight: 500; line-height: 20px; color: #011f2d; display: flex; align-items: center; gap: 6px; padding: 16px 0 }
@@ -213,7 +213,6 @@ svg { display: block }
 .rv-cap { position: absolute; left: 16px; right: 16px; bottom: 112px; z-index: 2; color: #fff; font-weight: 600; font-size: 14px; line-height: 1.45; text-shadow: 0 1px 3px #0009 }
 .rv-prod { position: absolute; left: 16px; bottom: 26px; z-index: 2; width: 80px; height: 80px; border-radius: 12px; overflow: hidden; background: var(--bg-p); display: grid; place-items: center; box-shadow: 0 4px 12px #0006 }
 .rv-prod svg { width: 90% }
-.rv-note { position: absolute; right: 14px; bottom: 30px; z-index: 2; color: #fffc; font-size: 11px; max-width: 55%; text-align: right }
 .rv-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff55; z-index: 2 }
 .rv-bar i { display: block; height: 100%; width: 0; background: #fff }
 .rv-nav { position: absolute; top: 50%; translate: 0 -50%; border: 0; background: none; color: #fff; width: 48px; height: 48px; display: grid; place-items: center }
@@ -274,19 +273,13 @@ body.noscroll { overflow: hidden }
 .perks div { overflow: hidden; text-overflow: ellipsis }
 .pi { flex: none; width: 28px; height: 28px; border: 1.3px solid var(--red); border-radius: 50%; display: grid; place-items: center }
 .pi svg { width: 16px; height: 16px; fill: none; stroke: var(--red); stroke-width: 1.6; stroke-linejoin: round }
-.foot-in { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; padding-bottom: 40px }
+.foot-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-bottom: 40px }
 .foot h4 { font-size: 15px; font-weight: 500; margin-bottom: 18px }
 .facc { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: start; cursor: default }
 .facc svg { display: none; width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2; transition: transform .2s }
 .fcol nav a { display: block; font-size: 12px; color: #011821; padding: 0; margin-bottom: 13px; line-height: 1.2 }
 .foot a:hover { color: var(--red) }
 .fbrand { display: grid; justify-items: center; align-content: start; text-align: center }
-.stores { display: flex; flex-wrap: wrap; gap: 8px; justify-self: start }
-.stores a { display: flex; align-items: center; gap: 6px; background: #000; color: #fff; border-radius: 5px; padding: 5px 10px; height: 36px; min-width: 120px }
-.stores a:hover { color: #fff; opacity: .85 }
-.stores .si { width: 22px; height: 22px; fill: #fff }
-.stores span { display: grid; font-size: 16px; line-height: 1; text-align: start; letter-spacing: -.2px }
-.stores small { font-size: 8px; letter-spacing: 0 }
 .social { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 22px; justify-self: start }
 .social a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #cdd4d7; display: grid; place-items: center }
 .social svg { width: 22px; height: 22px }
@@ -396,7 +389,7 @@ body.noscroll { overflow: hidden }
 .rv-txt { border-left: 1px solid #d5d9dd; padding-left: 24px; color: var(--muted); font-size: 14px }
 
 /* Sepet sayfası */
-body.checkout .announce, body.checkout .nav, body.checkout .search, body.checkout .actions, body.checkout .menu-btn, body.checkout .foot-in, body.checkout .perks, body.checkout .sample { display: none !important }
+body.checkout .announce, body.checkout .nav, body.checkout .search, body.checkout .actions, body.checkout .menu-btn, body.checkout .foot-in, body.checkout .perks { display: none !important }
 body.checkout .top { border-bottom: 1px solid #c9cdd0; position: static }
 body.checkout .top-in { justify-content: center; padding-block: 12px }
 body.checkout .foot { padding-top: 0 }
@@ -458,18 +451,19 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Anı Defterim. Tüm 
 .toast.show { transform: translate(-50%, 0); visibility: visible }
 
 /* Tablet ve telefon */
+@media (max-width: 1440px) { .menu > li > button { font-size: 13.5px } }
 @media (max-width: 1240px) {
-  .menu { gap: 18px }
+  .menu { column-gap: 18px }
   .menu > li > button { font-size: 13px; white-space: nowrap }
 }
 @media (max-width: 1100px) {
-  .menu { gap: 12px }
+  .menu { column-gap: 12px }
   .search { margin-left: 10px }
   .help-link { font-size: 0; gap: 0; padding-left: 8px }
   .help-link::before { width: 18px; height: 18px; font-size: 12px }
 }
 @media (max-width: 1000px) {
-  .menu { gap: 9px }
+  .menu { column-gap: 9px }
   .menu > li > button { font-size: 12.5px }
 }
 @media (max-width: 900px) {
@@ -553,8 +547,7 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Anı Defterim. Tüm 
   .fcol.open nav { display: block }
   .fcol nav a { font-size: 14px; margin-bottom: 16px }
   .fbrand { padding-top: 24px }
-  .stores, .social { justify-self: center }
-  .catslider { grid-auto-columns: calc((100% - 8px) / 2.2); gap: 8px; margin-bottom: 14px; padding: 0 }
+    .catslider { grid-auto-columns: calc((100% - 8px) / 2.2); gap: 8px; margin-bottom: 14px; padding: 0 }
   .ccard { border: 0; border-radius: 0 }
   .ccard .ill { border-radius: 8px; aspect-ratio: 166 / 130 }
   .ccard .ct { padding: 8px; font-size: 12px; line-height: 17px }
@@ -826,7 +819,7 @@ body.cz-view .toast { bottom: 88px }
 .paybar .pb-t { display: none }
 .paybar .btn { width: 100%; font-weight: 600 }
 /* Ödeme penceresi */
-.pay-dlg .pd-spin, .ord .pd-spin { width: 44px; height: 44px; margin: 4px auto 14px; border-radius: 50%; border: 4px solid #f6d3cd; border-top-color: var(--red); animation: spin .8s linear infinite }
+.pay-dlg .pd-spin, .ord .pd-spin, .doc .pd-spin { width: 44px; height: 44px; margin: 4px auto 14px; border-radius: 50%; border: 4px solid #f6d3cd; border-top-color: var(--red); animation: spin .8s linear infinite }
 @keyframes spin { to { transform: rotate(360deg) } }
 .pay-dlg .bar { height: 6px; background: #eef0f1; border-radius: 3px; overflow: hidden }
 .pay-dlg .bar i { display: block; height: 100%; background: var(--red); transition: width .3s }
@@ -856,7 +849,7 @@ img.pimg { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; displa
 .osum { text-align: left; margin-top: 8px }
 .obtns { display: grid; gap: 10px; margin: 16px 0 }
 .ohelp { font-size: 12px !important; color: var(--muted) !important }
-.demo-note { background: #fff6d6; color: #6b4e00 !important; padding: 8px 12px; border-radius: 6px; font-size: 12px !important }
+
 @media (max-width: 900px) {
   .pay-grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
   .pay-side { position: static }
@@ -873,3 +866,25 @@ img.pimg { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; displa
   .ba *, .rv-box .poster { animation: none !important }
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important }
 }
+
+/* İçerik ve yasal sayfalar, Siparişlerim */
+.docpage { padding-block: 8px 48px }
+.doc { max-width: 760px; margin: 0 auto }
+.doc h1 { font-size: 24px; font-weight: 600; margin: 8px 0 18px }
+.doc-txt { font-size: 14.5px; line-height: 1.65; color: #23343f }
+.doc-txt h2 { font-size: 18px; font-weight: 600; margin: 26px 0 8px }
+.doc-txt h3 { font-size: 15.5px; font-weight: 600; margin: 20px 0 6px }
+.doc-txt p { margin: 0 0 12px }
+.doc-txt ul { margin: 0 0 12px; padding-left: 20px }
+.doc-txt li { margin-bottom: 4px }
+.doc-txt a { color: var(--red, #e2453c); text-decoration: underline; word-break: break-all }
+.doc-txt .pd-spin { margin: 30px auto }
+.doc-contact { padding: 8px 0 0 }
+.doc-contact a { font-size: 14px }
+.myord { list-style: none; margin: 0 0 20px; padding: 0; border-top: 1px solid #e6e9eb }
+.myord a { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 14px 4px; border-bottom: 1px solid #e6e9eb; font-size: 14px }
+.myord span:last-child { color: #5d6e78; font-size: 13px }
+.pay-dlg .doc-dlg { text-align: left; max-height: min(64vh, 560px); overflow: auto; margin: -4px -4px 12px; padding: 0 4px }
+.pay-dlg .doc-dlg h3 { text-align: center }
+.pay-dlg .doc-txt { font-size: 13px }
+@media (max-width: 900px) { .doc h1 { font-size: 20px } }

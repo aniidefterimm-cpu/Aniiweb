@@ -1,9 +1,51 @@
-# Ödeme kurulumu (Shopier + Cloudflare Pages)
+# Canlıya geçiş rehberi (Cloudflare Pages + Shopier)
 
-Site statik dosyalardan (HTML/CSS/JS) oluşur. Ödeme için küçük bir sunucu kodu gerekir: `functions/api/[[path]].js`.
-Bu kod Cloudflare Pages Functions üzerinde çalışır. Shopier anahtarınız (PAT) yalnızca bu sunucu kodunda durur, tarayıcıya hiç gitmez.
+Site statik dosyalardan (HTML/CSS/JS) ve küçük bir sunucu kodundan (`functions/`) oluşur. Sunucu kodu Cloudflare Pages Functions üzerinde çalışır;
+siparişler Cloudflare KV'de, müşteri fotoğrafları Cloudflare R2'de tutulur. **Shopier anahtarınız (PAT) ve yönetim parolanız yalnızca Cloudflare'de gizli
+değişken olarak durur; ne kodda ne tarayıcıda görünür.** Cloudflare'in ücretsiz planı küçük bir mağaza için genellikle yeterlidir (R2 için ödeme yöntemi eklemeniz istenebilir).
 
-## Akış
+## Kontrol listesi
+
+### A. Shopier
+1. Shopier satıcı hesabınızda **iki adımlı doğrulamayı** açın (Hesap > Hesap Güvenliği). Açık değilse anahtar oluşturulamaz.
+2. Geliştirici bölümünden bir **Kişisel Erişim Anahtarı (PAT)** oluşturun. Anahtar yalnızca bir kez gösterilir; güvenli bir yere not alın.
+   Yetkiler: ürün oluşturma/silme, siparişleri okuma, bildirim (webhook) yönetimi.
+
+### B. Cloudflare
+1. https://dash.cloudflare.com adresinden ücretsiz hesap açın.
+2. **Workers & Pages > Create > Pages > Connect to Git**: GitHub'daki bu depoyu seçin.
+   - Yayın dalı: sitenin son hâlinin olduğu dal (genelde `main`)
+   - Framework: *None* · Build command: **boş** · Build output directory: **/** (kök)
+3. **Storage & Databases > KV > Create**: adı `anidefterim-siparisler`.
+4. **R2 > Create bucket**: adı `anidefterim-fotograflar`.
+5. Pages projesi > **Settings > Bindings > Add**:
+   - *KV namespace*: değişken adı **`ORDERS`** → `anidefterim-siparisler`
+   - *R2 bucket*: değişken adı **`PHOTOS`** → `anidefterim-fotograflar`
+6. **Settings > Variables and Secrets > Add** (tür: **Secret**):
+   - **`SHOPIER_PAT`**: Shopier anahtarınız
+   - **`ADMIN_KEY`**: yönetim paneli parolası (en az 16 karakter, tahmin edilemez; ör. bir parola yöneticisinin ürettiği)
+7. **Deployments > Retry deployment** (ayarlar ancak yeni dağıtımla devreye girer).
+8. Alan adınız varsa **Custom domains > Set up a custom domain** ile bağlayın (ör. `anidefterim.com`). Yoksa `….pages.dev` adresi de çalışır.
+
+### C. Yönetim paneli (`https://alanadiniz/yonetim`)
+1. `ADMIN_KEY` ile giriş yapın (alt bilgide "Satıcı Girişi" bağlantısı da var). Aynı internet bağlantısından 15 dakikada 10 hatalı denemeden sonra giriş geçici olarak kilitlenir.
+2. **Ayarlar > Shopier bağlantısı**: önce **Bağlantıyı Test Et**, sonra **Bildirimi Kur**. Alan adını sonradan değiştirirseniz **Bildirimi Kur**'a yeniden basın (eski kayıt otomatik silinir).
+3. **Ayarlar > Mağaza bilgileri**: telefon, WhatsApp, e-posta, unvan, adres, sosyal medya bağlantıları, duyuru şeridi.
+4. **Ayarlar > Sayfalar**: en azından Mesafeli Satış Sözleşmesi, Ön Bilgilendirme Formu, İade ve Değişim, Gizlilik/KVKK metinlerini doldurup yayınlayın.
+5. **Ürünler**: fiyatları, stok durumlarını ve ürün fotoğraflarını kontrol edin.
+6. **Özet** sekmesinde kırmızı uyarı kalmadığından emin olun.
+
+### D. İlk gerçek deneme
+1. Telefondan siteye girin, fotoğraflı küçük tutarlı bir ürünü sepete ekleyip kendi kartınızla ödeyin.
+2. Siteye döndüğünüzde sipariş sayfasında **Siparişiniz alındı** yazmalı; panelde sipariş **Ödendi** olarak görünmeli; **Baskı** sekmesinden dosyalar inmeli.
+3. Shopier panelinde oluşan siparişi kontrol edin; deneme ise iade edin.
+4. Bir de ödemeyi yarıda bırakın: süre dolunca (varsayılan 30 dk) sipariş **Ödenmedi** olmalı ve Shopier'deki geçici ürün silinmeli.
+
+> Shopier API'sinin test (sandbox) ortamı yok. Bu entegrasyon Shopier'in resmî API belgelerine göre yazıldı ve belgelere uygun sahte bir Shopier sunucusuyla
+> uçtan uca test edildi, ancak **gerçek Shopier hesabıyla henüz denenmedi**. Bu yüzden D adımı önemlidir. Bir sorun çıkarsa panelde siparişin "Geçmiş" bölümü ve
+> Cloudflare > Pages > Functions günlükleri sebebi gösterir.
+
+## Ödeme nasıl çalışır
 
 1. Müşteri sepette **Ödemeye Geç**'e basar, iletişim ve teslimat bilgilerini doldurur.
 2. Sunucu sepeti **kendi fiyat listesiyle** (`js/data.js`) yeniden hesaplar. Tarayıcıdan gelen fiyatlara güvenilmez.
@@ -21,35 +63,12 @@ Bu kod Cloudflare Pages Functions üzerinde çalışır. Shopier anahtarınız (
 > Belgelerinde yalnızca başarılı siparişler için `order.created` bildirimi var. Bu yüzden "başarısız + sebep" bilgisi kartın reddedildiği anda değil, süre dolunca ve genel bir açıklamayla gelir.
 > Kart ret sebebinin anında gelmesi gerekiyorsa, Shopier'in eski "ödeme modülü / API entegrasyonu" yöntemi araştırılmalı (geri dönüş adresine sonuç ve hata mesajı gönderen yöntem). Bunun bu hesapta kullanılabilir olduğunu doğrulayamadım. Shopier destekten öğrenebilirsiniz.
 
-## 1. Shopier kişisel erişim anahtarı (PAT)
+> **Shopier sınırlaması:** Shopier API'si başarısız ödemeler için bildirim göndermiyor ve ret sebebini vermiyor (yetersiz bakiye, 3D Secure hatası, banka reddi gibi).
+> Yalnızca başarılı siparişler için `order.created` bildirimi var. Bu yüzden "başarısız" bilgisi kartın reddedildiği anda değil, süre dolunca ve genel bir açıklamayla gelir.
 
-- Shopier satıcı panelinde geliştirici/API bölümünden bir **Kişisel Erişim Anahtarı** oluşturun. Shopier bunun için iki adımlı doğrulama isteyebilir.
-- Yetkiler: ürün oluşturma/silme, siparişleri okuma ve bildirim (webhook) yönetimi.
-- Anahtarı kimseyle paylaşmayın ve dosyalara yazmayın. Yalnızca aşağıdaki gizli değişkene girin.
+Shopier bildirimi imzalıdır (HMAC-SHA256, bildirim kurulurken alınan anahtarla). İmzası tutmayan bildirimler reddedilir; aynı bildirim iki kez gelirse bir kez işlenir.
 
-## 2. Cloudflare Pages
-
-1. GitHub deposunu Cloudflare Pages'e bağlayın. Derleme komutu yok, çıktı klasörü `/` (kök).
-2. **Workers & Pages > KV**: `anidefterim-siparisler` adlı bir ad alanı oluşturun.
-3. **R2**: `anidefterim-fotograflar` adlı bir kova oluşturun.
-4. Pages projesi **Settings > Bindings**:
-   - KV ad alanı: değişken adı `ORDERS` → oluşturduğunuz KV
-   - R2 kovası: değişken adı `PHOTOS` → oluşturduğunuz kova
-5. **Settings > Variables and Secrets** (tür: *Secret*):
-   - `SHOPIER_PAT`: Shopier anahtarınız
-   - `ADMIN_KEY`: yönetim sayfası için uzun, tahmin edilemez bir parola
-   - İsteğe bağlı `PAY_TIMEOUT_MIN`: ödeme bekleme süresi (dakika)
-6. Yeniden dağıtın (deploy).
-
-`wrangler.toml` dosyası aynı ayarları içerir. Panel yerine Wrangler kullanırsanız KV kimliğini dosyaya yazın.
-
-## 3. Shopier bildirimini bağlama (bir kez)
-
-`https://alanadiniz.com/yonetim` adresini açın ve `ADMIN_KEY` ile giriş yapın. Sitenin alt bilgisinde de bir **Satıcı Girişi** bağlantısı var.
-**Ayarlar** sekmesinde önce **Bağlantıyı Test Et**, sonra **Bildirimi Kur** düğmesine **bir kez** basın.
-Sunucu Shopier'e `order.created` bildirimini kaydeder ve imza anahtarını saklar. Sahte bildirimler imza kontrolünde reddedilir.
-
-## 4. Yönetim paneli (`/yonetim`)
+## Yönetim paneli (`/yonetim`)
 
 Panel telefona göre tasarlandı; alttaki 5 sekmeyle gezilir: **Özet, Siparişler, Baskı, Ürünler, Ayarlar**.
 
@@ -96,7 +115,20 @@ Basılacak baskı sayısı, kargoya verilecek siparişler, bugünkü ve bu ayki 
 - Ürün fotoğrafları R2 deposunda (`urun/` klasörü) tutulur.
 
 ### Ayarlar
-Kargo ücreti, ücretsiz kargo sınırı, ödeme bekleme süresi, eklenen kategoriler, Shopier bağlantı durumu ve testi, çıkış.
+- **Mağaza bilgileri:** telefon, WhatsApp, e-posta, şirket unvanı, adres. Bunlar menüde, sipariş sayfasında ve İletişim sayfasında görünür. Boş bırakılanlar gösterilmez.
+- **Sosyal medya:** Instagram, TikTok, YouTube, Facebook, X bağlantıları. Yalnızca girilenlerin simgesi alt bilgide çıkar.
+- **Duyuru şeridi:** en üstteki yeşil bant. "Kalın kısım · devamı" biçiminde yazılır, boş bırakılırsa gizlenir; dokununca açılacak kategori seçilir.
+- **Ürün sayfası kargo notu:** "Siparişiniz …" cümlesi.
+- Kargo ücreti, ücretsiz kargo sınırı, ödeme bekleme süresi, eklenen kategoriler, Shopier bağlantı durumu ve testi, çıkış.
+
+### Sayfalar (Ayarlar → Sayfalar)
+Hakkımızda, İletişim, SSS, Kargo ve Teslimat, İade ve Değişim, Gizlilik/KVKK, Mesafeli Satış Sözleşmesi, Ön Bilgilendirme Formu.
+- Her sayfa hazır bir **şablonla** açılır. Mağaza bilgileri girildiyse unvan, adres, telefon ve e-posta otomatik yerleşir.
+- `[KARGO FİRMASI]` gibi köşeli parantezli alanlar doldurulmadan sayfa kaydedilmez (sunucu da kontrol eder).
+- Biçim: `## Başlık`, `- madde`, `**kalın**`, boş satır = yeni paragraf. **Ön İzleme** ile kontrol edilir.
+- Yayınlanan sayfalar alt bilgideki "Yardım & İletişim" altında ve `#sayfa-…` adresinde görünür. Ödeme adımındaki sözleşme bağlantıları metni pencerede açar.
+- Mesafeli Satış, Ön Bilgilendirme, İade ve KVKK yazılmadıkça Özet sekmesi uyarı gösterir.
+- Şablonlar genel taslaktır; kişiye özel ürünlerde cayma hakkı istisnası (Mesafeli Sözleşmeler Yönetmeliği m.15/ç) gibi maddeler içerir. **Yayına almadan önce bir hukukçuya ya da mali müşavire kontrol ettirin.**
 
 ### Ana sayfa bannerları (Ayarlar → Ana sayfa bannerları)
 - Ana sayfanın en üstündeki kayan bannerlar. Sıralama (↑ ↓), gizleme, düzenleme, silme ve yeni banner ekleme; en fazla 8 banner.
@@ -108,34 +140,28 @@ Kargo ücreti, ücretsiz kargo sınırı, ödeme bekleme süresi, eklenen katego
 
 Ödenen tutar sipariş tutarından farklıysa sipariş kırmızı bir uyarıyla işaretlenir.
 
-Ödeme sunucusu olmayan bir yerde (ör. önizleme) panel açılırsa **Örnek Verilerle İncele** düğmesi çıkar. Bu modda yapılan değişiklikler kaydedilmez.
 
-## 5. Yasal metinler
+## Veriler ve gizlilik
+- **Ödenmemiş siparişler** (ödenmedi, hata, yarıda kalan) 7 gün sonra fotoğraflarıyla birlikte otomatik silinir.
+- **Ödenen siparişlerin fotoğrafları** sipariş kargoya verildikten / teslim edildikten 90 gün sonra silinir; sipariş kaydı kalır.
+  (Temizlik, panelde Siparişler listesi her açıldığında yapılır.)
+- Müşteri kart bilgisi bu siteye hiç gelmez; ödeme Shopier'in sayfasında yapılır.
+- "Çok Satanlar" sıralaması yalnızca ödenen siparişlerden sayılan gerçek satış adetlerine göre yapılır. Sahte yorum, puan ya da satış sayısı gösterilmez.
+- Ürün yorumları bölümü, yorum sistemi eklenene kadar "henüz değerlendirme yok" yazar.
 
-Ödeme sayfasındaki onay kutusunda *Ön Bilgilendirme Formu* ve *Mesafeli Satış Sözleşmesi* bağlantıları vardır.
-Metinleri sitenize ekleyip adreslerini `js/data.js` içinde `SHOP.docs` alanına yazın:
-
-```js
-docs: { on: '/on-bilgilendirme.html', ms: '/mesafeli-satis.html' }
-```
-
-Adres girilmediği sürece bağlantıya basıldığında "henüz eklenmedi" uyarısı çıkar. Canlıya geçmeden önce bu metinleri mutlaka ekleyin.
-
-## Yerelde deneme
-
-Sunucusuz (`python3 -m http.server`) açıldığında ödeme adımı **önizleme** olarak çalışır. "Başarılı / Başarısız ödeme" seçilerek sonuç sayfaları görülebilir.
-
-Gerçek akışı yerelde denemek için:
+## Yerelde deneme (geliştiriciler için)
 
 ```
 npx wrangler pages dev . --kv ORDERS --r2 PHOTOS \
   --binding SHOPIER_PAT=... --binding ADMIN_KEY=...
 ```
 
-İsteğe bağlı `--binding SHOPIER_API=http://localhost:PORT/v1` ile sahte bir Shopier sunucusuna yönlendirilebilir.
+İsteğe bağlı `--binding SHOPIER_API=http://localhost:PORT/v1` ile sahte bir Shopier sunucusuna yönlendirilebilir. Sunucusuz açılan sitede (ör. `python3 -m http.server`)
+ödeme ve panel çalışmaz; ödeme adımı "Ödeme sistemine şu an ulaşılamıyor" hatası verir.
 
 ## Bilinmesi gerekenler
-
-- Shopier ödeme sayfası adres ve iletişim bilgilerini tekrar isteyebilir. Bu, Shopier'in kendi formudur. Siparişte esas alınacak bilgi bizim formumuzdur; Shopier'deki bilgi de yönetim sayfasında görünür.
-- Ürünler Shopier'de "fiziksel ürün, kargo satıcıdan" olarak açılır. Kargo ücreti sepet tutarına dahildir.
-- Shopier API'sinin test (sandbox) ortamı belgelenmemiş. İlk canlı denemeyi küçük tutarlı bir siparişle yapın.
+- Shopier ödeme sayfası adres ve iletişim bilgilerini tekrar isteyebilir. Bu, Shopier'in kendi formudur. Siparişte esas alınacak bilgi bizim formumuzdur; Shopier'deki bilgi de panelde görünür.
+- Her ödeme için Shopier'de "Anı Defterim Siparişi AD-…" adlı, stok 1, kargo satıcıdan, tek seferlik bir ürün açılır; ödenmezse silinir. Bu ürünlerin Shopier mağaza vitrininizde görünüp görünmediğini ilk denemede kontrol edin.
+- Ödenen tutar sipariş tutarından farklıysa sipariş panelde kırmızı uyarıyla işaretlenir.
+- Site dosyaları (`js/`, `css/`) tarayıcıda 5 dakika, panel ayarları 1 dakika önbellekte kalır; değişiklikler en geç bu sürelerde görünür.
+- Paylaşım önizlemesi (Instagram/WhatsApp'ta link atınca çıkan görsel) `img/og.png`; site simgesi `favicon.svg`.

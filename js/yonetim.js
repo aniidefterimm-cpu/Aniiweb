@@ -1,5 +1,5 @@
 // Yönetim paneli: özet, siparişler, baskı (boyuta göre, baskıya hazır dosyalar), ürünler (ekle/düzenle), ayarlar.
-// Sunucu uç noktaları: functions/api/[[path]].js (yonetim/...). Sunucu yoksa "Örnek Verilerle İncele" modu çalışır.
+// Sunucu uç noktaları: functions/api/[[path]].js (yonetim/...). Sayfa şablonları: js/sablonlar.js
 {
   applyCatalog({}); // dosyadaki ürünlerin ilk hâlini sakla (_BASE)
   const $ = s => document.querySelector(s), app = $('#app');
@@ -20,6 +20,7 @@
     ref: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
     back: '<path d="m15 5-7 7 7 7"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
     alert: '<path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18v.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>'
   };
@@ -32,22 +33,22 @@
   const paid = o => o.status === 'odendi' && stOf(o) !== 'iptal';
   const CATS = () => Object.keys(SHORTN);
 
-  let S = { key: localStorage.getItem('arm-admin') || sessionStorage.getItem('arm-admin') || '', demo: false, orders: null, ov: null, edit: null, status: null,
+  let S = { key: localStorage.getItem('arm-admin') || sessionStorage.getItem('arm-admin') || '', orders: null, pages: {}, ov: null, edit: null, status: null,
     filter: 'yeni', q: '', pq: '', pf: 'all', ship: {}, pview: 'todo', unchecked: new Set(), form: null };
   const photoCache = new Map();
 
   // ---------- sunucu ----------
   class NoServer extends Error {}
   async function api(path, opt = {}) {
-    if (S.demo) return demoApi(path, opt);
     let r;
     const isBlob = opt.body instanceof Blob;
     try { r = await fetch('api/yonetim/' + path, { ...opt, body: opt.body && (isBlob ? opt.body : JSON.stringify(opt.body)), headers: { 'x-admin-key': S.key, ...(opt.body ? { 'content-type': isBlob ? opt.body.type : 'application/json' } : {}) } }) }
     catch { throw new Error('İnternet bağlantınızı kontrol edin.') }
     if (opt.raw && r.ok) return r;
     const ct = r.headers.get('content-type') || '';
-    if (!ct.includes('json')) throw new NoServer('Ödeme sunucusu bulunamadı.');
+    if (!ct.includes('json')) throw new NoServer(`Sunucu yanıt vermedi (${r.status}). Site Cloudflare Pages'e Functions ile kurulmamış olabilir; KURULUM.md'ye bakın.`);
     const d = await r.json();
+    if (r.status === 429) { logout(d.error); throw new Error('Yetkisiz') }
     if (r.status === 401) { logout('Anahtar hatalı ya da oturum sona erdi.'); throw new Error('Yetkisiz') }
     if (!r.ok) throw new Error(d.error || 'İşlem yapılamadı.');
     return d;
@@ -55,8 +56,8 @@
   const normOv = ov => ({ p: ov.p || {}, np: ov.np || {}, cats: ov.cats || {}, shop: ov.shop || {}, ...(Array.isArray(ov.slides) ? { slides: ov.slides } : {}) });
   async function loadAll(force) {
     if (S.orders && !force) return;
-    const [o, ov, st] = await Promise.all([api('siparisler'), api('katalog'), api('durum')]);
-    S.orders = o; S.ov = normOv(ov); S.edit = clone(S.ov); S.status = st;
+    const [o, ov, st, pg] = await Promise.all([api('siparisler'), api('katalog'), api('durum'), api('sayfalar')]);
+    S.orders = o; S.ov = normOv(ov); S.edit = clone(S.ov); S.status = st; S.pages = pg || {};
     applyCatalog(S.ov);
   }
   async function saveCatalog(msg = 'Kaydedildi · sitede en geç 1 dakikada görünür') {
@@ -78,8 +79,7 @@
         <label class="chk"><input type="checkbox" name="r" checked> Bu cihazda beni hatırla</label>
         <p class="err" id="lerr">${esc(msg)}</p>
         <button class="btn wide">Giriş Yap</button>
-        ${noServer ? `<div class="demo"><b>Ödeme sunucusu bu adreste çalışmıyor.</b> Panel, site Cloudflare Pages'e kurulunca gerçek siparişlerle açılır (KURULUM.md). Şimdilik görünümü örnek verilerle inceleyebilirsiniz.
-          <button type="button" class="btn ghost wide" id="demo" style="margin-top:10px">Örnek Verilerle İncele</button></div>` : ''}
+        ${noServer ? `<div class="demo"><b>Sunucuya ulaşılamadı.</b> Panel yalnızca site Cloudflare Pages'e kurulduktan sonra (Functions, KV ve R2 bağlıyken) çalışır. Adımlar KURULUM.md dosyasında.</div>` : ''}
       </form></div>`;
     $('#lf').onsubmit = async e => {
       e.preventDefault();
@@ -89,15 +89,13 @@
       catch (er) { if (er instanceof NoServer) login(er.message, true); else if (er.message !== 'Yetkisiz') $('#lerr').textContent = er.message }
       b.disabled = false;
     };
-    const d = $('#demo'); if (d) d.onclick = () => { S.demo = true; S.key = 'demo'; demoInit(); loadAll(true).then(() => { location.hash = 'ozet'; route() }) };
   }
-  function logout(msg) { localStorage.removeItem('arm-admin'); sessionStorage.removeItem('arm-admin'); S = { ...S, key: '', orders: null, demo: false }; login(msg) }
+  function logout(msg) { localStorage.removeItem('arm-admin'); sessionStorage.removeItem('arm-admin'); S = { ...S, key: '', orders: null }; login(msg) }
 
   // ---------- çerçeve ----------
   function frame(title, body, { tab, back, cls } = {}) {
     const todo = (S.orders || []).filter(o => ['yeni', 'basildi'].includes(stOf(o))).length, pr = printItems(false).length;
-    app.innerHTML = `${S.demo ? '<div class="demo-bar">Örnek veriler · değişiklikler kaydedilmez</div>' : ''}
-      <header class="top">${back ? `<button class="back" data-back="${back}">${ic('back')}Geri</button>` : ''}<h1>${title}</h1><button class="ib" id="rf" aria-label="Yenile">${ic('ref')}</button></header>
+    app.innerHTML = `<header class="top">${back ? `<button class="back" data-back="${back}">${ic('back')}Geri</button>` : ''}<h1>${title}</h1><button class="ib" id="rf" aria-label="Yenile">${ic('ref')}</button></header>
       <main class="${cls || 'v-' + tab}">${body}</main>
       <nav class="nav"><div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e2523a" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>${esc(SHOP.name)} <b>yönetim</b></div>
         <a href="#ozet" class="${tab === 'ozet' ? 'on' : ''}">${ic('home')}Özet</a>
@@ -123,9 +121,12 @@
     const topL = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const st = S.status || {};
     const warn = [!st.pat && 'Shopier anahtarı (SHOPIER_PAT) tanımlı değil, ödeme alınamaz.', st.pat && !st.webhook && 'Shopier ödeme bildirimi kurulmadı. Ayarlar\'dan bir kez kurun.', !st.photos && 'Fotoğraf deposu (R2) bağlı değil, fotoğraflı siparişler alınamaz.'].filter(Boolean);
+    const miss = PAGES_REQUIRED.filter(k => !S.pages[k]), sh = S.ov.shop || {};
+    if (miss.length) warn.push(`Yasal sayfalar eksik: ${miss.map(k => PAGE_TITLES[k]).join(', ')}. Satışa başlamadan önce Sayfalar'dan doldurun.`);
+    if (!sh.phone && !sh.whatsapp && !sh.email) warn.push('Sitede iletişim bilgisi yok. Ayarlar > Mağaza bilgileri\'nden telefon, WhatsApp veya e-posta ekleyin.');
     const newOnes = os.filter(o => stOf(o) === 'yeni').sort((a, b) => a.created - b.created);
     frame('Özet', `
-      ${warn.map(w => `<a class="alert" href="#ayarlar">${ic('alert', '')}<span>${w}</span></a>`).join('')}
+      ${warn.map(w => `<a class="alert" href="#${/Yasal/.test(w) ? 'sayfalar' : 'ayarlar'}">${ic('alert', '')}<span>${w}</span></a>`).join('')}
       <div class="tiles">
         <a class="tile hot" href="#baski"><small>Basılacak</small><b>${unprinted.reduce((a, x) => a + x.count, 0)}</b><span>baskı · ${new Set(unprinted.map(x => x.o.id)).size} sipariş</span></a>
         <a class="tile" href="#siparisler" data-f="basildi"><small>Kargoya verilecek</small><b>${ready.length}</b><span>sipariş (basıldı)</span></a>
@@ -611,7 +612,28 @@
     const st = S.status || {}, sh = S.edit.shop, d = _SHOP0;
     const row = (t, ok, okT, noT) => `<div class="st-row"><span>${t}</span><span class="${ok ? 'ok' : 'no'}">${ok ? '✓ ' + okT : '✗ ' + noT}</span></div>`;
     const cats = Object.entries(S.edit.cats);
+    const T = (k, label, ph = '', type = 'text', extra = '') => `<label class="fld"><span>${label}</span><input name="${k}" type="${type}" value="${esc(sh[k] ?? '')}" placeholder="${esc(ph)}" ${extra}></label>`;
+    const tagOpts = [['', 'Bağlantı yok'], ...CATS().filter(k => k !== 'fav').map(k => [k, SHORTN[k] || TAGN[k] || k])];
     frame('Ayarlar', `
+      <form class="card" id="inf"><h2>Mağaza bilgileri</h2>
+        <p class="muted small" style="margin-top:0">Boş bırakılanlar sitede gösterilmez. Telefon, WhatsApp ve e-posta; menüde, sipariş sayfasında ve İletişim sayfasında görünür.</p>
+        ${T('phone', 'Telefon', '0850 123 45 67', 'tel', 'maxlength="20"')}
+        ${T('whatsapp', 'WhatsApp numarası', '0532 123 45 67', 'tel', 'maxlength="20"')}
+        ${T('email', 'E-posta', 'destek@alanadiniz.com', 'email', 'maxlength="120"')}
+        ${T('company', 'Şirket unvanı (sözleşmelerde kullanılır)', 'Ad Soyad / Şirket Ltd. Şti.', 'text', 'maxlength="160"')}
+        <label class="fld"><span>Adres</span><textarea name="address" rows="2" maxlength="300">${esc(sh.address || '')}</textarea></label>
+        <h3 class="sub-h">Sosyal medya (tam bağlantı)</h3>
+        ${T('instagram', 'Instagram', 'https://instagram.com/kullaniciadi', 'url')}
+        ${T('tiktok', 'TikTok', 'https://tiktok.com/@kullaniciadi', 'url')}
+        ${T('youtube', 'YouTube', 'https://youtube.com/@kanal', 'url')}
+        ${T('facebook', 'Facebook', 'https://facebook.com/sayfa', 'url')}
+        ${T('x', 'X (Twitter)', 'https://x.com/kullaniciadi', 'url')}
+        <h3 class="sub-h">Site metinleri</h3>
+        <label class="fld"><span>Duyuru şeridi (en üstteki yeşil bant, boşsa gizlenir)</span><input name="announce" maxlength="160" value="${esc(sh.announce ?? SHOP.announce)}" placeholder="Kalın kısım · devamı"></label>
+        <label class="fld"><span>Duyuruya dokununca açılacak kategori</span><select name="announceTag">${tagOpts.map(([k, n]) => `<option value="${k}"${(sh.announceTag ?? SHOP.announceTag) === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <label class="fld"><span>Ürün sayfasındaki kargo notu ("Siparişiniz …")</span><input name="shipNote" maxlength="120" value="${esc(sh.shipNote ?? SHOP.shipNote)}"></label>
+        <button class="btn wide">Kaydet</button></form>
+      <section class="card"><h2>Sayfalar <a href="#sayfalar">Düzenle</a></h2><p class="small" style="margin:0">${Object.keys(S.pages).length} / ${Object.keys(PAGE_TITLES).length} sayfa yazıldı${PAGES_REQUIRED.some(k => !S.pages[k]) ? ' · <b class="bad-t">yasal sayfalar eksik</b>' : ''}. Hakkımızda, SSS, kargo, iade, KVKK ve sözleşmeler.</p></section>
       <form class="card" id="sf"><h2>Kargo ve ödeme</h2>
         <label class="fld"><span>Kargo ücreti (TL)</span><input name="shippingFee" inputmode="decimal" value="${String(sh.shippingFee ?? d.shippingFee).replace('.', ',')}"></label>
         <label class="fld"><span>Ücretsiz kargo sınırı (TL)</span><input name="freeShipping" inputmode="decimal" value="${String(sh.freeShipping ?? d.freeShipping).replace('.', ',')}"></label>
@@ -633,8 +655,16 @@
       const f = new FormData(e.target), shop = {};
       for (const [k, v] of f) { const n = dec(v); if (n === '' || Number.isNaN(n)) return toast('Tüm alanlara sayı yazın'); shop[k] = n }
       for (const k in shop) if (shop[k] === d[k] && k !== 'payTimeoutMin') delete shop[k];
-      const prev = S.edit.shop; S.edit.shop = shop;
+      const prev = S.edit.shop; S.edit.shop = { ...Object.fromEntries(Object.entries(prev).filter(([k]) => !(k in d))), ...shop };
       try { await saveCatalog('Kaydedildi'); S.status.timeout = shop.payTimeoutMin } catch (er) { S.edit.shop = prev; toast(er.message) }
+    };
+    $('#inf').onsubmit = async e => {
+      e.preventDefault();
+      const f = new FormData(e.target), prev = S.edit.shop, shop = Object.fromEntries(Object.entries(prev).filter(([k]) => k in d));
+      for (const [k, v] of f) { const x = String(v).trim(); if (x) shop[k] = x }
+      shop.announce = String(f.get('announce') || '').trim(); shop.announceTag = f.get('announceTag') || ''; // boş duyuru = şerit gizli
+      S.edit.shop = shop;
+      try { await saveCatalog('Kaydedildi · sitede en geç 1 dakikada görünür') } catch (er) { S.edit.shop = prev; toast(er.message) }
     };
     app.querySelectorAll('[data-rmcat]').forEach(b => (b.onclick = async () => {
       const k = b.dataset.rmcat, only = allIds().filter(id => { const t = pOf(id).tags || []; return t.length === 1 && t[0] === k });
@@ -650,6 +680,35 @@
       try { await api('webhook-kur', { method: 'POST' }); S.status.webhook = true; toast('Bildirim kuruldu'); vAyarlar() } catch (e) { toast(e.message) }
     };
     $('#out').onclick = () => { if (confirm('Çıkış yapılsın mı?')) logout() };
+  }
+
+  // ---------- içerik ve yasal sayfalar ----------
+  const FILL = { 'ŞİRKET UNVANI': 'company', ADRES: 'address', TELEFON: 'phone', 'E-POSTA': 'email' };
+  const draft = k => PAGE_TEMPLATES[k].replace(/\[([^\]\n]+)\]/g, (m, n) => { const v = (S.ov.shop || {})[FILL[n]]; return v ? v : m });
+  const holes = t => [...new Set(t.match(/\[[^\]\n]{2,60}\]/g) || [])];
+  function vSayfalar() {
+    frame('Sayfalar', `
+      <p class="muted small" style="margin:0 0 12px">Bu sayfalar sitenin alt bölümünde ve ödeme adımında görünür. <b>Mesafeli Satış Sözleşmesi, Ön Bilgilendirme Formu, İade ve KVKK</b> metinleri satış yapmak için yasal olarak gereklidir. Şablonlar genel taslaktır; yayına almadan önce bir hukukçuya kontrol ettirmeniz önerilir.</p>
+      <div class="plist">${Object.entries(PAGE_TITLES).map(([k, t]) => `<a class="prow" href="#sayfa/${k}"><span class="pi-doc">${ic('doc', '')}</span><span class="nm"><b>${esc(S.pages[k]?.title || t)}</b><small>${S.pages[k] ? 'Yayında · ' + dt(S.pages[k].at) : PAGES_REQUIRED.includes(k) ? '<span class="bad-t">Yazılmadı · zorunlu</span>' : 'Yazılmadı'}</small></span><span class="pill ${S.pages[k] ? 's-teslim' : 's-yarim'}">${S.pages[k] ? 'Yayında' : 'Yayında değil'}</span></a>`).join('')}</div>`, { tab: 'ayarlar', back: 'ayarlar' });
+  }
+  function vSayfa(k) {
+    const cur = S.pages[k], body = cur ? cur.body : draft(k);
+    frame(PAGE_TITLES[k], `
+      <form class="card" id="pgf">
+        <label class="fld"><span>Başlık</span><input name="title" maxlength="80" value="${esc(cur?.title || PAGE_TITLES[k])}" required></label>
+        <label class="fld"><span>Metin</span><textarea name="body" rows="22" class="pg-txt">${esc(body)}</textarea></label>
+        <p class="muted small" style="margin-top:0">Biçim: <code>## Başlık</code>, <code>- madde</code>, <code>**kalın**</code>; boş satır yeni paragraf. Köşeli parantezli alanları (<code>[ADRES]</code> gibi) kendi bilgilerinizle değiştirin; hepsi doldurulmadan kaydedilmez.</p>
+        <p class="err" id="pgh"></p>
+        <div class="acts"><button class="btn">Kaydet ve Yayınla</button><button type="button" class="btn gray" id="pgv">Ön İzleme</button>${cur ? '<button type="button" class="btn ghost" id="pgd">Yayından Kaldır</button>' : ''}${cur ? '<button type="button" class="lnk" id="pgr">Şablona dön</button>' : ''}</div>
+      </form>
+      <section class="card doc-prev" id="pgp" hidden></section>`, { tab: 'ayarlar', back: 'sayfalar', cls: 'v-form' });
+    const f = $('#pgf'), chk = () => { const h = holes(f.body.value); $('#pgh').textContent = h.length ? `Doldurulacak alanlar: ${h.join(' ')}` : ''; return h };
+    chk(); f.body.oninput = chk;
+    $('#pgv').onclick = () => { const p = $('#pgp'); p.hidden = false; p.innerHTML = `<h2>${esc(f.title.value)}</h2><div class="doc-txt">${mdLite(f.body.value)}</div>`; p.scrollIntoView({ behavior: 'smooth' }) };
+    const put = async (b, msg) => { try { S.pages = await api('sayfalar', { method: 'PUT', body: { slug: k, ...b } }); toast(msg); location.hash = 'sayfalar' } catch (e) { toast(e.message) } };
+    f.onsubmit = e => { e.preventDefault(); if (chk().length) return toast('Köşeli parantezli alanları doldurun'); put({ title: f.title.value, body: f.body.value }, 'Yayınlandı · sitede en geç 1 dakikada görünür') };
+    $('#pgd') && ($('#pgd').onclick = () => confirm('Sayfa yayından kaldırılsın mı?') && put({ body: '' }, 'Yayından kaldırıldı'));
+    $('#pgr') && ($('#pgr').onclick = () => { if (confirm('Metin şablonla değiştirilsin mi? (Kaydetmeden önce yayındaki metin değişmez)')) { f.body.value = draft(k); chk() } });
   }
 
   // ---------- ana sayfa bannerları (slider) ----------
@@ -773,77 +832,14 @@
     else if (h === 'urunler') vUrunler();
     else if (h === 'ayarlar') vAyarlar();
     else if (h === 'bannerlar') vBannerlar();
+    else if (h === 'sayfalar') vSayfalar();
+    else if ((m = h.match(/^sayfa\/([a-z]+)$/)) && PAGE_TITLES[m[1]]) vSayfa(m[1]);
     else if ((m = h.match(/^banner\/(yeni|\d+)$/))) vBanner(m[1]);
     else vOzet();
     if (!/^siparis\//.test(h)) scrollTo(0, 0);
   }
   addEventListener('hashchange', () => { S.cameIn = true; route() });
   addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = '' } });
-
-  // ---------- örnek veriler (sunucu yokken görünümü incelemek için) ----------
-  let DEMO;
-  function demoInit() {
-    const pick = id => _BASE.find(p => p.id === id);
-    const names = [['Elif Kaya', 'İstanbul', 'Kadıköy'], ['Zeynep Demir', 'Ankara', 'Çankaya'], ['Ayşe Yıldız', 'İzmir', 'Bornova'], ['Merve Şahin', 'Bursa', 'Nilüfer'], ['Selin Arslan', 'Antalya', 'Muratpaşa'], ['Deniz Aydın', 'Eskişehir', 'Tepebaşı'], ['Ece Koç', 'İstanbul', 'Beşiktaş'], ['Buse Çelik', 'Konya', 'Selçuklu'], ['Gizem Öztürk', 'Kocaeli', 'İzmit'], ['İrem Polat', 'Adana', 'Seyhan']];
-    const carts = [[[11, 1, 14]], [[1, 1], [18, 2]], [[13, 1, 32]], [[27, 1]], [[15, 2, 4], [23, 1]], [[29, 1]], [[16, 1, 1], [25, 1]], [[3, 1, 1]], [[12, 1, 26], [19, 1]], [[22, 1, 9]], [[2, 1], [31, 1]], [[14, 1, 8]], [[13, 2, 12]], [[11, 1, 6]]];
-    const states = [['odendi', 'yeni'], ['odendi', 'yeni'], ['odendi', 'basildi'], ['odendi', 'yeni'], ['odendi', 'kargoda'], ['bekliyor'], ['odendi', 'teslim'], ['odendi', 'teslim'], ['odenmedi'], ['odendi', 'yeni'], ['odendi', 'iptal'], ['hata'], ['odendi', 'yeni'], ['odendi', 'yeni']];
-    const colors = ['#f6b1a0', '#9cc7e8', '#b9dca6', '#f3d27a', '#c8b3e6', '#f2a7c3'];
-    DEMO = { photos: new Map() };
-    const t0 = Date.now();
-    DEMO.orders = carts.map((cl, i) => {
-      const [nm, city, dist] = names[i % names.length], [status, ship] = states[i], id = 'AD-DEMO' + String(1000 + i * 37).slice(-4);
-      const created = t0 - (i * 7 + 1) * 3.6e6 * (i > 6 && i < 12 ? 9 : 1);
-      const lines = cl.map(([pid, qty, ph], li) => {
-        const p = pick(pid), sel = {}; (p.opts || []).forEach((o, k) => (sel[o.t] = o.v[(i + k) % o.v.length][0]));
-        const l = { id: p.id, qty, title: p.name, sel, price: p.price, total: Math.round(p.price * qty * 100) / 100, ...(p.print ? { print: p.print } : {}) };
-        if (p.custom) l.name = ['Elif & Can', 'Defne', 'Anılarımız', 'Bizim Hikâyemiz'][i % 4];
-        if (p.letter) l.text = 'Sevgili Ayşe,\n\nUzun zamandır sana yazmak istiyordum. Geçen yaz birlikte gittiğimiz o küçük sahil kasabasını hâlâ düşünüyorum.\n\nSevgiyle, Elif';
-        if (p.photos) {
-          l.photoCount = ph;
-          const [a, b] = (p.ratio || '1:1').split(':').map(Number);
-          l.photos = Array.from({ length: ph }, (_, n) => { const k = `${id}/${li + 1}-${String(n + 1).padStart(2, '0')}.svg`, land = !p.fixed && a !== b && n % 3 === 2; DEMO.photos.set(k, { color: colors[(n + i) % colors.length], r: land ? Math.max(a, b) / Math.min(a, b) : a / b }); return k });
-          if (['basildi', 'kargoda', 'teslim'].includes(ship)) l.printedAt = created + 864e5;
-        }
-        return l;
-      });
-      const t = cartTotals(lines.map(l => ({ id: l.id, qty: l.qty })));
-      const o = { id, created, status, lines, totals: { sub: t.sub, saving: t.saving, ship: t.ship, total: t.total },
-        customer: { name: nm, phone: '05' + String(321000000 + i * 1234567).slice(0, 9), email: slug(nm).replace('-', '.') + '@example.com', city, district: dist, address: `Örnek Mah. ${i + 3}. Sokak No: ${i + 1} D: ${i + 2}` },
-        letter: lines.some(l => l.text) ? { name: 'Ayşe Yılmaz', address: 'Çiçek Sok. No: 5, Moda, Kadıköy / İstanbul' } : null,
-        note: i === 1 ? 'Hediye paketi olsun, fiyat etiketi koymayın lütfen.' : '', history: [[created, 'Sipariş oluşturuldu'], [created + 6e4, 'Shopier ödeme sayfası oluşturuldu']] };
-      if (status === 'odendi') { o.paidAt = created + 3e5; o.shopier = { orderId: String(48210000 + i * 913), paid: t.total.toFixed(2), installments: i % 3 === 0 }; o.history.push([o.paidAt, `Ödeme alındı (Shopier sipariş ${o.shopier.orderId})`]); o.ship = { state: ship, carrier: ship === 'kargoda' || ship === 'teslim' ? 'Yurtiçi Kargo' : '', code: ship === 'kargoda' || ship === 'teslim' ? '1029384756' + i : '' } }
-      if (status === 'odenmedi') o.reason = 'Ödeme 30 dakika içinde tamamlanmadı. Kart bankanız tarafından reddedilmiş, 3D Secure doğrulaması yapılmamış ya da ödeme yarıda bırakılmış olabilir.';
-      if (status === 'hata') o.reason = 'Shopier isteği kabul etmedi: Price exceeds the limit for this account';
-      return o;
-    });
-    DEMO.ov = { p: { 20: { state: 'out' }, 24: { price: 149.9, old: 169.9 } }, np: {}, cats: {}, shop: {} };
-  }
-  async function demoApi(path, opt) {
-    await new Promise(r => setTimeout(r, 120));
-    const m = opt.method || 'GET', cl = x => JSON.parse(JSON.stringify(x));
-    if (path === 'siparisler') return cl(DEMO.orders.sort((a, b) => b.created - a.created));
-    if (path === 'katalog' && m === 'GET') return cl(DEMO.ov);
-    if (path === 'katalog' && m === 'PUT') { DEMO.ov = cl(opt.body); Object.entries(DEMO.ov.np).forEach(([id, p]) => Object.assign(p, { id: +id, reviews: 0, rating: 0 })); return cl(DEMO.ov) }
-    if (path === 'durum') return { pat: true, webhook: true, photos: true, timeout: 30 };
-    if (path === 'shopier-test' || path === 'webhook-kur') return { ok: true };
-    if (path === 'gorsel') return { url: URL.createObjectURL(opt.body) };
-    if (path.startsWith('foto/')) {
-      const k = decodeURIComponent(path.slice(5)), n = +k.split('-').pop().split('.')[0], d = DEMO.photos.get(k) || { color: '#ddd', r: 1 };
-      const W = 1800, H = Math.round(W / d.r);
-      return new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${d.color}"/><circle cx="${W * .7}" cy="${H * .28}" r="${Math.min(W, H) * .1}" fill="#fff8"/><path d="M0 ${H} ${W * .33} ${H * .55}l${W * .23} ${H * .27} ${W * .15}-${H * .15} ${W * .29} ${H * .33}z" fill="#0002"/><text x="${W * .06}" y="${H * .15}" font-size="${Math.min(W, H) * .1}" font-family="sans-serif" fill="#fff">${n}</text></svg>`], { type: 'image/svg+xml' });
-    }
-    const id = path.split('/')[1], o = DEMO.orders.find(x => x.id === id);
-    const mark = (o, lines, done) => { lines.forEach(i => { const l = o.lines[i]; if (l && l.photoCount) l.printedAt = done ? Date.now() : undefined }); if (done && o.lines.filter(l => l.photoCount).every(l => l.printedAt) && (o.ship?.state || 'yeni') === 'yeni') o.ship = { ...o.ship, state: 'basildi' }; o.history.push([Date.now(), done ? 'Basıldı' : 'Basılmadı olarak işaretlendi']) };
-    if (path === 'baski') { const out = [], by = {}; opt.body.items.forEach(x => (by[x.id] ||= []).push(x.line)); Object.entries(by).forEach(([oid, ls]) => { const oo = DEMO.orders.find(x => x.id === oid); mark(oo, ls, opt.body.done); out.push(cl(oo)) }); return out }
-    if (path.startsWith('siparis/') && m === 'PATCH') {
-      if (opt.body.ship) { const s = opt.body.ship; if (s.state === 'kargoda' && !s.code) throw new Error('Takip numarası yazın.'); if ((o.ship?.state) !== s.state) o.history.push([Date.now(), 'Durum: ' + SHIP[s.state]]); o.ship = { ...s } }
-      if (opt.body.print) mark(o, opt.body.print.lines, opt.body.print.done);
-      if (typeof opt.body.adminNote === 'string') o.adminNote = opt.body.adminNote;
-      return cl(o);
-    }
-    if (path.startsWith('siparis/') && m === 'DELETE') { DEMO.orders = DEMO.orders.filter(x => x.id !== id); return { ok: true } }
-    throw new Error('Örnek modda desteklenmiyor');
-  }
 
   route();
 }

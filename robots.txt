@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /yonetim
+Disallow: /yonetim.html
+Disallow: /api/

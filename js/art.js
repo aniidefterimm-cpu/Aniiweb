@@ -112,3 +112,22 @@ window.slideHtml = function (s, i = 0, n = 1) {
   return `<button class="slide" ${a} style="--sb:${esc(s.bg || '#f6efe4')};--si:${esc(s.fg || '#0b2a3c')}"><span class="s-txt">${s.kicker ? `<small>${esc(s.kicker)}</small>` : ''}<span class="s-h">${esc(s.t)}</span>${s.p ? `<span class="s-p">${esc(s.p)}</span>` : ''}${s.btn ? `<span class="s-btn">${esc(s.btn)}</span>` : ''}</span>
     <span class="s-art" aria-hidden="true">${sparkleSvg}${(s.art || []).slice(0, 3).map((x, k) => `<span class="a a${k}">${art(x, x.label || '')}</span>`).join('')}</span></button>`;
 };
+
+// Panelde yazılan sayfa metinleri için basit biçim: "## Başlık", "### Alt başlık", "- madde", **kalın**, boş satır = yeni paragraf
+window.mdLite = function (txt) {
+  const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const inl = s => e(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  let out = '', list = false, para = [];
+  const flush = () => { if (para.length) { out += `<p>${para.map(inl).join('<br>')}</p>`; para = [] } if (list) { out += '</ul>'; list = false } };
+  for (const raw of String(txt || '').split(/\r?\n/)) {
+    const l = raw.trim();
+    if (!l) { flush(); continue }
+    let m;
+    if ((m = l.match(/^(#{2,3})\s+(.*)$/))) { flush(); out += `<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`; continue }
+    if ((m = l.match(/^[-•]\s+(.*)$/))) { if (para.length) { out += `<p>${para.map(inl).join('<br>')}</p>`; para = [] } if (!list) { out += '<ul>'; list = true } out += `<li>${inl(m[1])}</li>`; continue }
+    if (list) { out += '</ul>'; list = false }
+    para.push(l);
+  }
+  flush();
+  return out;
+};

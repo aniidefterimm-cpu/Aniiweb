@@ -41,8 +41,15 @@ export async function onRequest(ctx) {
   try {
     OV = (await env.ORDERS.get('cfg:catalog', 'json')) || {};
     applyCatalog(OV);
-    if (m === 'GET' && parts[0] === 'katalog.js')
-      return new Response(`window.applyCatalog && applyCatalog(${JSON.stringify(OV)});`, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+    if (m === 'GET' && parts[0] === 'katalog.js') {
+      const [sold, pages] = await Promise.all([env.ORDERS.get('cfg:sold', 'json'), env.ORDERS.get('cfg:pages', 'json')]);
+      const pub = { ...OV, sold: sold || {}, pages: Object.fromEntries(Object.entries(pages || {}).map(([k, v]) => [k, v.title])) };
+      return new Response(`window.applyCatalog && applyCatalog(${JSON.stringify(pub).replace(/</g, '\\u003c')});`, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=60' } });
+    }
+    if (m === 'GET' && parts[0] === 'sayfa' && PAGE_SLUGS.includes(parts[1])) {
+      const pg = ((await env.ORDERS.get('cfg:pages', 'json')) || {})[parts[1]];
+      return pg ? new Response(JSON.stringify(pg), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } }) : fail(404, 'Bu sayfa henüz hazırlanmadı.');
+    }
     if (m === 'GET' && parts[0] === 'gorsel' && parts[1] === 'urun' && /^[a-z0-9]+\.(jpg|png|webp)$/.test(parts[2] || '')) {
       const obj = env.PHOTOS && await env.PHOTOS.get('urun/' + parts[2]);
       if (!obj) return fail(404, 'Görsel yok.');
@@ -203,9 +210,11 @@ async function webhook(req, env) {
   const token = await env.ORDERS.get('cfg:webhookToken');
   if (!token) return fail(401, 'Bildirim anahtarı yok. /api/yonetim/webhook-kur çalıştırılmalı.');
   const sig = (req.headers.get('shopier-signature') || '').replace(/^sha256=/, ''), ts = req.headers.get('shopier-timestamp') || '';
-  // Belgelerde imzanın HMAC-SHA256 olduğu yazıyor; biçimi (hex/base64, zaman damgalı ya da değil) belirtilmediği için hepsi denenir.
+  // Shopier'in örnek kodu: HMAC-SHA256(token, JSON gövde) hex. Gövde yeniden yazılırsa (boşluk/kaçış farkı) ve
+  // ileride zaman damgası eklenirse diye birkaç eşdeğer biçim de denenir.
+  let canon = body; try { canon = JSON.stringify(JSON.parse(body)) } catch {}
   const cands = [];
-  for (const data of [body, `${ts}.${body}`, ts + body]) { const h = await hmac(token, data); cands.push(hex(h), b64(h)) }
+  for (const data of new Set([body, canon, `${ts}.${body}`, ts + body])) { const h = await hmac(token, data); cands.push(hex(h), b64(h)) }
   if (!cands.some(c => safeEq(c, sig) || safeEq(c.toLowerCase(), sig.toLowerCase()))) return fail(401, 'İmza doğrulanamadı.');
   const hookId = req.headers.get('shopier-webhook-id');
   if (hookId && await env.ORDERS.get('w:' + hookId)) return json({ ok: true, tekrar: true });
@@ -228,6 +237,10 @@ async function markPaid(env, id, so) {
   o.history.push([now(), `Ödeme alındı (Shopier sipariş ${so.id})`]);
   if (!Number.isNaN(paid) && Math.abs(paid - o.totals.total) > 0.01) { o.warning = `Ödenen tutar (${paid}) sipariş tutarından (${o.totals.total}) farklı, kontrol edin.`; o.history.push([now(), o.warning]) }
   await putOrder(env, o);
+  // en çok satanlar: ödenen adetler ürün bazında sayılır (sitede "Çok Satanlar" sıralaması bundan yapılır)
+  const sold = (await env.ORDERS.get('cfg:sold', 'json')) || {};
+  o.lines.forEach(l => (sold[l.id] = (sold[l.id] || 0) + l.qty));
+  await env.ORDERS.put('cfg:sold', JSON.stringify(sold));
   return o;
 }
 
@@ -342,6 +355,10 @@ function cleanProduct(v, tags, isNew) {
 }
 
 // ---------- Yönetim ----------
+// İçerik ve yasal sayfalar (panelden yazılır, sitede #sayfa-... adresinde açılır)
+const PAGE_SLUGS = ['hakkimizda', 'iletisim', 'sss', 'kargo', 'iade', 'gizlilik', 'mesafeli', 'onbilgi'];
+const SHOP_TEXT = { phone: 20, whatsapp: 20, email: 120, address: 300, company: 160, announce: 160, shipNote: 120, instagram: 200, tiktok: 200, youtube: 200, facebook: 200, x: 200 };
+const SHOP_TAG_KEYS = ['announceTag'];
 const SHIP_STATES = { yeni: 'Basılmadı', basildi: 'Basıldı / hazırlandı', kargoda: 'Kargoya verildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' };
 // baskı işareti: satırları basıldı/basılmadı yapar; tüm fotoğraflı satırlar basılınca sipariş "Basıldı" olur
 function markPrinted(o, lines, done) {
@@ -354,13 +371,36 @@ function markPrinted(o, lines, done) {
   return true;
 }
 async function admin(req, env, parts, url) {
-  if (!env.ADMIN_KEY || !safeEq(req.headers.get('x-admin-key') || '', env.ADMIN_KEY)) return fail(401, 'Yönetim anahtarı hatalı.');
+  // yanlış anahtar denemeleri: aynı IP'den 15 dakikada 10 hatalı denemeden sonra geçici olarak kilitlenir
+  const ip = req.headers.get('cf-connecting-ip') || 'yerel', rlKey = 'rl:' + ip, tries = +(await env.ORDERS.get(rlKey)) || 0;
+  if (tries >= 10) return fail(429, 'Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin.');
+  const given = req.headers.get('x-admin-key') || '';
+  if (!env.ADMIN_KEY || !safeEq(given, env.ADMIN_KEY)) {
+    if (given) await env.ORDERS.put(rlKey, String(tries + 1), { expirationTtl: 900 }); // anahtarsız yoklama sayılmaz
+    return fail(401, env.ADMIN_KEY ? 'Yönetim anahtarı hatalı.' : 'Sunucuda ADMIN_KEY tanımlı değil (Cloudflare > Settings > Variables and Secrets).');
+  }
   if (req.method === 'GET' && parts[1] === 'siparisler') {
     const list = [];
     let cursor;
     do { const r = await env.ORDERS.list({ prefix: 'o:', cursor }); list.push(...r.keys.map(k => k.name)); cursor = r.list_complete ? null : r.cursor } while (cursor && list.length < 1000);
     let orders = (await Promise.all(list.map(k => env.ORDERS.get(k, 'json')))).filter(Boolean);
     orders = await Promise.all(orders.map(o => (o.status === 'bekliyor' ? refresh(env, o) : o)));
+    // 7 günden eski, ödenmemiş siparişler fotoğraflarıyla birlikte silinir (depo dolmasın, kişisel veri gereksiz tutulmasın)
+    const old = orders.filter(o => o.status !== 'odendi' && o.status !== 'bekliyor' && now() - o.created > 7 * 864e5);
+    for (const o of old) {
+      const keys = o.lines.flatMap(l => l.photos || []);
+      if (env.PHOTOS && keys.length) await env.PHOTOS.delete(keys).catch(() => {});
+      if (o.shopier?.productId) await env.ORDERS.delete('p:' + o.shopier.productId);
+      await env.ORDERS.delete('o:' + o.id);
+    }
+    orders = orders.filter(o => !old.includes(o));
+    // ödenen siparişlerin fotoğrafları kargoya verildikten 90 gün sonra silinir (sipariş kaydı kalır)
+    for (const o of orders.filter(o => o.status === 'odendi' && !o.photosPurged && ['kargoda', 'teslim', 'iptal'].includes(o.ship?.state) && now() - (o.ship.at || o.paidAt || o.created) > 90 * 864e5)) {
+      const keys = o.lines.flatMap(l => l.photos || []);
+      if (env.PHOTOS && keys.length) await env.PHOTOS.delete(keys).catch(() => {});
+      o.photosPurged = now(); o.history.push([now(), 'Fotoğraflar 90 gün dolduğu için silindi']);
+      await putOrder(env, o);
+    }
     orders.sort((a, b) => b.created - a.created);
     return json(orders.map(({ token, uploadToken, ...o }) => o));
   }
@@ -427,7 +467,7 @@ async function admin(req, env, parts, url) {
         if (!(+id >= 1000 && +id < 1e6) || baseIds.has(+id)) return fail(400, `Yeni ürün numarası geçersiz: ${id}`);
         const r = cleanProduct(v, tags, true);
         if (r.error) return fail(400, `${str(v && v.name, 60) || 'Yeni ürün'}: ${r.error}`);
-        out.np[id] = { ...r.p, id: +id, reviews: 0, rating: 0 };
+        out.np[id] = { ...r.p, id: +id };
       }
       const lim = { shippingFee: [0, 10000], freeShipping: [0, 1e6], payTimeoutMin: [5, 1440] };
       for (const [k, [lo, hi]] of Object.entries(lim)) {
@@ -436,6 +476,14 @@ async function admin(req, env, parts, url) {
         if (!(+v >= lo && +v <= hi)) return fail(400, `${k}: ${lo} ile ${hi} arasında olmalı.`);
         out.shop[k] = +v;
       }
+      for (const [k, n] of Object.entries(SHOP_TEXT)) {
+        const v = str((b.shop || {})[k], n);
+        if (!v) { if (k === 'announce' && (b.shop || {})[k] === '') out.shop[k] = ''; continue } // boş duyuru = şerit gizli
+        if (['instagram', 'tiktok', 'youtube', 'facebook', 'x'].includes(k) && !/^https:\/\/[^\s"'<>]+$/.test(v)) return fail(400, `${k}: bağlantı https:// ile başlamalı.`);
+        if (k === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return fail(400, 'E-posta adresi geçersiz.');
+        out.shop[k] = v;
+      }
+      if (typeof (b.shop || {}).announceTag === 'string') out.shop.announceTag = tags.has(b.shop.announceTag) ? b.shop.announceTag : '';
       if (Array.isArray(b.slides)) { // yoksa sitede js/data.js'teki SLIDES kullanılır
         if (b.slides.length > 8) return fail(400, 'En fazla 8 banner eklenebilir.');
         const ok = new Set([...tags].filter(t => t !== 'fav'));
@@ -480,8 +528,29 @@ async function admin(req, env, parts, url) {
     const r = await shopier(env, '/orders?limit=1');
     return r.ok ? json({ ok: true }) : fail(502, shopierReason(r));
   }
+  if (parts[1] === 'sayfalar') {
+    const pages = (await env.ORDERS.get('cfg:pages', 'json')) || {};
+    if (req.method === 'GET') return json(pages);
+    if (req.method === 'PUT') { // { slug, title, body } ; body boşsa sayfa kaldırılır
+      const b = await req.json().catch(() => null);
+      if (!b || !PAGE_SLUGS.includes(b.slug)) return fail(400, 'Sayfa geçersiz.');
+      const title = str(b.title, 80), body = str(b.body, 60000);
+      if (!body) delete pages[b.slug];
+      else {
+        if (title.length < 2) return fail(400, 'Sayfa başlığı eksik.');
+        const left = body.match(/\[[^\]\n]{2,60}\]/g);
+        if (left) return fail(400, `Doldurulmamış alanlar var: ${[...new Set(left)].slice(0, 5).join(', ')}`);
+        pages[b.slug] = { title, body, at: now() };
+      }
+      await env.ORDERS.put('cfg:pages', JSON.stringify(pages));
+      return json(pages);
+    }
+  }
   if (req.method === 'POST' && parts[1] === 'webhook-kur') {
     const target = `${url.origin}/api/shopier/webhook`;
+    // aynı adrese daha önce kurulmuş bildirimler silinir (eski anahtarla imzalanan bildirimler reddedilirdi)
+    const ls = await shopier(env, '/webhooks?limit=50').catch(() => null);
+    for (const w of Array.isArray(ls?.data) ? ls.data : []) if (w.url === target && w.id) await shopier(env, '/webhooks/' + encodeURIComponent(w.id), { method: 'DELETE' }).catch(() => {});
     const r = await shopier(env, '/webhooks', { method: 'POST', body: JSON.stringify({ event: 'order.created', url: target }) });
     if (!r.ok || !r.data?.token) return fail(502, shopierReason(r));
     await env.ORDERS.put('cfg:webhookToken', r.data.token);

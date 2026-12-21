@@ -1,12 +1,12 @@
-# Anı Defterim – Anı defteri ve fotoğraf baskı sitesi taslağı
+# Anı Defterim – Anı defteri ve fotoğraf baskı sitesi
 
 Anı defterleri, defter setleri, sticker, washi bant, desenli baskı, her boyutta fotoğraf baskı,
-mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticaret vitrini.
-`index.html` dosyasını tarayıcıda açmanız yeterli.
+mektup gönderme ve Mail Club üyeliği satan e-ticaret sitesi ve yönetim paneli.
+Cloudflare Pages üzerinde çalışır, ödemeler Shopier ile alınır. **Canlıya alma adımları: KURULUM.md**
 
 ## Neler çalışıyor
 - Bilgisayarda açılır menü: solda başlıklar, üzerine gelinen başlığın alt seçenekleri sağda
-- Telefonda soldan kayan menü paneli: açılır-kapanır alt başlıklar ve Yardım (telefon, WhatsApp, e-posta)
+- Telefonda soldan kayan menü paneli: açılır-kapanır alt başlıklar ve Yardım (panelde girilen telefon, WhatsApp, e-posta; dokununca arar / yazar)
 - Yazarken kategori ve ürün öneren arama
 - Ürün sayfası: galeri, ilgili ürünler, kargo bilgisi, "Özelleştir & Sepete Ekle",
   "Yanına Bunlar da Yakışır", "Benzer Ürünler", Yorumlar ve Ürün Açıklaması sekmeleri
@@ -20,8 +20,9 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 - Sepet sayfası: adet değiştirme, "5 al 4 öde" ve "2. ürün %30" kampanyalarının otomatik hesabı,
   ücretsiz kargo çubuğu (1.250 TL üzeri)
 - Hareketli tanıtım kartları (Anı Defteri, Mail Club, Mektup Gönder; Yılbaşı da kullanılabilir)
-- Keşfet: dikey video kartları ve tıklayınca açılan video oynatıcı (`js/data.js` → `REELS`)
-- Favoriler, kategori sayfaları, sıralama; sepet ve favoriler tarayıcıda saklanır
+- Keşfet: dikey video kartları ve video oynatıcı (`js/data.js` → `REELS`; yalnızca videosu eklenenler gösterilir, hiç yoksa bölüm gizlenir)
+- Favoriler, kategori sayfaları, sıralama (Çok Satanlar = ödenen siparişlerden sayılan gerçek satışlar); sepet ve favoriler tarayıcıda saklanır
+- İçerik ve yasal sayfalar (`#sayfa-mesafeli` gibi; metinler panelden yazılır) ve Siparişlerim (`#siparislerim`, bu cihazdan verilen siparişler)
 - Sayfaların kendi adresi vardır (ör. `#urun-5`, `#sepet`, `#k-defter`); tarayıcının geri tuşu çalışır
 - Ödeme sayfası (`#odeme`): iletişim ve teslimat bilgileri, isteğe bağlı mektup adresi, sipariş notu, sözleşme onayı;
   sepet tutarında anlık bir Shopier ürünü oluşturulur ve müşteri onun ödeme sayfasına gider
@@ -30,13 +31,15 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
   - siparişler: Basılmadı / Basıldı / Kargoda / Teslim / İptal, takip no, paket fişi
   - **Baskı**: fotoğraflar boyuta ve kâğıda göre listelenir; baskıya hazır dosyalar (ölçüsünde, 300 DPI; polaroid, şerit, A4 sticker) ZIP olarak indirilir
   - ürünler: ekleme ve düzenleme (kategori, yeni kategori, ürün fotoğrafları, kişiselleştirme, baskı ölçüsü, seçenekler); tükendi / gizli
-  - ayarlar: kargo, kategoriler, Shopier bağlantısı
+  - ayarlar: mağaza bilgileri (iletişim, sosyal medya, duyuru şeridi), kargo, kategoriler, bannerlar, Shopier bağlantısı
+  - sayfalar: Hakkımızda, SSS, Kargo, İade, KVKK, Mesafeli Satış Sözleşmesi, Ön Bilgilendirme (hazır şablonlu)
   - Kurulum için **KURULUM.md**
 
 ## Nasıl değiştiririm
 | Ne | Nerede |
 |---|---|
-| Site adı, telefon, e-posta, kargo sınırı, ödeme bekleme süresi, sözleşme adresleri | `js/data.js` → `SHOP` |
+| Telefon, WhatsApp, e-posta, adres, sosyal medya, duyuru şeridi, kargo ücreti ve sınırı | Yönetim paneli → Ayarlar (başlangıç değerleri `js/data.js` → `SHOP`) |
+| Hakkımızda, SSS, iade, KVKK, sözleşmeler | Yönetim paneli → Ayarlar → Sayfalar (şablonlar `js/sablonlar.js`) |
 | Ürünler, fiyatlar, kategoriler, ürün fotoğrafları (kolay yol) | Yönetim paneli → Ürünler |
 | Ürünler, fiyatlar, etiketler (dosyadan) | `js/data.js` → `PRODUCTS` |
 | Ürün seçenekleri, fotoğraf sayısı ve baskı oranı | `js/data.js` → ürünlerdeki `opts`, `photos`, `ratio`, `slot`, `minPx`, `letter`, baskı ölçüsü `print` (dosyanın başında açıklaması var) |
@@ -53,9 +56,9 @@ mektup gönderme ve Mail Club üyeliği satan, kurulum gerektirmeyen bir e-ticar
 | Renkler | `css/style.css` en üstteki `--brand`, `--deep`, `--sun` |
 | Logo yazısı | `index.html` içindeki `anı defter<em>im</em>` |
 
-Ürün görselleri şimdilik çizimdir; gerçek fotoğraflarınız geldiğinde kartlara eklenebilir.
+Ürünlere panelden gerçek fotoğraf eklenebilir; fotoğrafı olmayan ürünlerde çizim gösterilir.
 
 ## Henüz olmayanlar
-Üyelik yok; siparişler misafir olarak verilir. Ödeme ve sipariş kaydı için sunucu kurulumu gerekir (KURULUM.md).
-Sunucu olmadan açıldığında ödeme adımı bir önizleme gösterir. Ön Bilgilendirme Formu ve Mesafeli Satış Sözleşmesi
-metinleri eklenmelidir (`SHOP.docs`).
+- Üyelik yok; siparişler misafir olarak verilir, müşteri siparişlerini aynı cihazdan "Siparişlerim" sayfasında görür.
+- Müşteri yorumu sistemi yok (yorum bölümü "henüz değerlendirme yok" yazar).
+- Sipariş e-postası/SMS'i gönderilmez; Shopier ödeme onayını kendi e-postasıyla gönderir.
