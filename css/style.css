@@ -157,8 +157,8 @@ svg { display: block }
 
 /* Tanıtım kartları (bilgisayarda tam genişlik şerit, telefonda kart) */
 .banner { --b: #0b2a3c; --bi: #fff; --mb: #1f5a3f; --mi: #fff; background: var(--b); color: var(--bi); margin-block: 40px 72px }
-.banner[data-k=sevgili] { --b: #021f2e; --mb: #fff; --mi: var(--ink) }
-.banner[data-k=dogumgunu] { --b: #f2f2f2; --bi: #0b2a3c; --mb: #fff; --mi: var(--ink) }
+.banner[data-k=mailclub] { --b: #021f2e; --mb: #fff; --mi: var(--ink) }
+.banner[data-k=mektup] { --b: #f2f2f2; --bi: #0b2a3c; --mb: #fff; --mi: var(--ink) }
 .banner-in { display: grid; grid-template-columns: minmax(0, 1fr) 462px; gap: 20px; align-items: start }
 .banner-txt { text-align: center; align-self: center; padding-block: 30px }
 .banner h2 { font-size: 24px; font-weight: 700; margin-bottom: 6px }
@@ -175,13 +175,15 @@ svg { display: block }
 @keyframes swing { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
 @keyframes beat { 0%, 100% { transform: scale(1) } 15% { transform: scale(1.14) } 30% { transform: scale(.98) } 45% { transform: scale(1.08) } }
 @keyframes dot { 0%, 100% { opacity: .25; transform: scale(.6) } 50% { opacity: 1; transform: scale(1.2) } }
+@keyframes page { 0%, 30%, 100% { transform: scaleX(1) } 55%, 75% { transform: scaleX(-1) } }
 @keyframes flick { 0%, 100% { transform: scaleY(1) skewX(0) } 33% { transform: scaleY(1.15) skewX(4deg) } 66% { transform: scaleY(.9) skewX(-4deg) } }
 .ba .tw { animation: tw 2.2s infinite }
 .ba-tree .star { transform-origin: 110px 26px; transform-box: view-box; animation: star 1.6s infinite }
 .ba-tree .orn { transform-origin: 156px 120px; transform-box: view-box; animation: swing 2.4s ease-in-out infinite }
-.ba-heart .hp { transform-origin: 110px 112px; transform-box: view-box; animation: beat 1.4s infinite }
+.ba-heart .hp { transform-origin: 110px 70px; transform-box: view-box; animation: beat 1.4s infinite }
 .ba-heart .dot { transform-box: fill-box; transform-origin: center; animation: dot 1.4s infinite }
 .ba-cake .fl { transform-box: fill-box; transform-origin: 50% 100%; animation: flick .5s infinite }
+.ba-book .pg { transform-origin: 110px 120px; transform-box: view-box; animation: page 3.2s ease-in-out infinite }
 
 /* Keşfet (Reels) */
 .reels-row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 24px) / 4.15); gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; margin-inline: -12px; padding-inline: 12px }

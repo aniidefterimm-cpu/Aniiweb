@@ -87,7 +87,7 @@
   const sub = items => `<ul>${items.map(x => `<li>${link(x)}</li>`).join('')}</ul>`;
   $('#macc').innerHTML = MENU.map(m => m.items
     ? `<li><button data-acc aria-expanded="false">${m.t}${arr}</button><ul class="msubl">${m.items.map(it => Array.isArray(it) ? `<li>${link(it)}</li>` : `<li><button data-acc aria-expanded="false">${esc(it.t)}${arr}</button>${sub(it.items)}</li>`).join('')}</ul></li>`
-    : `<li class="${m.tag === 'yilbasi' ? 'hot' : ''}"><button data-tag="${m.tag}" data-title="${m.t}">${m.t}</button></li>`
+    : `<li class="${m.hot ? 'hot' : ''}"><button data-tag="${m.tag}" data-title="${m.t}">${m.t}</button></li>`
   ).join('');
   $('#mhelp').innerHTML = `<h5>YARDIM</h5>
     <a href="#"><span class="ci"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span><b>Bizi Arayın</b>${SHOP.phone}</span></a>
@@ -112,7 +112,7 @@
     const hits = typed ? search(v) : [...P].sort((a, b) => b.reviews - a.reviews);
     const cats = typed
       ? [...new Set([...Object.keys(TAGN).filter(k => low(TAGN[k]).includes(w) && filterTag(k).length && !['best', 'new', 'custom', 'fav'].includes(k)), ...hits.map(catOf)])].slice(0, 6)
-      : ['yilbasi', 'sevgili', 'kupa', 'foto', 'dogumgunu'];
+      : POPULAR_CATS.filter(k => TAGN[k]);
     const pills = typed ? '' : '<div class="sg-pills"><button class="pill" data-tag="firsat" data-title="Fırsat Ürünleri">Fırsat Ürünleri</button><button class="pill" data-tag="kampanya" data-title="Kampanyalı Ürünler">Kampanyalı Ürünler</button></div>';
     const pop = typed ? '' : `<div class="sg-pop"><h5>Popüler Aramalar</h5>${POPULAR_SEARCHES.map(t => `<button type="button" data-sq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
     sugg.innerHTML = `<div class="sg-cats"><h5>${typed ? 'Kategoriler' : 'Popüler Kategoriler'}</h5>${pills}${cats.length ? cats.map(c => `<button data-tag="${c}" data-title="${TAGN[c]}">${hl(TAGN[c], w)}</button>`).join('') : '<p class="sg-none">Kategori bulunamadı</p>'}${pop}</div>
@@ -144,7 +144,7 @@
   });
 
   // ---------- Ana sayfa ----------
-  $('#tiles').innerHTML = OCCASIONS.map(o => `<button class="tile" data-tag="${o.tag}" data-title="${o.t} Hediyeleri"><span class="ill">${sparkle}${art(o.p, '')}</span><span>${o.t}</span></button>`).join('');
+  $('#tiles').innerHTML = OCCASIONS.map(o => `<button class="tile" data-tag="${o.tag}" data-title="${o.title || TAGN[o.tag] || o.t}"><span class="ill">${sparkle}${art(o.p, '')}</span><span>${o.t}</span></button>`).join('');
   const shown = {};
   const secHead = (t, tag, arrows) => `<div class="sec-head"><h2>${t}</h2>${tag ? `<button class="all" data-tag="${tag}" data-title="${t}">Tümü</button>` : ''}${arrows ? '<div class="arrows"><button data-scroll="-1" aria-label="Geri">‹</button><button data-scroll="1" aria-label="İleri">›</button></div>' : ''}</div>`;
   function renderHome() {
@@ -167,7 +167,7 @@
   // ---------- Liste sayfası ----------
   let listItems = [], listSort = 'rec', curTag = '';
   const checked = new Set();
-  const matchOpt = (p, v) => v === '@custom' ? p.custom : v[0] === '$' ? (([a, b]) => p.price >= a && p.price < b)(v.slice(1).split('-').map(Number)) : p.tags.includes(v);
+  const matchOpt = (p, v) => v === '@custom' ? p.custom : v === '@photo' ? p.photo : v[0] === '$' ? (([a, b]) => p.price >= a && p.price < b)(v.slice(1).split('-').map(Number)) : p.tags.includes(v);
   function renderList(title, items, note = '', tag = '') {
     listItems = items; curTag = tag; listSort = 'rec'; checked.clear();
     $('#crumb').textContent = title;
@@ -246,7 +246,7 @@
             <button class="nav-b next" data-gal="1" aria-label="Sonraki görsel"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
           </div>
           <div class="thumbs">${vs.map((v, i) => `<button class="${i ? '' : 'on'}" data-thumb="${i}" style="--bg-p:${v.bg}" aria-label="${i + 1}. görsel">${art({ ...p, c: v.c, c2: v.c2 }, v.label)}</button>`).join('')}</div>
-          <div class="chips">${p.tags.map(t => `<button data-tag="${t}" data-title="${TAGN[t]}">${TAGN[t].replace(/ Hediyeleri?$| Hediye$/, '')}</button>`).join('')}</div>
+          <div class="chips">${p.tags.map(t => `<button data-tag="${t}" data-title="${TAGN[t]}">${SHORTN[t] || TAGN[t]}</button>`).join('')}</div>
         </div>
         <div>
           <div class="pbox">
@@ -270,7 +270,7 @@
               ${p.custom ? '<li>Yazdığınız isim veya mesaj, siparişten önce ürün görselinde önizlenir.</li>' : ''}
               ${p.photo ? '<li>Fotoğrafınızı JPG veya PNG olarak yükleyebilirsiniz; net ve aydınlık fotoğraflar en iyi sonucu verir.</li>' : ''}
               <li>Siparişiniz 1–3 iş günü içinde hazırlanıp kargoya verilir.</li>
-              <li>Özenle <b>hediye paketi</b> yapılarak gönderilir.</li></ul>
+              <li>Bükülmeyen, korumalı <b>özel paketinde</b> gönderilir.</li></ul>
           </div>
         </div>
       </div>
@@ -283,7 +283,7 @@
           <div class="rv-bars">${dist.map((c, i) => `<div><span>${5 - i}★</span><i style="--w:${max ? (c / max) * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
           <p class="rv-txt">Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>
         </div></div>
-        <div class="tab-p pinfo-txt" id="tab1" hidden><p style="margin-top:0">${esc(p.desc)}</p><ul><li>Kişiye özel olarak üretilir.</li><li>Ücretsiz hediye paketiyle gönderilir.</li><li>${tl(SHOP.freeShipping)} üzeri siparişlerde kargo ücretsizdir.</li></ul></div>
+        <div class="tab-p pinfo-txt" id="tab1" hidden><p style="margin-top:0">${esc(p.desc)}</p><ul>${needsCustom(p) ? '<li>Siparişinize özel olarak hazırlanır.</li>' : ''}<li>Ücretsiz özel paketinde gönderilir.</li><li>${tl(SHOP.freeShipping)} üzeri siparişlerde kargo ücretsizdir.</li></ul></div>
       </div>`;
     galIdx = 0;
     pdpProduct = p;
@@ -308,11 +308,11 @@
         <div class="pd-info">
           <h2>Ürünü Özelleştir</h2>
           <p class="desc">${esc(p.name)} · <b style="color:var(--ink)">${tl(p.price)}</b></p>
-          ${p.custom ? `<div class="field"><label for="pdName">Ürüne yazılacak isim veya mesaj</label><input type="text" id="pdName" maxlength="20" placeholder="Örn. ${esc(p.label || 'Ayşe')}"><small>En fazla 20 karakter. Yazdıkça önizlemede görürsünüz.</small></div>` : ''}
+          ${p.custom ? `<div class="field"><label for="pdName">${esc(p.field || 'Ürüne yazılacak isim veya mesaj')}</label><input type="text" id="pdName" maxlength="20" placeholder="Örn. ${esc(p.label || 'Ayşe')}"><small>En fazla 20 karakter. Yazdıkça önizlemede görürsünüz.</small></div>` : ''}
           ${p.photo ? `<div class="field"><label>Fotoğrafınız</label><label class="upload" for="pdFile"><span id="pdFileName">Fotoğraf seç (JPG veya PNG)</span><input type="file" id="pdFile" accept="image/*"></label></div>` : ''}
           <div class="buy"><span class="qty"><button id="pdMinus" aria-label="Azalt">−</button><span id="pdQty">1</span><button id="pdPlus" aria-label="Artır">+</button></span>
           <button class="btn" id="pdAdd">Sepete Ekle</button></div>
-          <small class="muted">${p.free ? 'Bu üründe kargo bedava.' : `${tl(SHOP.freeShipping)} üzeri siparişlerde kargo bedava.`} Ücretsiz hediye paketiyle gönderilir.</small>
+          <small class="muted">${p.free ? 'Bu üründe kargo bedava.' : `${tl(SHOP.freeShipping)} üzeri siparişlerde kargo bedava.`} Ücretsiz özel paketinde gönderilir.</small>
         </div>
       </div>`;
     let qty = 1, fileName = '';
@@ -425,7 +425,7 @@
         <div><span>Ara toplam</span><span>${tl(t.sub)}</span></div>
         ${t.saving ? `<div><span>Kampanya indirimi</span><span>−${tl(t.saving)}</span></div>` : ''}
         <div><span>Kargo</span><span>${t.ship ? tl(t.ship) : 'Bedava'}</span></div>
-        <div><span>Hediye paketi</span><span>Bedava</span></div>
+        <div><span>Özel paketleme</span><span>Bedava</span></div>
         <div class="tot"><span>Toplam</span><span>${tl(t.total)}</span></div>
         <button class="btn" id="checkout">Siparişi Tamamla</button>
         <span class="info" id="checkInfo" hidden>Bu bir site taslağıdır: ödeme altyapısı (ör. iyzico veya PayTR) bağlandığında bu düğme ödeme sayfasına gider.</span>
@@ -497,7 +497,7 @@
   $('#cartBtn').onclick = () => go('sepet');
   $('#userBtn').onclick = () => toast('Üye girişi, site bir sunucuya bağlandığında eklenecek');
   $$('.facc').forEach(b => b.addEventListener('click', () => { if (!matchMedia('(max-width: 900px)').matches) return; const o = b.closest('.fcol').classList.toggle('open'); b.setAttribute('aria-expanded', o) }));
-  $('#footCats').innerHTML = [['Yıldönümü Hediyeleri', 'yildonumu'], ['Sevgiliye Hediye', 'sevgili'], ['Doğum Günü Hediyeleri', 'dogumgunu'], ['Kadına Hediye', 'kadin'], ['Erkeğe Hediye', 'erkek'], ['Arkadaşa Hediye', 'arkadas'], ['Hediye Kutusu', 'kutu'], ['Yılbaşı Hediyeleri', 'yilbasi']].map(([t, g]) => `<a href="#k-${g}" data-tag="${g}" data-title="${t}">${t}</a>`).join('');
+  $('#footCats').innerHTML = FOOT_CATS.filter(g => TAGN[g]).map(g => `<a href="#k-${g}" data-tag="${g}" data-title="${TAGN[g]}">${TAGN[g]}</a>`).join('');
 
   renderCounts();
   route();
