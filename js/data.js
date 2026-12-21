@@ -1,0 +1,89 @@
+// Mağaza verileri: ürünleri, menüyü ve kampanyaları buradan düzenleyin.
+// Ürün alanları:
+//   id, name (ad), type (çizim türü), price (satış fiyatı), old (eski fiyat, yoksa boş),
+//   reviews (yorum sayısı), rating (puan), tags (hangi menü/kategoride görüneceği),
+//   isNew (Yeni etiketi), free (kargo bedava), camp (kampanya: '5al4' veya '2y30'),
+//   custom (isim yazdırılabilir), photo (fotoğraf yüklenebilir), label (çizimdeki örnek isim),
+//   c, c2, bg (çizim renkleri), desc (açıklama)
+
+window.SHOP = {
+  name: 'Armağanım',
+  freeShipping: 1250,
+  shippingFee: 89.9,
+  phone: '0850 000 00 00',
+  whatsapp: '0500 000 00 00',
+  email: 'destek@alanadiniz.com'
+};
+
+window.CAMPAIGNS = {
+  '5al4': { label: '5 al 4 öde', calc: (q, price) => Math.floor(q / 5) * price },
+  '2y30': { label: '2. ürün %30 indirimli', calc: (q, price) => Math.floor(q / 2) * price * 0.3 }
+};
+
+window.PRODUCTS = [
+  { id: 1, name: 'Fotoğraflı Kar Küresi', type: 'globe', price: 1099.9, old: 1299.9, reviews: 128, rating: 4.8, tags: ['yilbasi', 'dekor', 'foto', 'sevgili', 'anne'], isNew: true, custom: true, photo: true, label: 'Elif', c: '#c2185b', bg: '#e3f2fb', desc: 'İçine fotoğrafınızı yerleştirdiğimiz, kaidesine isim yazılan cam kar küresi. Salladıkça kar yağar.' },
+  { id: 2, name: 'İsim Yazılı Sihirli Kupa', type: 'mug', price: 449.9, old: 474.9, reviews: 454, rating: 4.7, tags: ['kupa', 'arkadas', 'ogretmen', 'dogumgunu', 'yilbasi', 'kadin', 'erkek'], camp: '2y30', custom: true, photo: true, label: 'Ayşe', c: '#2b2b33', c2: '#ff5c8a', bg: '#fde7ee', desc: 'Sıcak içecek koyunca rengi değişip fotoğrafınızı ve yazınızı ortaya çıkaran kupa. 330 ml.' },
+  { id: 3, name: 'Kutulu 1000 Parça Fotoğraf Puzzle', type: 'puzzle', price: 1199.9, old: 1449.9, reviews: 195, rating: 4.8, tags: ['puzzle', 'foto', 'sevgili', 'cocuk', 'yildonumu', 'aile'], custom: true, photo: true, c: '#ff7a59', c2: '#5b8def', bg: '#fff1e6', desc: 'Kendi fotoğrafınızdan 1000 parça puzzle. Üzerinde fotoğrafınız olan şık bir kutuda gönderilir.' },
+  { id: 4, name: 'Isı Göstergeli İsimli Termos', type: 'thermos', price: 1199.9, old: 1599.9, reviews: 312, rating: 4.9, tags: ['baba', 'kurumsal', 'yeniis', 'erkek', 'kadin'], custom: true, label: 'Mehmet', c: '#1f3a5f', c2: '#9fb3c8', bg: '#e8eef6', desc: 'Kapağına dokununca içeceğin sıcaklığını gösteren paslanmaz çelik termos. Üzerine lazerle isim kazınır.' },
+  { id: 5, name: 'Fotoğraf Baskılı Desenli Çorap', type: 'socks', price: 399.9, old: 499.9, reviews: 87, rating: 4.6, tags: ['giyim', 'arkadas', 'yilbasi', 'sevgili', 'erkek'], photo: true, custom: true, c: '#e53950', c2: '#ffb703', bg: '#fff4d6', desc: 'Sevdiğinizin yüzüyle dolu, eğlenceli desen seçenekli pamuklu çorap.' },
+  { id: 6, name: 'Gold İsim Yazılı Roller Kalem', type: 'pen', price: 549.9, old: 599.9, reviews: 241, rating: 4.7, tags: ['kurumsal', 'ogretmen', 'baba', 'yeniis', 'aksesuar', 'erkek'], camp: '5al4', custom: true, label: 'Can', c: '#1d1d24', bg: '#f1ede4', desc: 'Siyah gövde üzerine altın rengi isim baskılı, kutulu roller kalem.' },
+  { id: 7, name: 'Ahşap Kutulu Kadeh Seti', type: 'glass', price: 1349.9, old: 1449.9, reviews: 76, rating: 4.8, tags: ['baba', 'dogumgunu', 'yildonumu', 'yeniev', 'erkek'], free: true, custom: true, c: '#8d6e63', c2: '#d98e04', bg: '#f5ebe0', desc: 'İsim kazınmış iki kadeh, ahşap hediye kutusunda.' },
+  { id: 8, name: 'Fotoğraflı Çam Ağacı Magnet', type: 'magnet', price: 249.9, reviews: 64, rating: 4.6, tags: ['yilbasi', 'foto', 'aile'], camp: '5al4', photo: true, c: '#c2185b', c2: '#ffc93c', bg: '#e6f4ea', desc: 'Buzdolabınızı süsleyecek, fotoğraflı çam ağacı şeklinde magnet.' },
+  { id: 9, name: 'Yılbaşı Temalı 2\'li Cam Bardak', type: 'glass', price: 599.9, reviews: 23, rating: 4.7, tags: ['yilbasi', 'yeniev', 'anne', 'kadin'], isNew: true, custom: true, c: '#c62828', c2: '#ef9a9a', bg: '#fdecec', desc: 'Kokina desenli, isim yazdırılabilen iki cam bardak.' },
+  { id: 10, name: 'Kişiye Özel Aşk Gazetesi', type: 'newspaper', price: 324.9, old: 399.9, reviews: 158, rating: 4.9, tags: ['sevgili', 'yildonumu'], custom: true, photo: true, c: '#c2185b', c2: '#f8bbd0', bg: '#fdeef3', desc: 'Hikayenizi, fotoğraflarınızla gerçek gazete formatında anlatan özel baskı.' },
+  { id: 11, name: 'Fotoğraflı Ay Lambası', type: 'lamp', price: 749.9, old: 899.9, reviews: 203, rating: 4.8, tags: ['sevgili', 'cocuk', 'dekor', 'yeniev', 'kadin'], custom: true, label: 'Sen ve Ben', c: '#5c6bc0', bg: '#ecebfa', desc: '16 renkte yanan, ahşap kaidesine isim yazılan dokunmatik ay lambası.' },
+  { id: 12, name: 'İsimli Çikolata Kutusu (12\'li)', type: 'chocolate', price: 479.9, old: 549.9, reviews: 132, rating: 4.7, tags: ['cikolata', 'ogretmen', 'dogumgunu', 'kurumsal', 'kadin'], custom: true, label: 'Zeynep', c: '#ad1457', c2: '#ffc93c', bg: '#f8e9e1', desc: 'Her birinin ambalajına isim ya da mesaj yazılan 12 adet madlen çikolata.' },
+  { id: 13, name: '10x15 Fotoğraf Baskı (50 Adet)', type: 'prints', price: 499.9, old: 649.9, reviews: 389, rating: 4.8, tags: ['foto', 'aile'], photo: true, c: '#26a69a', c2: '#ff8a65', bg: '#e6f6f4', desc: 'Telefonunuzdaki fotoğrafları parlak fotoğraf kağıdına basıyoruz.' },
+  { id: 14, name: 'Fotoğraf Baskılı Tişört', type: 'shirt', price: 599.9, old: 699.9, reviews: 97, rating: 4.6, tags: ['giyim', 'sevgili', 'arkadas', 'dogumgunu', 'erkek', 'kadin'], custom: true, photo: true, label: 'Ekip', c: '#3949ab', c2: '#ffb74d', bg: '#e8eaf6', desc: '%100 pamuk tişörte fotoğraf ve yazı baskısı. S–XXL bedenler.' },
+  { id: 15, name: 'Fotoğraflı Kalp Yastık', type: 'pillow', price: 649.9, old: 749.9, reviews: 118, rating: 4.7, tags: ['foto', 'sevgili', 'anne', 'yeniev', 'kadin'], custom: true, photo: true, label: 'Anneciğim', c: '#ec407a', c2: '#ad1457', bg: '#fde4ec', desc: 'Kadife dokulu, iki yüzüne fotoğraf basılabilen 40x40 cm yastık.' },
+  { id: 16, name: 'Harf Baskılı Deri Anahtarlık', type: 'keychain', price: 249.9, old: 299.9, reviews: 211, rating: 4.6, tags: ['aksesuar', 'arkadas', 'erkek', 'kadin'], camp: '5al4', custom: true, label: 'A', c: '#6d4c41', c2: '#f3dc8a', bg: '#f3ece6', desc: 'Gerçek deri, baş harf ya da kısa isim kabartmalı anahtarlık.' },
+  { id: 17, name: 'Fotoğraflı Ahşap Çerçeve 20x30', type: 'frame', price: 449.9, old: 549.9, reviews: 176, rating: 4.7, tags: ['foto', 'dekor', 'anne', 'baba', 'yildonumu', 'aile'], photo: true, c: '#a1887f', c2: '#4db6ac', bg: '#f4efe9', desc: 'Fotoğrafınızla birlikte, duvara asmaya hazır gönderilen ahşap çerçeve.' },
+  { id: 18, name: 'Sürpriz Hediye Kutusu', type: 'box', price: 849.9, old: 999.9, reviews: 142, rating: 4.8, tags: ['kutu', 'sevgili', 'dogumgunu', 'yilbasi', 'kadin'], free: true, custom: true, c: '#d6245f', c2: '#ffc93c', bg: '#fde7ee', desc: 'İçinde kişiye özel kupa, çikolata ve not kartı olan, kurdeleli hediye kutusu.' },
+  { id: 19, name: 'Kapsül Şişede Mini Puzzle', type: 'puzzle', price: 549.9, old: 649.9, reviews: 58, rating: 4.7, tags: ['sevgili', 'puzzle', 'foto'], isNew: true, photo: true, c: '#ec407a', c2: '#7e57c2', bg: '#f3e8fb', desc: 'Cam kapsül şişe içinde, fotoğrafınızdan yapılmış 54 parça mini puzzle.' },
+  { id: 20, name: 'Yılbaşı Esprili Çorap – Yeşil', type: 'socks', price: 349.9, old: 449.9, reviews: 41, rating: 4.5, tags: ['yilbasi', 'giyim', 'arkadas'], isNew: true, photo: true, c: '#2e7d4f', c2: '#e53950', bg: '#e6f4ea', desc: 'Yılbaşı desenli, fotoğraf baskılı esprili çorap.' },
+  { id: 21, name: 'Öğretmene Teşekkür Kupası', type: 'mug', price: 399.9, reviews: 34, rating: 4.8, tags: ['ogretmen', 'kupa'], isNew: true, custom: true, label: 'Öğretmenim', c: '#f9a825', c2: '#c2185b', bg: '#fff6dc', desc: 'Öğrencilerin isimleri ve teşekkür notu yazılan seramik kupa.' },
+  { id: 22, name: 'Babaya İsimli Deri Cüzdan', type: 'keychain', price: 899.9, old: 1049.9, reviews: 89, rating: 4.7, tags: ['baba', 'aksesuar', 'erkek'], free: true, custom: true, label: 'M', c: '#3e2723', c2: '#d9b85c', bg: '#efe7e1', desc: 'Gerçek deri cüzdan, iç kısmına isim ve tarih kazınır.' },
+  { id: 23, name: 'Kurumsal Kalem Seti (10 Adet)', type: 'pen', price: 1499.9, old: 1799.9, reviews: 27, rating: 4.6, tags: ['kurumsal', 'yeniis'], free: true, custom: true, label: 'Firma', c: '#263238', bg: '#eceff1', desc: 'Firma logonuz veya adınız baskılı 10 adet metal kalem.' },
+  { id: 24, name: 'Bebek Anı Çerçevesi', type: 'frame', price: 499.9, old: 599.9, reviews: 66, rating: 4.9, tags: ['cocuk', 'foto', 'anne', 'aile'], isNew: true, photo: true, c: '#90caf9', c2: '#f48fb1', bg: '#eaf4fd', desc: 'Doğum bilgileri ve ilk fotoğrafı için özel tasarım çerçeve.' }
+];
+
+// Menü: her öğenin "tag" değeri, ürünlerdeki tags alanıyla eşleşir.
+window.MENU = [
+  { t: 'Yılbaşı Hediyeleri', tag: 'yilbasi' },
+  { t: 'Sevgiliye', cols: [{ h: 'Sevgiliye özel', items: [['Sevgiliye hediye', 'sevgili'], ['Yıldönümü hediyesi', 'yildonumu'], ['Fotoğraflı hediyeler', 'foto'], ['Sürpriz kutular', 'kutu']] }] },
+  { t: 'Kime Hediye', cols: [
+    { h: 'Kadın', items: [['Anneye', 'anne'], ['Kadına', 'kadin'], ['Sevgiliye', 'sevgili']] },
+    { h: 'Erkek', items: [['Babaya', 'baba'], ['Erkeğe', 'erkek']] },
+    { h: 'Diğer', items: [['Arkadaşa', 'arkadas'], ['Çocuğa ve bebeğe', 'cocuk'], ['Öğretmene', 'ogretmen'], ['Aileye', 'aile']] }
+  ] },
+  { t: 'Ne Hediyesi', cols: [
+    { h: 'Özel günler', items: [['Doğum günü', 'dogumgunu'], ['Yıldönümü', 'yildonumu'], ['Yılbaşı', 'yilbasi']] },
+    { h: 'Yeni başlangıçlar', items: [['Yeni ev', 'yeniev'], ['Yeni iş', 'yeniis'], ['Kurumsal', 'kurumsal']] }
+  ] },
+  { t: 'Kategoriler', cols: [
+    { h: 'Ürünler', items: [['Kupa ve bardaklar', 'kupa'], ['Puzzle', 'puzzle'], ['Fotoğraf baskı ve çerçeve', 'foto'], ['Giyim', 'giyim']] },
+    { h: 'Daha fazlası', items: [['Aksesuar', 'aksesuar'], ['Çikolata', 'cikolata'], ['Dekorasyon', 'dekor'], ['Hediye kutusu', 'kutu']] }
+  ] },
+  { t: 'Tüm Ürünler', tag: 'all' },
+  { t: 'Fırsatlar', tag: 'firsat' }
+];
+
+window.OCCASIONS = [
+  { t: 'Yılbaşı', tag: 'yilbasi', p: { type: 'globe', c: '#c2185b' }, bg: '#e3f2fb' },
+  { t: 'Sevgili', tag: 'sevgili', p: { type: 'pillow', c: '#ec407a', c2: '#ad1457' }, bg: '#fde4ec' },
+  { t: 'Anneye', tag: 'anne', p: { type: 'frame', c: '#a1887f', c2: '#4db6ac' }, bg: '#f4efe9' },
+  { t: 'Babaya', tag: 'baba', p: { type: 'thermos', c: '#1f3a5f', c2: '#9fb3c8' }, bg: '#e8eef6' },
+  { t: 'Doğum günü', tag: 'dogumgunu', p: { type: 'box', c: '#d6245f', c2: '#ffc93c' }, bg: '#fff1e6' },
+  { t: 'Öğretmene', tag: 'ogretmen', p: { type: 'mug', c: '#f9a825', c2: '#c2185b' }, bg: '#fff6dc' },
+  { t: 'Fotoğraf baskı', tag: 'foto', p: { type: 'prints', c: '#26a69a', c2: '#ff8a65' }, bg: '#e6f6f4' },
+  { t: 'Kurumsal', tag: 'kurumsal', p: { type: 'pen', c: '#263238' }, bg: '#eceff1' }
+];
+
+window.SECTIONS = [
+  { t: 'En beğenilenler', tag: 'best' },
+  { t: 'Yılbaşı hediyeleri', tag: 'yilbasi' },
+  { promo: true },
+  { t: 'En yeniler', tag: 'new' },
+  { t: 'Sevgiliye hediye', tag: 'sevgili' },
+  { t: 'Fotoğraflı hediyeler', tag: 'foto' }
+];

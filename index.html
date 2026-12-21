@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armağanım – Kişiye özel hediyeler</title>
+<meta name="claude:search" content="Kişiye özel ve fotoğraflı hediyeler satan bir online hediye mağazası ana sayfası taslağı. Ziyaretçi açılır menüden kime ve hangi özel gün için hediye aradığını seçer, ürünlere isim yazıp fotoğraf ekler, favorilere ve sepete ekler. Beyaz zemin, mürdüm ve sarı renkler, çizimli ürün kartları; e-ticaret vitrini, hediye sitesi şablonu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<a class="announce" href="#" data-tag="yilbasi" data-title="Yılbaşı hediyeleri">Yılbaşı hediyeleri burada · 1.250 TL üzeri kargo bedava</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menüyü aç" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <a class="logo" href="#" id="logo">Armağan<span>ım</span></a>
+    <form class="search" id="search" role="search">
+      <input id="q" type="search" placeholder="Hediye, kişi veya özel gün ara" aria-label="Ara" autocomplete="off">
+      <button aria-label="Ara"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    </form>
+    <div class="actions">
+      <button class="icon-btn" id="favBtn" aria-label="Favorilerim">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-8.9-8.8C1.7 7.6 4 4.5 7.3 4.5c1.9 0 3.2 1 4.7 2.8 1.5-1.8 2.8-2.8 4.7-2.8 3.3 0 5.6 3.1 4.2 6.7C19 15.6 12 20 12 20z"/></svg>
+        <span class="lbl">Favoriler</span><b class="count" id="favCount">0</b>
+      </button>
+      <button class="icon-btn" id="cartBtn" aria-label="Sepetim">
+        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <span class="lbl">Sepetim</span><b class="count" id="cartCount">0</b>
+      </button>
+    </div>
+  </div>
+  <nav class="nav" id="nav" aria-label="Ana menü">
+    <ul class="wrap menu" id="menu"></ul>
+  </nav>
+</header>
+
+<main>
+  <div id="home">
+    <section class="hero" aria-label="Kampanyalar">
+      <div class="slides" id="slides"></div>
+      <div class="wrap hero-ctrl">
+        <button class="round" id="heroPrev" aria-label="Önceki">‹</button>
+        <div class="dots" id="dots"></div>
+        <button class="round" id="heroNext" aria-label="Sonraki">›</button>
+      </div>
+    </section>
+
+    <section class="wrap occasions" aria-label="Özel günler">
+      <div class="occ" id="occ"></div>
+    </section>
+
+    <div id="sections"></div>
+
+    <section class="perks">
+      <div class="wrap perks-in">
+        <div><svg viewBox="0 0 24 24"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><p><b>1.250 TL üzeri ücretsiz kargo</b>Türkiye'nin her yerine</p></div>
+        <div><svg viewBox="0 0 24 24"><path d="M3 10h18v4H3zM5 14h14v7H5zM12 10v11M12 10c-3-5-7-3-5-1 1 1 5 1 5 1zM12 10c3-5 7-3 5-1-1 1-5 1-5 1z"/></svg><p><b>Ücretsiz hediye paketi</b>Not kartıyla birlikte</p></div>
+        <div><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><p><b>Güvenli ödeme</b>256-bit SSL ile korunur</p></div>
+        <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><p><b>Hızlı üretim</b>1–3 iş gününde kargoda</p></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="wrap list" id="list" hidden>
+    <div class="list-head">
+      <button class="back" id="back">‹ Ana sayfa</button>
+      <h1 id="listTitle">Ürünler</h1>
+      <span class="muted" id="listCount"></span>
+      <label class="sort">Sırala
+        <select id="sort">
+          <option value="rec">Önerilen</option>
+          <option value="asc">Fiyat: düşükten yükseğe</option>
+          <option value="desc">Fiyat: yüksekten düşüğe</option>
+          <option value="rev">En çok yorum</option>
+          <option value="disc">En yüksek indirim</option>
+        </select>
+      </label>
+    </div>
+    <div class="grid" id="listGrid"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="logo" href="#">Armağan<span>ım</span></a>
+      <p>Sevdikleriniz için isim ve fotoğrafla kişiselleştirilen hediyeler.</p>
+      <form class="news" id="news">
+        <label for="newsMail">Kampanyalardan ilk siz haberdar olun</label>
+        <div><input id="newsMail" type="email" placeholder="E-posta adresiniz" required><button>Abone ol</button></div>
+      </form>
+    </div>
+    <div><h4>Yardım</h4><a href="#">Sipariş takibi</a><a href="#">Kargo ve teslimat</a><a href="#">İade ve değişim</a><a href="#">Sıkça sorulan sorular</a></div>
+    <div><h4>Kurumsal</h4><a href="#">Hakkımızda</a><a href="#">Kurumsal hediye</a><a href="#">Blog</a><a href="#">Gizlilik ve KVKK</a></div>
+    <div><h4>İletişim</h4><p id="contact"></p></div>
+  </div>
+  <div class="wrap foot-bottom">
+    <span>© 2026 Armağanım. Tüm hakları saklıdır.</span>
+    <span class="muted">Ürünler, fiyatlar ve iletişim bilgileri örnek içeriktir.</span>
+  </div>
+</footer>
+
+<div class="shade" id="shade" hidden></div>
+
+<aside class="drawer" id="drawer" aria-label="Sepetim" aria-hidden="true">
+  <div class="drawer-head"><h2>Sepetim</h2><button class="icon-btn" id="closeCart" aria-label="Kapat">✕</button></div>
+  <div class="ship" id="ship"></div>
+  <div class="lines" id="lines"></div>
+  <div class="sum" id="sum"></div>
+</aside>
+
+<dialog class="pd" id="pd"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
