@@ -1,5 +1,11 @@
 {
   "version": 1,
-  "include": ["/", "/index.html", "/api/*"],
+  "include": [
+    "/",
+    "/index.html",
+    "/yonetim",
+    "/yonetim.html",
+    "/api/*"
+  ],
   "exclude": []
 }
