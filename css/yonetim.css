@@ -164,10 +164,54 @@ ul.plain { list-style: none; margin: 0; padding: 0 }
 .spin { width: 28px; height: 28px; margin: 40px auto; border: 3px solid #e2523a33; border-top-color: var(--red); border-radius: 50%; animation: sp .8s linear infinite }
 @keyframes sp { to { transform: rotate(360deg) } }
 #print { display: none }
-@media (min-width: 900px) {
-  .tiles { grid-template-columns: repeat(4, 1fr) }
-  .nav, .savebar, .formbar { left: 50%; right: auto; transform: translateX(-50%); width: 760px }
-  .nav { border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0 }
+.nav .brand { display: none }
+.ptop .btn { margin-bottom: 12px }
+/* Masaüstü: solda sabit menü, geniş içerik, iki sütun */
+@media (min-width: 1000px) {
+  :root { --side: 232px }
+  #app { padding-left: var(--side) }
+  #app:has(.login) { padding-left: 0 }
+  .demo-bar { margin-left: calc(-1 * var(--side)); padding-left: var(--side) }
+  .top { height: 64px; padding: 0 24px 0 32px }
+  .top h1 { font-size: 21px }
+  main { max-width: 1240px; padding: 24px 32px 120px; margin: 0 auto }
+  .nav { top: 0; right: auto; width: var(--side); height: auto; display: flex; flex-direction: column; gap: 2px; padding: 0 12px 16px; border-top: 0; border-right: 1px solid var(--line) }
+  .nav .brand { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 10px; margin-bottom: 8px; font-size: 16px; border-bottom: 1px solid var(--line); margin-inline: -12px; padding-inline: 22px }
+  .nav .brand b { color: var(--red); font-weight: 500 }
+  .nav a { flex-direction: row; justify-content: flex-start; gap: 12px; height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; color: var(--ink) }
+  .nav a:hover { background: var(--bg) }
+  .nav a.on { background: #fdeeea; color: var(--red) }
+  .nav .dot { position: static; margin-left: auto }
+  .savebar, .formbar { left: var(--side); bottom: 0; padding: 12px 32px }
+  .formbar { justify-content: flex-end }
+  .formbar .btn { flex: none; min-width: 160px }
+  .toast { bottom: 88px; left: calc(50% + var(--side) / 2) }
+  .card { padding: 18px 20px; margin-bottom: 16px }
+  .btn, .ib, .lnk, .nav a, .chip, .orow, .seg button { cursor: pointer }
+  .chips { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible }
+  .tiles { grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px }
+  .tile { padding: 16px 18px }
+  .tile b { font-size: 26px }
+  /* özet */
+  main.v-ozet { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0 16px; align-items: start }
+  main.v-ozet > :not(section) { grid-column: 1 / -1 }
+  /* listeler */
+  #ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 0 12px }
+  .v-siparisler .search { max-width: 520px }
+  .grps { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 0 16px; align-items: start }
+  .v-baski .info { max-width: 940px }
+  .ptop { display: grid; grid-template-columns: 220px minmax(0, 520px); gap: 12px; align-items: start }
+  .ptop .btn { margin: 0 }
+  .plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 0 12px; align-items: start }
+  /* sipariş ayrıntısı ve ürün formu */
+  .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start }
+  .v-form .cols { display: block; max-width: 760px }
+  .v-detail .phs { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) }
+  .v-ayarlar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; align-items: start }
+  .login { margin-top: 14vh }
+}
+@media (min-width: 1280px) {
+  .v-form .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: none }
 }
 @media print {
   body { background: #fff }

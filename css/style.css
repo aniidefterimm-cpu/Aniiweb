@@ -62,7 +62,7 @@ svg { display: block }
 .menu > li > button { border: 0; background: none; padding: 16px 0; line-height: 20px; color: #011f2d; font-weight: 500; font-size: 14px; display: flex; gap: 6px; align-items: center; border-bottom: 2px solid transparent }
 .menu > li > button:hover, .menu > li:focus-within > button { color: var(--red); border-bottom-color: var(--red) }
 .menu .chev { display: none }
-.help-link { font-size: 14px; font-weight: 500; line-height: 20px; color: #011f2d; display: flex; align-items: center; gap: 6px; padding: 16px 0 }
+.help-link { flex: none; white-space: nowrap; font-size: 14px; font-weight: 500; line-height: 20px; color: #011f2d; display: flex; align-items: center; gap: 6px; padding: 16px 0 }
 .help-link::before { content: '?'; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 10px; display: grid; place-items: center }
 .menu > li { position: static }
 .mega { display: none; position: absolute; left: 0; top: 100%; width: min(982px, 100%); min-height: 250px; background: #fff; box-shadow: 0 12px 24px #0b2a3c26; padding: 24px; grid-template-columns: 230px minmax(0, 1fr); z-index: 5; border-radius: 0 0 4px 4px }
@@ -281,13 +281,13 @@ body.noscroll { overflow: hidden }
 .fcol nav a { display: block; font-size: 12px; color: #011821; padding: 0; margin-bottom: 13px; line-height: 1.2 }
 .foot a:hover { color: var(--red) }
 .fbrand { display: grid; justify-items: center; align-content: start; text-align: center }
-.stores { display: flex; gap: 8px; justify-self: start }
+.stores { display: flex; flex-wrap: wrap; gap: 8px; justify-self: start }
 .stores a { display: flex; align-items: center; gap: 6px; background: #000; color: #fff; border-radius: 5px; padding: 5px 10px; height: 36px; min-width: 120px }
 .stores a:hover { color: #fff; opacity: .85 }
 .stores .si { width: 22px; height: 22px; fill: #fff }
 .stores span { display: grid; font-size: 16px; line-height: 1; text-align: start; letter-spacing: -.2px }
 .stores small { font-size: 8px; letter-spacing: 0 }
-.social { display: flex; gap: 12px; margin: 24px 0 22px; justify-self: start }
+.social { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 22px; justify-self: start }
 .social a { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #cdd4d7; display: grid; place-items: center }
 .social svg { width: 22px; height: 22px }
 .social .ln { fill: none; stroke: #395160; stroke-width: 1.8 }
@@ -458,9 +458,19 @@ body.checkout .foot::after { content: 'Telif hakkı © 2026 Armağanım. Tüm ha
 .toast.show { transform: translate(-50%, 0); visibility: visible }
 
 /* Tablet ve telefon */
+@media (max-width: 1240px) {
+  .menu { gap: 18px }
+  .menu > li > button { font-size: 13px; white-space: nowrap }
+}
 @media (max-width: 1100px) {
-  .menu { gap: 20px }
+  .menu { gap: 12px }
   .search { margin-left: 10px }
+  .help-link { font-size: 0; gap: 0; padding-left: 8px }
+  .help-link::before { width: 18px; height: 18px; font-size: 12px }
+}
+@media (max-width: 1000px) {
+  .menu { gap: 9px }
+  .menu > li > button { font-size: 12.5px }
 }
 @media (max-width: 900px) {
   .menu-btn { display: grid; gap: 0; width: 39px; height: 35px; padding: 1.7px 3.4px }
@@ -763,10 +773,11 @@ body.cz-view:has(.cz-body.dark), .cz:has(.cz-body.dark) { background: #0f2a37 }
 .lbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 .lbtn.rmv { border: 0; padding: 0 6px }
 @media (min-width: 901px) {
-  .cz-body { padding: 24px 16px }
-  .cz-tiles { grid-template-columns: repeat(4, 1fr) }
+  .cz-body { padding: 32px 16px; max-width: 880px }
+  .cz-tiles { grid-template-columns: repeat(4, 1fr); gap: 24px 20px }
   .cz-opts { grid-template-columns: repeat(4, 1fr) }
-  .cz-foot { padding-inline: max(16px, calc(50% - 320px)) }
+  .cz-foot { padding-inline: max(16px, calc(50% - 440px)) }
+  .lside-foot { display: none }
   .cz-prev .mk { max-width: 520px }
   .cz-live .mk { max-width: 420px; margin: 0 auto }
   .cz-live { padding: 12px 0 }

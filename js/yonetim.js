@@ -94,12 +94,12 @@
   function logout(msg) { localStorage.removeItem('arm-admin'); sessionStorage.removeItem('arm-admin'); S = { ...S, key: '', orders: null, demo: false }; login(msg) }
 
   // ---------- çerçeve ----------
-  function frame(title, body, { tab, back } = {}) {
+  function frame(title, body, { tab, back, cls } = {}) {
     const todo = (S.orders || []).filter(o => ['yeni', 'basildi'].includes(stOf(o))).length, pr = printItems(false).length;
     app.innerHTML = `${S.demo ? '<div class="demo-bar">Örnek veriler · değişiklikler kaydedilmez</div>' : ''}
       <header class="top">${back ? `<button class="back" data-back="${back}">${ic('back')}Geri</button>` : ''}<h1>${title}</h1><button class="ib" id="rf" aria-label="Yenile">${ic('ref')}</button></header>
-      <main>${body}</main>
-      <nav class="nav">
+      <main class="${cls || 'v-' + tab}">${body}</main>
+      <nav class="nav"><div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e2523a" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>${esc(SHOP.name)} <b>yönetim</b></div>
         <a href="#ozet" class="${tab === 'ozet' ? 'on' : ''}">${ic('home')}Özet</a>
         <a href="#siparisler" class="${tab === 'siparisler' ? 'on' : ''}">${ic('box')}Siparişler${todo ? `<span class="dot">${todo}</span>` : ''}</a>
         <a href="#baski" class="${tab === 'baski' ? 'on' : ''}">${ic('printer')}Baskı${pr ? `<span class="dot">${pr}</span>` : ''}</a>
@@ -169,7 +169,7 @@
     const tel = (c.phone || '').replace(/\D/g, '').replace(/^0/, '90');
     const addr = `${c.name}\n${c.address}\n${c.district} / ${c.city}\n${c.phone}`;
     const printable = o.lines.some(l => (l.photos || []).length);
-    frame(esc(o.id), `
+    frame(esc(o.id), `<div class="cols"><div class="c1">
       <section class="card"><div class="ohead"><div><div class="muted small">${dt(o.created)}</div><div style="margin-top:4px">${pill(o)}</div></div><div class="tot">${tl(o.totals?.total)}</div></div>
         ${o.warning ? `<p class="warn">${esc(o.warning)}</p>` : ''}${o.reason && !isPaid ? `<p class="warn">${esc(o.reason)}</p>` : ''}</section>
       ${isPaid ? `<section class="card"><h2>Sipariş durumu</h2>
@@ -191,7 +191,7 @@
         </div></div>` }).join('')}
         <p class="prog" id="prog"></p>
         <div class="kv" style="margin-top:6px"><span>Ara toplam</span><span>${tl(o.totals?.sub)}</span>${+o.totals?.saving ? `<span>Kampanya indirimi</span><span>−${tl(o.totals.saving)}</span>` : ''}<span>Kargo</span><span>${+o.totals?.ship ? tl(o.totals.ship) : 'Bedava'}</span><span class="t">Toplam</span><span class="t">${tl(o.totals?.total)}</span></div></section>
-      <section class="card"><h2>Müşteri</h2>
+      </div><div class="c2"><section class="card"><h2>Müşteri</h2>
         <b>${esc(c.name)}</b><div class="small">${esc(c.phone)} · ${esc(c.email)}</div>
         <p style="margin:8px 0 0;white-space:pre-line">${esc(c.address)}\n${esc(c.district)} / ${esc(c.city)}</p>
         <div class="acts"><a class="btn gray sm" href="tel:${esc(c.phone)}">Ara</a><a class="btn gray sm" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(`Merhaba ${c.name}, ${SHOP.name} ${o.id} numaralı siparişiniz hakkında yazıyoruz.`)}">WhatsApp</a><button class="btn gray sm" data-copy="${esc(addr)}">Adresi kopyala</button></div>
@@ -200,7 +200,7 @@
       <section class="card"><h2>Kendi notunuz</h2><textarea class="inp" id="an" rows="3" placeholder="Yalnızca siz görürsünüz">${esc(o.adminNote || '')}</textarea><button class="btn gray sm" id="saveNote" style="margin-top:8px">Notu Kaydet</button></section>
       ${s.orderId ? `<section class="card"><h2>Shopier</h2><div class="kv"><span>Shopier sipariş no</span><span>${esc(s.orderId)}</span><span>Ödenen</span><span>${tl(s.paid)}</span><span>Ödeme</span><span>${s.installments ? 'Taksitli' : 'Tek çekim'}</span></div></section>` : ''}
       <section class="card"><h2>Geçmiş</h2><ul class="plain hist">${(o.history || []).map(([t, m]) => `<li><time>${dt(t)}</time>${esc(m)}</li>`).join('')}</ul></section>
-      <div class="acts"><button class="btn ghost" id="slip">Paket Fişi Yazdır</button>${!isPaid ? '<button class="btn gray" id="del">Siparişi Sil</button>' : ''}</div>`, { tab: 'siparisler', back: 'siparisler' });
+      <div class="acts"><button class="btn ghost" id="slip">Paket Fişi Yazdır</button>${!isPaid ? '<button class="btn gray" id="del">Siparişi Sil</button>' : ''}</div></div></div>`, { tab: 'siparisler', back: 'siparisler', cls: 'v-detail' });
 
     app.querySelectorAll('[data-st]').forEach(b => (b.onclick = () => { sh.state = b.dataset.st; vSiparis(id) }));
     const car = $('#car'), code = $('#code');
@@ -275,14 +275,14 @@
     const nTodo = printItems(false).length, nDone = printItems(true).length;
     frame('Baskı', `
       <div class="chips"><button class="chip${done ? '' : ' on'}" data-pv="todo">Basılacak<i>${nTodo}</i></button><button class="chip${done ? ' on' : ''}" data-pv="done">Basıldı (son 30 gün)<i>${nDone}</i></button></div>
-      ${!done && keys.length ? '<div class="info">Fotoğraflar <b>boyuta ve kâğıda göre</b> gruplandı. <b>Baskı dosyalarını indir</b>, her fotoğrafı baskı ölçüsünde ve 300 DPI hazırlar: polaroid çerçevesi, şerit düzeni ve A4 sticker sayfası dahil. Çok fotoğraflı gruplarda bilgisayardan indirmeniz önerilir.</div>' : ''}
-      ${keys.length ? keys.map((k, gi) => { const g = groups[k], sp = g[0].sp, total = g.reduce((a, x) => a + x.count, 0);
+      ${!done && keys.length ? '<div class="info">Fotoğraflar <b>boyuta ve kâğıda göre</b> gruplandı. <b>Dosyaları İndir</b>, her fotoğrafı baskı ölçüsünde ve 300 DPI hazırlar: polaroid çerçevesi, şerit düzeni ve A4 sticker sayfası dahil. Çok fotoğraflı gruplarda bilgisayardan indirmeniz önerilir.</div>' : ''}
+      ${keys.length ? '<div class="grps">' + keys.map((k, gi) => { const g = groups[k], sp = g[0].sp, total = g.reduce((a, x) => a + x.count, 0);
         return `<section class="card grp"><h2><span>${esc(sp ? sp.label : 'Ölçüsü tanımsız')}${g[0].paper ? ' · ' + esc(g[0].paper) : ''}</span><small>${total} baskı</small></h2>
           <div class="size">${sp ? `${kindName[sp.kind] || ''} · ${String(sp.w).replace('.', ',')} x ${String(sp.h).replace('.', ',')} cm` : 'Ürüne baskı ölçüsü girilmemiş; fotoğraflar olduğu gibi indirilir.'} · ${new Set(g.map(x => x.o.id)).size} sipariş</div>
           ${g.map(x => { const id = x.o.id + ':' + x.i; return `<label class="pitem"><input type="checkbox" data-it="${id}" ${S.unchecked.has(id) ? '' : 'checked'}>
             <span><a href="#siparis/${x.o.id}"><b>${esc(x.o.id)}</b></a> · ${esc(x.o.customer?.name)}<small>${esc(x.l.title)} · ${dt(x.o.paidAt || x.o.created)}${done ? ' · basıldı ' + dt(x.l.printedAt) : ''}</small></span><span class="n">${x.count} adet</span></label>` }).join('')}
           <div class="acts">${done ? `<button class="btn gray sm" data-undo="${gi}">Basılmadı'ya geri al</button>` : `<button class="btn ghost sm" data-dl="${gi}">Dosyaları İndir</button><button class="btn dark sm" data-mk="${gi}">Basıldı İşaretle</button>`}</div>
-          <p class="prog" id="prog${gi}"></p></section>` }).join('') : `<p class="empty">${done ? 'Son 30 günde basılan fotoğraf yok.' : 'Basılacak fotoğraf yok.'}</p>`}`, { tab: 'baski' });
+          <p class="prog" id="prog${gi}"></p></section>` }).join('') + '</div>' : `<p class="empty">${done ? 'Son 30 günde basılan fotoğraf yok.' : 'Basılacak fotoğraf yok.'}</p>`}`, { tab: 'baski' });
     app.querySelectorAll('[data-pv]').forEach(b => (b.onclick = () => { S.pview = b.dataset.pv; vBaski() }));
     app.querySelectorAll('[data-it]').forEach(c => (c.onchange = () => (c.checked ? S.unchecked.delete(c.dataset.it) : S.unchecked.add(c.dataset.it))));
     const sel = gi => groups[keys[gi]].filter(x => !S.unchecked.has(x.o.id + ':' + x.i));
@@ -418,14 +418,14 @@
     const cnt = k => ids.filter(id => (k === 'new' ? id >= 1000 : k === 'chg' ? !!S.ov.p[id] : stateOf(id) === k)).length;
     const nd = ids.filter(changed).length;
     frame('Ürünler', `
-      <a class="btn wide" href="#urun/yeni" style="margin-bottom:12px">${ic('plus')}Yeni Ürün Ekle</a>
-      <div class="search">${ic('search')}<input class="inp" id="pq" type="search" placeholder="Ürün ara" value="${esc(S.pq)}"></div>
+      <div class="ptop"><a class="btn wide" href="#urun/yeni">${ic('plus')}Yeni Ürün Ekle</a>
+      <div class="search">${ic('search')}<input class="inp" id="pq" type="search" placeholder="Ürün ara" value="${esc(S.pq)}"></div></div>
       <div class="chips">${[['all', 'Tümü', ids.length], ['new', 'Eklediklerim', cnt('new')], ['sale', 'Satışta', cnt('sale')], ['out', 'Tükendi', cnt('out')], ['hidden', 'Gizli', cnt('hidden')], ['chg', 'Değiştirilen', cnt('chg')]].map(([k, t, n]) => `<button class="chip${S.pf === k ? ' on' : ''}" data-pf="${k}">${t}<i>${n}</i></button>`).join('')}</div>
-      ${list.map(id => { const p = pOf(id), st = stateOf(id); return `<div class="prow${changed(id) ? ' dirty' : ''}${st === 'hidden' ? ' hid' : ''}" data-id="${id}">
+      <div class="plist">${list.map(id => { const p = pOf(id), st = stateOf(id); return `<div class="prow${changed(id) ? ' dirty' : ''}${st === 'hidden' ? ' hid' : ''}" data-id="${id}">
         <span class="th" style="--bg-p:${p.bg}">${art(p)}</span><a class="nm" href="#urun/${id}">${esc(p.name)}<small>#${id}${id >= 1000 ? ' · eklendi' : ''} · ${esc((p.tags || []).map(t => SHORTN[t] || t).slice(0, 3).join(', '))}</small></a><a class="ed" href="#urun/${id}">Düzenle</a>
         <div class="pctl"><label>Fiyat (TL)<input class="inp" data-k="price" inputmode="decimal" value="${num(p.price)}"></label>
           <label>Eski fiyat<input class="inp" data-k="old" inputmode="decimal" placeholder="yok" value="${num(p.old)}"></label>
-          <label>Durum<select class="inp" data-k="state">${[['sale', 'Satışta'], ['out', 'Tükendi'], ['hidden', 'Gizli']].map(([v, t]) => `<option value="${v}"${st === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></div>` }).join('') || '<p class="empty">Ürün bulunamadı.</p>'}
+          <label>Durum<select class="inp" data-k="state">${[['sale', 'Satışta'], ['out', 'Tükendi'], ['hidden', 'Gizli']].map(([v, t]) => `<option value="${v}"${st === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div></div>` }).join('') || '<p class="empty">Ürün bulunamadı.</p>'}</div>
       <p class="muted small">Eski fiyat yazılırsa üzeri çizili gösterilir. "Gizli" ürünler sitede görünmez; "Tükendi" ürünler görünür ama satın alınamaz. Ad, açıklama, kategori, fotoğraf ve kişiselleştirme için <b>Düzenle</b>'ye dokunun.</p>
       ${nd ? `<div class="savebar"><span><b>${nd}</b> üründe değişiklik</span><button class="btn gray sm" id="undo">Vazgeç</button><button class="btn sm" id="psave">Kaydet</button></div>` : ''}`, { tab: 'urunler' });
     $('#pq').oninput = e => { S.pq = e.target.value; const p = e.target.selectionStart; vUrunler(); const i = $('#pq'); i.focus(); i.setSelectionRange(p, p) };
@@ -488,7 +488,7 @@
     const sizeVal = f.print.w ? `${f.print.w}x${f.print.h}|${f.print.kind}|${f.ratio}` : '';
     const prevP = () => ({ ...fromForm(f), name: f.name, imgs: f.imgs, label: f.label || undefined });
     frame(id !== null ? 'Ürünü Düzenle' : 'Yeni Ürün', `
-      <section class="card"><h2>Önizleme ${id !== null ? `<a href="index.html#urun-${id}" target="_blank" rel="noopener">Sitede gör</a>` : ''}</h2>
+      <div class="cols"><div class="c1"><section class="card"><h2>Önizleme ${id !== null ? `<a href="index.html#urun-${id}" target="_blank" rel="noopener">Sitede gör</a>` : ''}</h2>
         <div class="prev"><span class="th" id="pv" style="--bg-p:${f.bg}">${art(prevP())}</span><div><b>${esc(f.name || 'Ürün adı')}</b><div>${f.price ? tl(dec(f.price)) : ''} ${f.old ? `<s class="muted small">${tl(dec(f.old))}</s>` : ''}</div><div class="small muted">${esc(KINDS.find(k => k[0] === f.kind)[1])}${id !== null ? ' · #' + id : ''}</div></div></div></section>
       <section class="card"><h2>Temel bilgiler</h2>
         ${fld('name', 'Ürün adı', 'maxlength="120"')}
@@ -510,7 +510,7 @@
         <label class="fld"><span>Kampanya</span><select data-f="camp"><option value="">Yok</option>${Object.entries(CAMPAIGNS).map(([k, c]) => `<option value="${k}"${f.camp === k ? ' selected' : ''}>${c.label}</option>`).join('')}</select></label>
         <label class="chk"><input type="checkbox" data-f="free" ${f.free ? 'checked' : ''}> Kargo bedava</label>
         <label class="chk"><input type="checkbox" data-f="isNew" ${f.isNew ? 'checked' : ''}> "Yeni" etiketi göster</label></section>
-      <section class="card"><h2>Kişiselleştirme</h2>
+      </div><div class="c2"><section class="card"><h2>Kişiselleştirme</h2>
         <div class="seg" style="--n:5">${KINDS.map(([k, t]) => `<button data-kind="${k}" class="${f.kind === k ? 'on' : ''}">${t}</button>`).join('')}</div>
         <p class="muted small" style="margin:6px 0 0">${KINDS.find(k => k[0] === f.kind)[2]}</p>
         ${cu ? `${fld('field', f.kind === 'mektup' ? 'Alıcı adı alanının başlığı' : 'İsim alanının başlığı', 'maxlength="60" placeholder="ör. Kapağa yazılacak isim"')}${fld('label', 'Örnek isim (çizimde görünür)', 'maxlength="30" placeholder="ör. Anılarımız"')}` : ''}
@@ -530,8 +530,8 @@
           ${o.v.map((v, vi) => `<div class="optv${o.color ? ' color' : ''}"><input class="inp" data-ov="${gi}:${vi}:0" placeholder="${o.color ? 'Renk adı' : 'Değer (ör. Mat)'}" value="${esc(v[0])}">${o.color ? `<input type="color" data-ov="${gi}:${vi}:1" value="${esc(/^#[0-9a-f]{6}$/i.test(v[1]) ? v[1] : '#cccccc')}">` : `<input class="inp" data-ov="${gi}:${vi}:1" placeholder="Açıklama (isteğe bağlı)" value="${esc(v[1] || '')}">`}<button class="rm" data-rmv="${gi}:${vi}" aria-label="Sil">×</button></div>`).join('')}
           <button class="lnk" data-addv="${gi}" style="margin-top:8px">+ Değer ekle</button></div>`).join('')}</section>
       ${id !== null ? `<div class="acts"><a class="btn gray" href="#urun/kopya-${id}">Kopyasını Oluştur</a>${id >= 1000 ? '<button class="btn gray" id="delP">Ürünü Sil</button>' : ''}</div>` : ''}
-      <p class="err" id="ferr"></p>
-      <div class="formbar"><a class="btn gray" href="#urunler">Vazgeç</a><button class="btn" id="fsave">${id !== null ? 'Kaydet' : 'Ürünü Ekle'}</button></div>`, { tab: 'urunler', back: 'urunler' });
+      <p class="err" id="ferr"></p></div></div>
+      <div class="formbar"><a class="btn gray" href="#urunler">Vazgeç</a><button class="btn" id="fsave">${id !== null ? 'Kaydet' : 'Ürünü Ekle'}</button></div>`, { tab: 'urunler', back: 'urunler', cls: 'v-form' });
 
     const rerender = () => { const y = scrollY; vUrun(ref); scrollTo(0, y) };
     const live = () => { const pv = $('#pv'); pv.style.setProperty('--bg-p', f.bg); pv.innerHTML = art(prevP()) };
