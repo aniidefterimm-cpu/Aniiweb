@@ -190,10 +190,27 @@ window.OCCASIONS = [
   { t: 'Mail Club', tag: 'mailclub', p: { type: 'club', c: '#1f6b45', c2: '#f2b84b' } }
 ];
 
-// Ana sayfa bölümleri (sırasıyla). kind: grid (ızgara), row (kaydırmalı), banner (tanıtım kartı), reels (Keşfet videoları)
+// Ana sayfanın en üstündeki banner slider. Sırasıyla döner (5 saniyede bir), parmakla kaydırılabilir.
+//   kicker: küçük üst yazı, t: başlık, p: açıklama, btn: düğme yazısı, tag: tıklanınca açılacak kategori
+//   bg / fg: zemin ve yazı rengi, art: sağdaki çizimler (en fazla 3; ürün çizim türleri, renkler ve üstündeki yazı)
+//   Kendi banner görselinizi kullanmak için: img: 'img/banner1.jpg' (masaüstü, ör. 1180x340), imgM: 'img/banner1-m.jpg' (telefon, ör. 750x450).
+//   img verilirse yazılar ve çizimler yerine yalnızca görsel gösterilir (başlık t yine ekran okuyucular için yazılmalı).
+window.SLIDES = [
+  { kicker: 'Yılbaşı koleksiyonu', t: 'Yeni yılın ilk sayfası', p: '2027 anı defterleri, yılbaşı stickerları ve hediyelik setler burada.', btn: 'Koleksiyonu Gör', tag: 'yilbasi', bg: '#1f5a3f', fg: '#fff',
+    art: [{ type: 'journal', c: '#2f7d55', c2: '#f2c14e', label: '2027' }, { type: 'stickers', c: '#e2453c', c2: '#f2c14e' }, { type: 'set', c: '#e2453c', c2: '#f2c14e' }] },
+  { kicker: 'Polaroid baskı', t: 'Telefonundaki anılar elinde olsun', p: 'Fotoğraflarını yükle, kırp, onayla. Polaroid baskıların 1–3 iş gününde kargoda.', btn: 'Hemen Bastır', tag: 'polaroid', title: 'Polaroid Baskı', bg: '#fde8df', fg: '#0b2a3c',
+    art: [{ type: 'polaroid', c: '#e24c3b', c2: '#1f6b45' }, { type: 'prints', c: '#1f6b45', c2: '#e24c3b' }, { type: 'strip', c: '#0b2a3c', c2: '#f2b84b' }] },
+  { kicker: 'Kişiye özel', t: 'Kapağında senin adın yazsın', p: 'İsimli kapak, kalın krem sayfalar ve fotoğraf köşeleriyle anı defterleri.', btn: 'Anı Defterlerini Keşfet', tag: 'defter', bg: '#f6efe4', fg: '#0b2a3c',
+    art: [{ type: 'journal', c: '#d6245f', c2: '#ffc0d3', label: 'Defne' }, { type: 'washi', c: '#f08fa8', c2: '#7cc6b8' }, { type: 'pattern', c: '#1f6b45', c2: '#efe3d6' }] },
+  { kicker: 'Mail Club', t: 'Her ay kapına bir zarf', p: 'Mektup, sticker ve desenli kâğıtlarla dolu sürpriz zarf her ay posta kutunda.', btn: 'Mail Club\'a Katıl', tag: 'mailclub', bg: '#0b2a3c', fg: '#fff',
+    art: [{ type: 'club', c: '#e2453c', c2: '#f2b84b', label: 'Zeynep' }, { type: 'postcard', c: '#7cc6b8', c2: '#f2b84b' }, { type: 'seal', c: '#b3261e', c2: '#f2c14e' }] }
+];
+
+// Ana sayfa bölümleri (sırasıyla). kind: grid (ızgara), row (kaydırmalı), banner (tanıtım kartı), reels (Keşfet videoları), tiles (kategori kartları, OCCASIONS)
 // banner key: defter, mailclub, mektup ya da yilbasi (çizimi ve rengi belirler)
 window.SECTIONS = [
   { kind: 'grid', t: 'En Beğenilenler', tag: 'best', limit: 12 },
+  { kind: 'tiles' },
   { kind: 'row', t: 'Yılbaşı Koleksiyonu', tag: 'yilbasi' },
   { kind: 'banner', key: 'defter', t: 'Anılarını Biriktir', p: 'Kapağında adın yazan bir defter, içinde en güzel fotoğrafların 📒 Kişiye özel anı defterleri burada.', btn: 'Anı Defterlerini Keşfet', tag: 'defter' },
   { kind: 'grid', t: 'En Yeniler', tag: 'new', limit: 8 },

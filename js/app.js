@@ -144,7 +144,34 @@
   });
 
   // ---------- Ana sayfa ----------
-  $('#tiles').innerHTML = OCCASIONS.map(o => `<button class="tile" data-tag="${o.tag}" data-title="${o.title || TAGN[o.tag] || o.t}"><span class="ill">${sparkle}${art(o.p, '')}</span><span>${o.t}</span></button>`).join('');
+  const tilesHtml = OCCASIONS.map(o => `<button class="tile" data-tag="${o.tag}" data-title="${o.title || TAGN[o.tag] || o.t}"><span class="ill">${sparkle}${art(o.p, '')}</span><span>${o.t}</span></button>`).join('');
+  // Banner slider (SLIDES, js/data.js)
+  (function hero() {
+    const S = window.SLIDES || [], el = $('#hero');
+    if (!S.length) { el.hidden = true; return }
+    el.innerHTML = `<div class="wrap hero-in"><div class="hero-track" id="heroTrack">${S.map((s, i) => {
+      const a = `data-tag="${s.tag}" data-title="${esc(s.title || TAGN[s.tag] || s.t)}" aria-roledescription="slide" aria-label="${i + 1} / ${S.length}: ${esc(s.t)}"`;
+      if (s.img) return `<button class="slide pic" ${a}><picture>${s.imgM ? `<source media="(max-width: 900px)" srcset="${esc(s.imgM)}">` : ''}<img src="${esc(s.img)}" alt="${esc(s.t)}"${i ? ' loading="lazy"' : ''}></picture></button>`;
+      return `<button class="slide" ${a} style="--sb:${s.bg};--si:${s.fg}"><span class="s-txt">${s.kicker ? `<small>${esc(s.kicker)}</small>` : ''}<span class="s-h">${esc(s.t)}</span>${s.p ? `<span class="s-p">${esc(s.p)}</span>` : ''}${s.btn ? `<span class="s-btn">${esc(s.btn)}</span>` : ''}</span>
+        <span class="s-art" aria-hidden="true">${sparkle}${(s.art || []).slice(0, 3).map((x, k) => `<span class="a a${k}">${art(x, x.label || '')}</span>`).join('')}</span></button>`;
+    }).join('')}</div>
+      ${S.length > 1 ? `<button class="h-nav prev" data-hs="-1" aria-label="Önceki"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><button class="h-nav next" data-hs="1" aria-label="Sonraki"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="h-dots">${S.map((s, i) => `<button data-hd="${i}" aria-label="${i + 1}. banner"${i ? '' : ' class="on" aria-current="true"'}></button>`).join('')}</div>` : ''}</div>`;
+    if (S.length < 2) return;
+    const tr = $('#heroTrack'), dots = [...el.querySelectorAll('[data-hd]')];
+    let cur = 0, idle = 0;
+    const to = i => { cur = (i + S.length) % S.length; tr.scrollTo({ left: cur * tr.clientWidth, behavior: 'smooth' }) };
+    tr.addEventListener('scroll', () => {
+      const i = Math.round(tr.scrollLeft / tr.clientWidth);
+      if (i === cur && dots[i].classList.contains('on')) return;
+      cur = i; dots.forEach((d, k) => { d.classList.toggle('on', k === i); k === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current') });
+    }, { passive: true });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-hs],[data-hd]'); if (!b) return; idle = Date.now(); to(b.dataset.hd ? +b.dataset.hd : cur + +b.dataset.hs) });
+    ['pointerdown', 'touchstart', 'wheel'].forEach(t => tr.addEventListener(t, () => (idle = Date.now()), { passive: true }));
+    addEventListener('resize', () => tr.scrollTo({ left: cur * tr.clientWidth }));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setInterval(() => { if (document.hidden || $('#home').hidden || Date.now() - idle < 8000 || el.matches(':hover')) return; to(cur + 1) }, 5000);
+  })();
   const shown = {};
   const secHead = (t, tag, arrows) => `<div class="sec-head"><h2>${t}</h2>${tag ? `<button class="all" data-tag="${tag}" data-title="${t}">Tümü</button>` : ''}${arrows ? '<div class="arrows"><button data-scroll="-1" aria-label="Geri">‹</button><button data-scroll="1" aria-label="İleri">›</button></div>' : ''}</div>`;
   function renderHome() {
@@ -154,6 +181,7 @@
           <div class="banner-txt"><h2>${s.t}</h2><p>${s.p}</p><button class="btn" data-tag="${s.tag}" data-title="${s.t}">${s.btn}</button></div>
           <div class="card-img">${bannerArt(s.key)}</div></div></section><div class="wrap hr-wrap"><hr class="hr"></div>`;
       }
+      if (s.kind === 'tiles') return `<section class="wrap tiles" aria-label="Kategoriler">${tilesHtml}</section>`;
       if (s.kind === 'reels') {
         return `<section class="wrap sec">${secHead(s.t, '', true)}<div class="row reels-row">${REELS.map((r, k) => { const p = byId(r.id); return `<button class="reel" data-reel="${k}" aria-label="Videoyu oynat: ${esc(r.text)}">${reelPoster(p)}<span class="play"></span><span class="cap">${esc(r.text)}</span></button>` }).join('')}</div></section>`;
       }
