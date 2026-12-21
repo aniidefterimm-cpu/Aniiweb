@@ -44,7 +44,13 @@ window.PRODUCTS = [
   { id: 21, name: 'Öğretmene Teşekkür Kupası', type: 'mug', price: 399.9, reviews: 34, rating: 4.8, tags: ['ogretmen', 'kupa'], isNew: true, custom: true, label: 'Öğretmenim', c: '#f9a825', c2: '#c2185b', bg: '#fff6dc', desc: 'Öğrencilerin isimleri ve teşekkür notu yazılan seramik kupa.' },
   { id: 22, name: 'Babaya İsimli Deri Cüzdan', type: 'keychain', price: 899.9, old: 1049.9, reviews: 89, rating: 4.7, tags: ['baba', 'aksesuar', 'erkek'], free: true, custom: true, label: 'M', c: '#3e2723', c2: '#d9b85c', bg: '#efe7e1', desc: 'Gerçek deri cüzdan, iç kısmına isim ve tarih kazınır.' },
   { id: 23, name: 'Kurumsal Kalem Seti (10 Adet)', type: 'pen', price: 1499.9, old: 1799.9, reviews: 27, rating: 4.6, tags: ['kurumsal', 'yeniis'], free: true, custom: true, label: 'Firma', c: '#263238', bg: '#eceff1', desc: 'Firma logonuz veya adınız baskılı 10 adet metal kalem.' },
-  { id: 24, name: 'Bebek Anı Çerçevesi', type: 'frame', price: 499.9, old: 599.9, reviews: 66, rating: 4.9, tags: ['cocuk', 'foto', 'anne', 'aile'], isNew: true, photo: true, c: '#90caf9', c2: '#f48fb1', bg: '#eaf4fd', desc: 'Doğum bilgileri ve ilk fotoğrafı için özel tasarım çerçeve.' }
+  { id: 24, name: 'Bebek Anı Çerçevesi', type: 'frame', price: 499.9, old: 599.9, reviews: 66, rating: 4.9, tags: ['cocuk', 'foto', 'anne', 'aile'], isNew: true, photo: true, c: '#90caf9', c2: '#f48fb1', bg: '#eaf4fd', desc: 'Doğum bilgileri ve ilk fotoğrafı için özel tasarım çerçeve.' },
+  { id: 25, name: 'Fotoğraf Baskılı Renkli Sihirli Kupa', type: 'mug', price: 424.9, old: 474.9, reviews: 371, rating: 4.8, tags: ['kupa', 'foto', 'arkadas', 'sevgili'], camp: '2y30', photo: true, custom: true, label: 'Biz', c: '#e24c3b', c2: '#fff', bg: '#fbe9e6', desc: 'İçine sıcak içecek koyunca renklenen, fotoğraf baskılı sihirli kupa.' },
+  { id: 26, name: 'Film Şeridi Tasarımlı Fotoğraflı Kupa', type: 'mug', price: 299.9, old: 349.9, reviews: 113, rating: 4.7, tags: ['kupa', 'foto', 'sevgili'], photo: true, c: '#1d1d24', c2: '#f2b84b', bg: '#f3efe9', desc: 'Üç fotoğrafınızı film şeridi tasarımıyla taşıyan porselen kupa.' },
+  { id: 27, name: 'Fotoğraf Baskılı Porselen Kupa', type: 'mug', price: 299.9, old: 349.9, reviews: 200, rating: 4.7, tags: ['kupa', 'foto', 'anne', 'baba'], photo: true, c: '#f4f1ec', c2: '#e24c3b', bg: '#eaf2ee', desc: 'Beyaz porselen kupaya yüksek çözünürlüklü fotoğraf baskısı.' },
+  { id: 28, name: 'İsim ve Anlamı Yazılı Kupa', type: 'mug', price: 299.9, old: 349.9, reviews: 89, rating: 4.8, tags: ['kupa', 'arkadas', 'dogumgunu', 'kadin', 'erkek'], custom: true, label: 'Deniz', c: '#1f6b45', c2: '#f2b84b', bg: '#e8f2ec', desc: 'Kişinin ismi ve isminin anlamı yazılan kupa.' },
+  { id: 29, name: 'Kişiye Özel 500 Parça Puzzle', type: 'puzzle', price: 949.9, old: 1049.9, reviews: 142, rating: 4.7, tags: ['puzzle', 'foto', 'aile', 'cocuk'], photo: true, c: '#1f6b45', c2: '#f2b84b', bg: '#eef4ea', desc: 'Kendi fotoğrafınızdan 500 parça puzzle, kutusuyla birlikte.' },
+  { id: 30, name: 'Çerçeveli Fotoğraf Puzzle 120 Parça', type: 'puzzle', price: 699.9, old: 799.9, reviews: 61, rating: 4.6, tags: ['puzzle', 'foto', 'sevgili', 'dekor'], photo: true, isNew: true, c: '#e24c3b', c2: '#0b2a3c', bg: '#fbe9e6', desc: 'Tamamlandığında ahşap çerçevesiyle duvara asılabilen puzzle.' }
 ];
 
 // Menü: her öğenin "tag" değeri, ürünlerdeki tags alanıyla eşleşir.
@@ -68,22 +74,34 @@ window.MENU = [
   { t: 'Fırsatlar', tag: 'firsat' }
 ];
 
+// Ana sayfadaki kategori kutucukları
 window.OCCASIONS = [
-  { t: 'Yılbaşı', tag: 'yilbasi', p: { type: 'globe', c: '#c2185b' }, bg: '#e3f2fb' },
-  { t: 'Sevgili', tag: 'sevgili', p: { type: 'pillow', c: '#ec407a', c2: '#ad1457' }, bg: '#fde4ec' },
-  { t: 'Anneye', tag: 'anne', p: { type: 'frame', c: '#a1887f', c2: '#4db6ac' }, bg: '#f4efe9' },
-  { t: 'Babaya', tag: 'baba', p: { type: 'thermos', c: '#1f3a5f', c2: '#9fb3c8' }, bg: '#e8eef6' },
-  { t: 'Doğum günü', tag: 'dogumgunu', p: { type: 'box', c: '#d6245f', c2: '#ffc93c' }, bg: '#fff1e6' },
-  { t: 'Öğretmene', tag: 'ogretmen', p: { type: 'mug', c: '#f9a825', c2: '#c2185b' }, bg: '#fff6dc' },
-  { t: 'Fotoğraf baskı', tag: 'foto', p: { type: 'prints', c: '#26a69a', c2: '#ff8a65' }, bg: '#e6f6f4' },
-  { t: 'Kurumsal', tag: 'kurumsal', p: { type: 'pen', c: '#263238' }, bg: '#eceff1' }
+  { t: 'Yılbaşı', tag: 'yilbasi', p: { type: 'magnet', c: '#e24c3b', c2: '#f2b84b' } },
+  { t: 'Yılbaşı Sürprizleri', tag: 'kutu', p: { type: 'box', c: '#e24c3b', c2: '#1f6b45' } },
+  { t: 'Sevgili', tag: 'sevgili', p: { type: 'frame', c: '#efe3d6', c2: '#e24c3b' } },
+  { t: 'Arkadaş', tag: 'arkadas', p: { type: 'mug', c: '#1f6b45', c2: '#fff' } },
+  { t: 'Doğum Günü', tag: 'dogumgunu', p: { type: 'chocolate', c: '#e24c3b', c2: '#f2b84b' } },
+  { t: 'Hediye Kutusu', tag: 'kutu', p: { type: 'box', c: '#1f6b45', c2: '#e24c3b' } },
+  { t: 'Kurumsal', tag: 'kurumsal', p: { type: 'pen', c: '#1f6b45' } },
+  { t: 'Fotoğraf Baskı', tag: 'foto', p: { type: 'prints', c: '#1f6b45', c2: '#e24c3b' } }
 ];
 
+// Hediye bulucu: önce "Kime", sonra "Ne Hediyesi" seçilir
+window.FINDER = {
+  who: [['sevgili', 'Sevgiliye'], ['anne', 'Anneye'], ['baba', 'Babaya'], ['kadin', 'Kadına'], ['erkek', 'Erkeğe'], ['arkadas', 'Arkadaşa'], ['cocuk', 'Çocuğa / Bebeğe'], ['ogretmen', 'Öğretmene'], ['kurumsal', 'İş arkadaşına']],
+  what: [['dogumgunu', 'Doğum Günü'], ['yildonumu', 'Yıldönümü'], ['yilbasi', 'Yılbaşı'], ['yeniev', 'Yeni Ev'], ['yeniis', 'Yeni İş'], ['', 'Fark etmez']]
+};
+
+// Ana sayfa bölümleri (sırasıyla). kind: grid (ızgara), row (kaydırmalı), banner (tanıtım bandı)
 window.SECTIONS = [
-  { t: 'En beğenilenler', tag: 'best' },
-  { t: 'Yılbaşı hediyeleri', tag: 'yilbasi' },
-  { promo: true },
-  { t: 'En yeniler', tag: 'new' },
-  { t: 'Sevgiliye hediye', tag: 'sevgili' },
-  { t: 'Fotoğraflı hediyeler', tag: 'foto' }
+  { kind: 'grid', t: 'En Beğenilenler', tag: 'best', limit: 12 },
+  { kind: 'row', t: 'Yılbaşı Hediyeleri', tag: 'yilbasi' },
+  { kind: 'banner', theme: 'navy', t: 'Yılbaşı Hediyeleri', p: 'Ağacın altına isme özel bir sürpriz bırakın. Her bütçeye uygun kişiye özel yılbaşı hediyeleri burada.', btn: 'Yılbaşı Hediyeleri', tag: 'yilbasi', art: 'magnet' },
+  { kind: 'grid', t: 'En Yeniler', tag: 'new', limit: 8 },
+  { kind: 'row', t: 'Senin İçin Seçtiklerimiz', tag: 'custom', buttons: true },
+  { kind: 'grid', t: 'Fotoğraf Baskıları', tag: 'foto', limit: 8 },
+  { kind: 'banner', theme: 'pink', t: 'Sevgiliye Hediye', p: 'Ortak fotoğrafınızla hazırlanan puzzle, yastık ve gazetelerle kalbini kazanın.', btn: 'Hemen Şimdi İncele', tag: 'sevgili', art: 'pillow' },
+  { kind: 'row', t: 'Kupa ve Bardaklar', tag: 'kupa' },
+  { kind: 'row', t: 'Kişiye Özel Puzzle', tag: 'puzzle' },
+  { kind: 'banner', theme: 'navy', t: 'Doğum Günü Sürprizini Özel Hissettir', p: 'Yaşına ve zevkine göre seçilmiş, isimle hazırlanan doğum günü hediyeleri.', btn: 'Doğum Günü Hediyelerini Keşfet', tag: 'dogumgunu', art: 'box' }
 ];
