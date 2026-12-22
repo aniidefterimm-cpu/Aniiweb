@@ -15,7 +15,7 @@
 //  GET /api/gorsel/urun/:dosya      Panelden yüklenen ürün fotoğrafları (herkese açık)
 //
 // Gerekenler (Cloudflare Pages > Settings):
-//  Ortam değişkenleri: SHOPIER_PAT (gizli), ADMIN_KEY (gizli). İsteğe bağlı: SHOPIER_API (varsayılan https://api.shopier.com/v1),
+//  Ortam değişkenleri: SHOPIER_PAT ya da SHOPIER_TOKEN (gizli), ADMIN_KEY (gizli). İsteğe bağlı: SHOPIER_API (varsayılan https://api.shopier.com/v1),
 //  PAY_TIMEOUT_MIN (ödeme bekleme süresi, varsayılan data.js'teki SHOP.payTimeoutMin)
 //  Bağlantılar: KV ad alanı ORDERS, R2 kovası PHOTOS
 import { PRODUCTS, SHOP, CAMPAIGNS, cartTotals, applyCatalog } from '../../server/shop.js';
@@ -150,11 +150,12 @@ async function uploadPhoto(req, env, [, id, li, ni]) {
 }
 
 // ---------- 3. Shopier'de ürünü oluştur, müşteriyi yönlendir ----------
-// Shopier anahtarı yalnızca Cloudflare Pages ayarındaki gizli SHOPIER_PAT değişkeninden okunur (panelde/tarayıcıda yer almaz)
+// Shopier anahtarı yalnızca Cloudflare Pages ayarındaki gizli SHOPIER_PAT (ya da SHOPIER_TOKEN) değişkeninden okunur (panelde/tarayıcıda yer almaz)
+const patOf = env => env.SHOPIER_PAT || env.SHOPIER_TOKEN || '';
 async function shopier(env, path, init = {}) {
-  if (!env.SHOPIER_PAT) throw new Error('SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets)');
+  if (!patOf(env)) throw new Error('SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets)');
   const r = await fetch((env.SHOPIER_API || 'https://api.shopier.com/v1') + path, {
-    ...init, headers: { authorization: 'Bearer ' + env.SHOPIER_PAT, accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}) }
+    ...init, headers: { authorization: 'Bearer ' + patOf(env), accept: 'application/json', ...(init.body ? { 'content-type': 'application/json' } : {}) }
   });
   const text = await r.text();
   let data = null; try { data = JSON.parse(text) } catch {}
@@ -542,9 +543,9 @@ async function admin(req, env, parts, url) {
     return json({ url: 'api/gorsel/' + key });
   }
   if (req.method === 'GET' && parts[1] === 'durum')
-    return json({ pat: !!env.SHOPIER_PAT, webhook: !!(await env.ORDERS.get('cfg:webhookToken')), photos: !!env.PHOTOS, timeout: tmo(env), api: env.SHOPIER_API ? 'özel' : 'api.shopier.com' });
+    return json({ pat: !!patOf(env), webhook: !!(await env.ORDERS.get('cfg:webhookToken')), photos: !!env.PHOTOS, timeout: tmo(env), api: env.SHOPIER_API ? 'özel' : 'api.shopier.com' });
   if (req.method === 'POST' && parts[1] === 'shopier-test') {
-    if (!env.SHOPIER_PAT) return fail(400, 'SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets).');
+    if (!patOf(env)) return fail(400, 'SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets).');
     const r = await shopier(env, '/orders?limit=1');
     return r.ok ? json({ ok: true }) : fail(502, shopierReason(r));
   }
@@ -567,7 +568,7 @@ async function admin(req, env, parts, url) {
     }
   }
   if (req.method === 'POST' && parts[1] === 'webhook-kur') {
-    if (!env.SHOPIER_PAT) return fail(400, 'SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets).');
+    if (!patOf(env)) return fail(400, 'SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets).');
     const target = `${url.origin}/api/shopier/webhook`;
     // aynı adrese daha önce kurulmuş bildirimler silinir (eski anahtarla imzalanan bildirimler reddedilirdi)
     const ls = await shopier(env, '/webhooks?limit=50').catch(() => null);

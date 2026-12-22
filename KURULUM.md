@@ -22,7 +22,7 @@ değişken olarak durur; ne kodda ne tarayıcıda görünür.** Cloudflare'in ü
    - *KV namespace*: değişken adı **`ORDERS`** → `anidefterim-siparisler`
    - *R2 bucket*: değişken adı **`PHOTOS`** → `anidefterim-fotograflar`
 6. **Settings > Variables and Secrets > Add** (tür: **Secret**):
-   - **`SHOPIER_PAT`**: Shopier anahtarınız (yalnızca burada tutulur; panelde ve sitede yer almaz)
+   - **`SHOPIER_PAT`** (ya da `SHOPIER_TOKEN`): Shopier anahtarınız (yalnızca burada tutulur; panelde ve sitede yer almaz)
    - **`ADMIN_KEY`**: yönetim paneli parolası (en az 16 karakter, tahmin edilemez; ör. bir parola yöneticisinin ürettiği)
 7. **Deployments > Retry deployment** (ayarlar ancak yeni dağıtımla devreye girer).
 8. Alan adınız varsa **Custom domains > Set up a custom domain** ile bağlayın (ör. `anidefterim.com`). Yoksa `….pages.dev` adresi de çalışır.
