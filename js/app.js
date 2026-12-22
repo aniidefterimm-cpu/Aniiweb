@@ -12,7 +12,17 @@
   const byId = id => P.find(p => p.id === +id);
   const disc = p => (p.old ? Math.round((1 - p.price / p.old) * 100) : 0);
   const catOf = p => MAIN_CATS.find(c => p.tags.includes(c)) || p.tags[0];
-  const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length);
+  const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length || p.picks?.length);
+  // set içeriği seçimi → [[başlık, açıklama]]; sepet satırı ({başlık: {id: adet}}) ya da sunucudaki sipariş satırı
+  const pickTxt = l => {
+    if (!l.picks) return [];
+    const one = (items, rest) => `${items.map(x => x.name + (x.qty > 1 ? ' ×' + x.qty : '')).join(', ')}${rest ? (items.length ? ' + ' : '') + rest + ' adet karışık' : ''}`;
+    if (Array.isArray(l.picks)) return l.picks.map(g => [g.t, one(g.items, g.rest)]);
+    return (byId(l.id)?.picks || []).map(g => {
+      const items = Object.entries(l.picks[g.t] || {}).filter(([, q]) => q > 0).map(([id, qty]) => ({ name: byId(+id)?.name || 'Ürün', qty }));
+      return [g.t, one(items, g.n - items.reduce((a, x) => a + x.qty, 0))];
+    });
+  };
 
   // ---------- Tarayıcıda saklama ----------
   const store = {
@@ -440,13 +450,22 @@
   }
 
   let cs = null; // açık özelleştirme taslağı
-  const STEP_T = { opts: 'Ürün Seçimi', text: 'Yazı Düzenleme', photos: 'Fotoğraflar' };
+  const STEP_T = { opts: 'Ürün Seçimi', text: 'Yazı Düzenleme', picks: 'Set İçeriği', photos: 'Fotoğraflar' };
   function startCustom(p, line) {
     cs = { p, key: line ? line.key : '', sel: {}, name: line?.name || '', text: line?.text || '', step: 0,
       photos: Array.from({ length: p.photos || 0 }, (_, i) => line?.photos?.[i] ? { ...line.photos[i] } : null) };
     (p.opts || []).forEach(o => (cs.sel[o.t] = line?.sel?.[o.t] ?? optName(o.v[0])));
-    cs.steps = [p.opts?.length && 'opts', (p.custom || p.letter) && 'text', p.photos && 'photos'].filter(Boolean);
+    cs.picks = Object.fromEntries((p.picks || []).map(g => [g.t, { ...(line?.picks?.[g.t] || {}) }])); cs.pq = {};
+    cs.steps = [p.opts?.length && 'opts', (p.custom || p.letter) && 'text', (p.picks || []).some(g => pickPool(g, p).length) && 'picks', p.photos && 'photos'].filter(Boolean);
   }
+  const pickN = t => Object.values(cs.picks[t] || {}).reduce((a, q) => a + q, 0);
+  // seçilebilenler: panelden eklenen (örnek olmayan), satışta, kişiselleştirme gerektirmeyen ürünler; ürünü olmayan grup gösterilmez
+  const pickPool = (g, p) => PRODUCTS.filter(x => x.id >= 1000 && x.tags.includes(g.tag) && !x.out && x.id !== p.id && !needsCustom(x));
+  const pickTile = (gi, x) => { const n = cs.picks[cs.p.picks[gi].t][x.id] || 0;
+    return `<div class="pk-it${n ? ' on' : ''}"><button class="pk-im" data-pkadd="${gi}:${x.id}" style="--bg-p:${x.bg}" aria-label="${esc(x.name)} ekle">${art(x)}${n ? `<b class="pk-n">${n}</b>` : `<i class="pk-plus">${ICO.plus}</i>`}</button>
+      <span class="pk-nm">${esc(x.name)}</span>${n ? `<button class="pk-minus" data-pkdel="${gi}:${x.id}" aria-label="Bir azalt">−</button>` : ''}</div>` };
+  const pickGrid = gi => { const g = cs.p.picks[gi], q = low(cs.pq[gi] || '').trim(), list = pickPool(g, cs.p).filter(x => !q || low(x.name).includes(q));
+    return list.map(x => pickTile(gi, x)).join('') || '<p class="cz-hint">Bu aramaya uygun ürün yok.</p>' };
   const filled = () => cs.photos.filter(Boolean).length;
   // photos en fazla yüklenebilecek sayıdır; en az minPhotos (yoksa 1) fotoğraf yeterli
   const minPh = () => Math.min(cs.photos.length, cs.p.minPhotos || 1);
@@ -500,7 +519,7 @@
     if (cs.prev) {
       const back = cs.steps.includes('photos') ? 'Fotoğrafı Düzenle' : cs.steps.includes('text') ? 'Yazıyı Düzenle' : 'Seçimi Düzenle';
       body = `<div class="cz-prev">${mock()}<button class="cz-pill" data-czstep="${cs.steps.length - 1}">${back}</button>
-        <dl class="cz-sum">${Object.entries(cs.sel).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${p.custom ? `<div><dt>${esc(p.field || 'Yazı')}</dt><dd>${esc(cs.name)}</dd></div>` : ''}${p.photos ? `<div><dt>Fotoğraf</dt><dd>${filled()}${cs.photos.length > 1 ? ' / ' + cs.photos.length : ''} ${p.unit || 'fotoğraf'}</dd></div>` : ''}<div><dt>Fiyat</dt><dd>${tl(p.price)}</dd></div></dl></div>`;
+        <dl class="cz-sum">${Object.entries(cs.sel).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}${p.custom ? `<div><dt>${esc(p.field || 'Yazı')}</dt><dd>${esc(cs.name)}</dd></div>` : ''}${pickTxt({ id: p.id, picks: cs.picks }).map(([t, d]) => `<div><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}${p.photos ? `<div><dt>Fotoğraf</dt><dd>${filled()}${cs.photos.length > 1 ? ' / ' + cs.photos.length : ''} ${p.unit || 'fotoğraf'}</dd></div>` : ''}<div><dt>Fiyat</dt><dd>${tl(p.price)}</dd></div></dl></div>`;
       foot = `<button class="btn gray" data-czstep="${cs.steps.length - 1}">Önizlemeden Çık</button><button class="btn" data-czok>Onayla ve Sepete Ekle</button>`;
     } else if (st === 'opts') {
       body = p.opts.map(o => `<section class="cz-card"><h2>${esc(o.t)}</h2><div class="cz-opts${o.color ? ' col' : ''}">${o.v.map(v => { const nm = optName(v), on = cs.sel[o.t] === nm;
@@ -513,6 +532,14 @@
         ${p.letter ? `<label class="cz-lbl" for="czText">Mektubunuz</label><textarea id="czText" class="cz-ta" maxlength="1500" placeholder="Buraya yazdığınız mektup, seçtiğiniz kâğıda basılıp zarflanarak gönderilir.">${esc(cs.text)}</textarea><p class="cz-hint"><span id="czTCnt">${cs.text.length}</span>/1500 karakter</p>` : ''}
         <hr class="cz-hr"><h2 class="cz-lbl">Ürün Görseli</h2><div class="cz-live" id="czLive">${mock()}</div>`;
       foot = `<span></span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
+    } else if (st === 'picks') {
+      body = p.picks.map((g, gi) => { const k = pickN(g.t), pool = pickPool(g, p); if (!pool.length) return '';
+        return `<section class="cz-card pk"><h2>${esc(g.t)} <small class="pk-c${k === g.n ? ' full' : ''}">${k} / ${g.n} seçildi</small></h2>
+          <p class="cz-hint" style="margin:0 0 10px">Mağazamızdaki tasarımlardan ${g.n} adet seç; aynı tasarımı birden fazla da seçebilirsin. Seçmediğin adetleri karışık tasarımlarla biz tamamlarız.</p>
+          ${pool.length > 12 ? `<input class="pk-q" type="search" data-pkq="${gi}" placeholder="Tasarım ara (ör. mavi, çiçek)" value="${esc(cs.pq[gi] || '')}">` : ''}
+          <div class="pk-grid" data-pkg="${gi}">${pickGrid(gi)}</div></section>` }).join('');
+      const gs = p.picks.filter(g => pickPool(g, p).length), tot = gs.reduce((a, g) => a + pickN(g.t), 0), all = gs.reduce((a, g) => a + g.n, 0);
+      foot = `<span class="cz-cnt"><b>${tot}</b> / ${all} seçildi</span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
     } else {
       const few = cs.photos.length <= 4, n = filled(), M = cs.photos.length;
       const tile = (x, i) => {
@@ -534,6 +561,7 @@
   function liveUpdate() { const l = $('#czLive'); if (l) { l.innerHTML = mock(); paint(l) } }
   cz.addEventListener('input', e => {
     if (e.target.id === 'czName') { cs.name = e.target.value; $('#czCnt').textContent = cs.name.length; cz.querySelector('[data-czclr]').hidden = !cs.name; liveUpdate() }
+    if (e.target.dataset.pkq !== undefined) { const gi = +e.target.dataset.pkq; cs.pq[gi] = e.target.value; cz.querySelector(`[data-pkg="${gi}"]`).innerHTML = pickGrid(gi); paint(cz) }
     if (e.target.id === 'czText') { cs.text = e.target.value; $('#czTCnt').textContent = cs.text.length; liveUpdate() }
   });
   cz.addEventListener('change', async e => {
@@ -551,7 +579,7 @@
     }
   });
   cz.addEventListener('click', e => {
-    const el = e.target.closest('[data-czx],[data-czstep],[data-cznext],[data-czclr],[data-czcrop],[data-czdup],[data-czdel],[data-czok]');
+    const el = e.target.closest('[data-czx],[data-czstep],[data-cznext],[data-czclr],[data-czcrop],[data-czdup],[data-czdel],[data-czok],[data-pkadd],[data-pkdel]');
     if (!el) return;
     const d = el.dataset;
     if ('czx' in d) { const p = cs.p; go(cs.key ? 'sepet' : 'urun-' + p.id) }
@@ -567,6 +595,12 @@
     else if ('czdup' in d) { const i = cs.photos.indexOf(null); if (i >= 0) { cs.photos[i] = { ...cs.photos[+d.czdup] }; renderCz() } }
     else if ('czdel' in d) { cs.photos[+d.czdel] = null; if (cs.photos.length > 4) cs.photos = [...cs.photos.filter(Boolean), ...cs.photos.filter(x => !x)]; renderCz() }
     else if ('czok' in d) confirmPrint();
+    else if ('pkadd' in d || 'pkdel' in d) {
+      const [gi, id] = (d.pkadd || d.pkdel).split(':').map(Number), g = cs.p.picks[gi], m = cs.picks[g.t];
+      if ('pkadd' in d) { if (pickN(g.t) >= g.n) { toast(`${g.n} seçim hakkının hepsini kullandın. Değiştirmek için önce bir tasarımı azalt.`); return } m[id] = (m[id] || 0) + 1 }
+      else if (!(m[id] = (m[id] || 0) - 1)) delete m[id];
+      const box = cz.querySelector('.cz-body'), y = box.scrollTop; renderCz(); cz.querySelector('.cz-body').scrollTop = y;
+    }
   });
 
   // Fotoğraf hakkının hepsi kullanılmadıysa: daha fazla ekle ya da böyle devam et
@@ -599,7 +633,7 @@
     let thumb = '';
     const first = cs.photos.find(Boolean);
     if (first) { await getPhoto(first.id); const c = document.createElement('canvas'), r = ratioOf(p, first); drawPh(c, first, r >= 1 ? 160 : 160 * r, r >= 1 ? 160 / r : 160); try { thumb = c.toDataURL('image/jpeg', .75) } catch {} }
-    const line = { key: cs.key || uid(), id: p.id, qty: 1, name: cs.name.trim(), text: cs.text.trim(), sel: { ...cs.sel }, photos: cs.photos.map(x => x && { ...x }), thumb };
+    const line = { key: cs.key || uid(), id: p.id, qty: 1, name: cs.name.trim(), text: cs.text.trim(), sel: { ...cs.sel }, photos: cs.photos.map(x => x && { ...x }), thumb, ...(p.picks?.length ? { picks: JSON.parse(JSON.stringify(cs.picks)) } : {}) };
     const i = cart.findIndex(l => l.key === cs.key && cs.key);
     if (i < 0 && p.left != null && inCart(p.id) >= p.left) { toast(`Bu üründen stokta ${p.left} adet var.`); return }
     if (i >= 0) { line.qty = cart[i].qty; cart[i] = line } else cart.push(line);
@@ -718,6 +752,7 @@
           <div><h4>${esc(l.p.name)}</h4>
             ${Object.entries(l.sel || {}).map(([k, v]) => `<div class="lnote">${esc(k)}: ${esc(v)}</div>`).join('')}
             ${l.name ? `<div class="lnote">${esc(l.p.field || 'Yazı')}: ${esc(l.name)}</div>` : ''}
+            ${pickTxt(l).map(([t, d]) => `<div class="lnote">${esc(t)}: ${esc(d)}</div>`).join('')}
             ${l.text ? `<div class="lnote">Mektup: “${esc(l.text.length > 60 ? l.text.slice(0, 60) + '…' : l.text)}”</div>` : ''}
             ${l.photos ? `<div class="lnote">${l.photos.filter(Boolean).length} fotoğraf yüklendi</div>` : ''}
             ${l.p.out ? '<div class="lnote lout">Bu ürün tükendi, lütfen sepetten çıkarın.</div>' : ''}
@@ -761,7 +796,7 @@
     <div><span>Kargo</span><span>${t.ship ? tl(t.ship) : 'Bedava'}</span></div>
     <div><span>Özel paketleme</span><span>Bedava</span></div>
     <div class="tot"><span>Toplam</span><span>${tl(t.total)}</span></div>`;
-  const lineSub = l => { const pc = l.photoCount ?? (l.photos ? l.photos.filter(Boolean).length : 0); return [...Object.values(l.sel || {}), l.name, pc ? `${pc} fotoğraf` : ''].filter(Boolean).map(esc).join(' · ') };
+  const lineSub = l => { const pc = l.photoCount ?? (l.photos ? l.photos.filter(Boolean).length : 0); return [...Object.values(l.sel || {}), l.name, ...pickTxt(l).map(([t, d]) => `${t}: ${d}`), pc ? `${pc} fotoğraf` : ''].filter(Boolean).map(esc).join(' · ') };
 
   function renderPay() {
     if (!cart.length) { go('sepet'); return false }
@@ -864,7 +899,7 @@
     return d;
   }
   async function startPay(form) {
-    const lines = cart.map(l => ({ id: l.id, qty: l.qty, sel: l.sel, name: l.name, text: l.text, photoCount: l.photos ? l.photos.filter(Boolean).length : undefined }));
+    const lines = cart.map(l => ({ id: l.id, qty: l.qty, sel: l.sel, name: l.name, text: l.text, picks: l.picks, photoCount: l.photos ? l.photos.filter(Boolean).length : undefined }));
     const body = { lines, agree: true, note: form.note,
       customer: { name: form.name, phone: form.phone, email: form.email, city: form.city, district: form.district, address: form.address },
       letter: cart.some(l => byId(l.id).letter) ? (form.lsame ? { same: true } : { name: form.lname, address: form.laddress }) : undefined };

@@ -892,3 +892,22 @@ img.pimg { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; displa
 .pay-dlg .doc-dlg h3 { text-align: center }
 .pay-dlg .doc-txt { font-size: 13px }
 @media (max-width: 900px) { .doc h1 { font-size: 20px } }
+
+/* Set içeriği seçimi (özelleştirme adımı) */
+.cz-card.pk h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+.pk-c { font-size: 13px; font-weight: 600; color: var(--muted, #6b7378); white-space: nowrap }
+.pk-c.full { color: #2e7d4f }
+.pk-q { width: 100%; box-sizing: border-box; height: 40px; border: 1px solid #c9cdd0; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 15px; margin-bottom: 12px; background: #fff }
+.pk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
+@media (min-width: 700px) { .pk-grid { grid-template-columns: repeat(5, 1fr) } }
+.pk-it { position: relative; display: grid; gap: 4px; align-content: start }
+.pk-im { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 2px solid #e2e4e6; border-radius: 8px; overflow: hidden; background: var(--bg-p, #f6efe9); cursor: pointer }
+.pk-im > svg, .pk-im > img { width: 100%; height: 100%; object-fit: cover; display: block }
+.pk-it.on .pk-im { border-color: var(--red, #e2523a) }
+.pk-n, .pk-plus { position: absolute; right: 5px; top: 5px; min-width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; font-size: 13px; font-style: normal }
+.pk-n { background: var(--red, #e2523a); color: #fff; padding: 0 6px }
+.pk-plus { background: rgba(255,255,255,.92); box-shadow: 0 1px 3px rgba(0,0,0,.2) }
+.pk-plus svg { width: 16px; height: 16px; stroke: #1d2b36; stroke-width: 2.2; fill: none }
+.pk-nm { font-size: 12px; line-height: 1.3; color: #3a4650; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.pk-minus { position: absolute; left: 5px; top: 5px; width: 28px; height: 28px; border-radius: 14px; border: 0; background: #1d2b36; color: #fff; font-size: 18px; line-height: 1; cursor: pointer }
+.cz-card.pk .cz-hint { text-align: left }

@@ -27,7 +27,9 @@ const now = () => Date.now();
 let OV = {}; // panelden yapılan katalog değişiklikleri (her istekte KV'den okunur)
 const tmo = env => +OV.shop?.payTimeoutMin || +env.PAY_TIMEOUT_MIN || SHOP.payTimeoutMin || 30; // ödeme bekleme süresi (dakika)
 const byId = id => PRODUCTS.find(p => p.id === +id);
-const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length);
+const needsCustom = p => !!(p.custom || p.photo || p.letter || p.opts?.length || p.picks?.length);
+// set içeriği seçimi (ör. "Sticker Sayfaları: Paris, Mint ×2 + 1 karışık")
+const pickStr = g => `${g.items.map(x => x.name + (x.qty > 1 ? ' ×' + x.qty : '')).join(', ')}${g.rest ? (g.items.length ? ' + ' : '') + g.rest + ' adet karışık' : ''}`;
 const optName = v => (Array.isArray(v) ? v[0] : v);
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const getOrder = async (env, id) => (/^AD-[A-Z0-9]{8}$/.test(id) ? env.ORDERS.get('o:' + id, 'json') : null);
@@ -95,6 +97,20 @@ async function createOrder(req, env) {
         const n = +l.photoCount;
         if (!Number.isInteger(n) || n < Math.min(p.photos, p.minPhotos || 1) || n > p.photos) return fail(400, `${p.name}: fotoğraf sayısı geçersiz.`);
         line.photoCount = n; line.photos = [];
+      }
+      if (p.picks) { // set içeriği: mağazadaki ürünlerden seçim; seçilmeyen adetler karışık tamamlanır
+        line.picks = [];
+        for (const g of p.picks) {
+          const m = l.picks && typeof l.picks === 'object' ? l.picks[g.t] || {} : {}, items = []; let s = 0;
+          if (typeof m !== 'object' || Object.keys(m).length > 60) return fail(400, `${p.name}: "${g.t}" seçimi geçersiz.`);
+          for (const [k, q0] of Object.entries(m)) {
+            const q = +q0, x = byId(+k); if (!q) continue;
+            if (!Number.isInteger(q) || q < 0 || !x || !x.tags.includes(g.tag)) return fail(400, `${p.name}: "${g.t}" seçimi geçersiz. Lütfen ürünü yeniden özelleştirin.`);
+            s += q; items.push({ id: x.id, name: x.name, qty: q });
+          }
+          if (s > g.n) return fail(400, `${p.name}: "${g.t}" için en fazla ${g.n} adet seçilebilir.`);
+          line.picks.push({ t: g.t, n: g.n, rest: g.n - s, items });
+        }
       }
     }
     lines.push(line);
@@ -246,7 +262,7 @@ const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 const trl = n => (+n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
 function mailBody(o, kind) {
   const c = o.customer, first = (c.name || '').split(/\s+/)[0], link = `${o.origin || 'https://aniidefterim.com'}/#siparis-${o.id}~${o.token}`;
-  const rows = o.lines.map(l => `<tr><td style="padding:6px 0">${l.qty > 1 ? l.qty + ' × ' : ''}${h(l.title)}${l.sel && Object.keys(l.sel).length ? `<br><span style="color:#777;font-size:13px">${h(Object.values(l.sel).join(' · '))}</span>` : ''}${l.name ? `<br><span style="color:#777;font-size:13px">Yazı: ${h(l.name)}</span>` : ''}</td><td style="padding:6px 0;text-align:right;white-space:nowrap">${trl(l.total)}</td></tr>`).join('');
+  const rows = o.lines.map(l => `<tr><td style="padding:6px 0">${l.qty > 1 ? l.qty + ' × ' : ''}${h(l.title)}${l.sel && Object.keys(l.sel).length ? `<br><span style="color:#777;font-size:13px">${h(Object.values(l.sel).join(' · '))}</span>` : ''}${l.name ? `<br><span style="color:#777;font-size:13px">Yazı: ${h(l.name)}</span>` : ''}${(l.picks || []).map(g => `<br><span style="color:#777;font-size:13px">${h(g.t)}: ${h(pickStr(g))}</span>`).join('')}</td><td style="padding:6px 0;text-align:right;white-space:nowrap">${trl(l.total)}</td></tr>`).join('');
   const sum = `<table style="width:100%;border-collapse:collapse;font-size:15px">${rows}
     <tr><td style="padding:8px 0 2px;border-top:1px solid #eee;color:#555">Kargo</td><td style="padding:8px 0 2px;border-top:1px solid #eee;text-align:right;color:#555;white-space:nowrap">${o.totals.ship ? trl(o.totals.ship) : 'Ücretsiz'}</td></tr>
     <tr><td style="padding:2px 0"><b>Toplam</b></td><td style="padding:2px 0;text-align:right;white-space:nowrap"><b>${trl(o.totals.total)}</b></td></tr></table>`;
@@ -315,7 +331,7 @@ async function orderStatus(env, id, t) {
   if (o.status === 'bekliyor') o = await refresh(env, o);
   return json({
     id: o.id, status: o.status, reason: o.reason || '', created: o.created, ship: o.status === 'odendi' ? o.ship || { state: 'yeni' } : undefined, totals: o.totals, url: o.status === 'bekliyor' ? o.shopier?.url : undefined,
-    expires: o.expires, lines: o.lines.map(l => ({ id: l.id, qty: l.qty, title: l.title, sel: l.sel, name: l.name, photoCount: l.photoCount, total: l.total }))
+    expires: o.expires, lines: o.lines.map(l => ({ id: l.id, qty: l.qty, title: l.title, sel: l.sel, name: l.name, picks: l.picks, photoCount: l.photoCount, total: l.total }))
   });
 }
 // Bildirim gecikirse ya da hiç gelmezse: Shopier'e ürünün siparişini sor; süre dolduysa "ödenmedi" yap
@@ -408,6 +424,16 @@ function cleanProduct(v, tags, isNew) {
       p.opts.push({ t, ...(o.color ? { color: true } : {}), v: vals });
     }
     if (!p.opts.length) p.opts = null;
+  }
+  if (has('picks')) { // set içeriği: müşteri bu kategorideki ürünlerden n adet seçer
+    if (v.picks && (!Array.isArray(v.picks) || v.picks.length > 4)) return { error: 'set içeriği seçimi geçersiz' };
+    p.picks = [];
+    for (const g of v.picks || []) {
+      const t = str(g && g.t, 40), n = num(g && g.n, 1, 50);
+      if (!t || !tags.has(g.tag) || !Number.isInteger(n)) return { error: 'set içeriği: her satırda başlık, kategori ve 1-50 arası adet olmalı' };
+      p.picks.push({ t, tag: g.tag, n });
+    }
+    if (!p.picks.length) p.picks = null;
   }
   if (has('stock')) { // stok adedi; boş = takip yok
     if (v.stock === '' || v.stock === false) p.stock = null;

@@ -184,6 +184,7 @@
           <b>${l.qty} × ${esc(l.title)}</b><span class="opt">${tl(l.total)}</span>
           ${Object.entries(l.sel || {}).map(([k, v]) => `<div class="opt">${esc(k)}: <b style="display:inline;color:var(--ink)">${esc(v)}</b></div>`).join('')}
           ${l.name ? `<div class="opt">${esc(p?.field || 'Yazı')}: <b style="display:inline;color:var(--ink)">${esc(l.name)}</b></div>` : ''}
+          ${(l.picks || []).map(g => `<div class="opt">${esc(g.t)}: <b style="display:inline;color:var(--ink)">${esc(pickStr(g))}</b></div>`).join('')}
           ${l.text ? `<div class="letter">${esc(l.text)}</div><button class="btn gray sm" data-copy="${esc(l.text)}" style="margin-top:6px">Mektubu kopyala</button>` : ''}
           ${l.photoCount ? `<div>${sp ? `<span class="ptag sz">${esc(sp.label)}</span>` : ''}${isPaid ? `<span class="ptag ${l.printedAt ? 'ok' : 'no'}">${l.printedAt ? '✓ Basıldı' : 'Basılmadı'}</span>` : ''}</div>
             <div class="opt">${(l.photos || []).length} / ${l.photoCount} fotoğraf${cp > 1 ? ` · ${sp?.kind === 'strip' ? 'şerit' : 'her biri'} ${cp} adet` : ''}</div>
@@ -246,7 +247,7 @@
     $('#print').innerHTML = `<h1>${esc(SHOP.name)} · ${esc(o.id)}</h1><div>${dt(o.created)}</div>
       <div class="addr"><b>ALICI</b><br>${esc(c.name)}<br>${esc(c.address)}<br>${esc(c.district)} / ${esc(c.city)}<br>Tel: ${esc(c.phone)}</div>
       ${o.letter && !o.letter.same ? `<div class="addr"><b>MEKTUP ALICISI</b><br>${esc(o.letter.name)}<br>${esc(o.letter.address)}</div>` : ''}
-      <table><tr><th>Adet</th><th>Ürün</th><th>Ayrıntı</th></tr>${o.lines.map(l => `<tr><td>${l.qty}</td><td>${esc(l.title)}</td><td>${[...Object.entries(l.sel || {}).map(([k, v]) => `${esc(k)}: ${esc(v)}`), l.name ? 'Yazı: ' + esc(l.name) : '', l.photoCount ? (l.photos || []).length + ' fotoğraf' : ''].filter(Boolean).join('<br>')}</td></tr>`).join('')}</table>
+      <table><tr><th>Adet</th><th>Ürün</th><th>Ayrıntı</th></tr>${o.lines.map(l => `<tr><td>${l.qty}</td><td>${esc(l.title)}</td><td>${[...Object.entries(l.sel || {}).map(([k, v]) => `${esc(k)}: ${esc(v)}`), l.name ? 'Yazı: ' + esc(l.name) : '', ...(l.picks || []).map(g => esc(g.t) + ': ' + esc(pickStr(g))), l.photoCount ? (l.photos || []).length + ' fotoğraf' : ''].filter(Boolean).join('<br>')}</td></tr>`).join('')}</table>
       ${o.note ? `<p><b>Müşteri notu:</b> ${esc(o.note)}</p>` : ''}<p>Teşekkür ederiz! · ${esc(SHOP.phone)}</p>`;
     print();
   }
@@ -450,11 +451,12 @@
   const KINDS = [['hazir', 'Hazır ürün', 'Kişiselleştirme yok, doğrudan sepete eklenir.'], ['isim', 'İsim / yazı', 'Müşteri isim veya kısa bir yazı girer.'], ['foto', 'Fotoğraf baskı', 'Müşteri fotoğraf yükler, kırpar ve onaylar.'], ['fotoisim', 'Fotoğraf + isim', 'Hem fotoğraf hem isim istenir.'], ['mektup', 'Mektup', 'Müşteri mektup metnini ve alıcı adını yazar.']];
   const SIZES = [['', 'Ölçü seçin…'], ['6x9|photo|2:3', 'Mini 6x9'], ['10x15|photo|2:3', '10x15'], ['13x18|photo|5:7', '13x18'], ['15x21|photo|5:7', '15x21'], ['20x30|photo|2:3', '20x30'], ['30x40|photo|3:4', 'Poster 30x40'], ['50x70|photo|5:7', 'Poster 50x70'], ['8.8x10.7|polaroid|1:1', 'Polaroid 8,8x10,7'], ['5x15|strip|4:3', 'Şerit 5x15'], ['5x5|sticker|1:1', 'Sticker 5x5'], ['12x9|photo|4:3', 'Defter kapağı 12x9']];
   const RATIOS = ['1:1', '2:3', '3:4', '4:5', '5:7', '3:2', '4:3', '16:9'];
+  const pickStr = g => `${g.items.map(x => x.name + (x.qty > 1 ? ' ×' + x.qty : '')).join(', ')}${g.rest ? (g.items.length ? ' + ' : '') + g.rest + ' adet karışık' : ''}`;
   function toForm(p) {
     const kind = p.letter ? 'mektup' : p.photos && p.custom ? 'fotoisim' : p.photos ? 'foto' : p.custom ? 'isim' : 'hazir';
     return { name: p.name || '', desc: p.desc || '', price: num(p.price), old: num(p.old), stock: p.stock ?? '', tags: [...(p.tags || [])], imgs: [...(p.imgs || [])], type: p.type || 'journal', c: p.c || '#e2523a', c2: p.c2 || '#f2b84b', bg: p.bg || '#f6efe9',
       camp: p.camp || '', free: !!p.free, isNew: !!p.isNew, kind, field: p.field || '', label: p.label || '', photos: p.photos || 10, minPhotos: p.minPhotos || '', ratio: p.ratio || '2:3', fixed: !!p.fixed, slot: p.slot || '', unit: p.unit || '', minPx: p.minPx || '',
-      print: p.print ? { ...p.print } : { w: '', h: '', kind: 'photo', label: '', copies: '' }, opts: clone(p.opts || []) };
+      print: p.print ? { ...p.print } : { w: '', h: '', kind: 'photo', label: '', copies: '' }, opts: clone(p.opts || []), picks: clone(p.picks || []) };
   }
   function fromForm(f) {
     const ph = f.kind === 'foto' || f.kind === 'fotoisim', cu = ['isim', 'fotoisim', 'mektup'].includes(f.kind);
@@ -464,7 +466,8 @@
     return { name: f.name.trim(), desc: f.desc.trim(), price: dec(f.price), old: f.old === '' ? 0 : dec(f.old), stock: String(f.stock).trim() === '' ? null : +String(f.stock).trim(), tags: f.tags, imgs: f.imgs, type: f.type, c: f.c, c2: f.c2, bg: f.bg, camp: f.camp, free: f.free, isNew: f.isNew,
       custom: cu, letter: f.kind === 'mektup', field: cu ? f.field.trim() || (f.kind === 'mektup' ? 'Mektubun alıcısının adı' : 'Yazılacak isim') : '', label: f.label.trim(),
       photo: ph, photos: ph ? +f.photos : 0, minPhotos: ph ? +f.minPhotos || 0 : 0, ratio: ph ? f.ratio : '', fixed: ph ? f.fixed : false, slot: ph ? f.slot.trim() : '', unit: ph ? f.unit : '', minPx: ph ? +f.minPx || 0 : 0, print,
-      opts: f.opts.map(o => ({ t: o.t.trim(), ...(o.color ? { color: true } : {}), v: o.v.filter(v => v[0].trim()).map(v => [v[0].trim(), (v[1] || '').trim()]) })).filter(o => o.t && o.v.length) };
+      opts: f.opts.map(o => ({ t: o.t.trim(), ...(o.color ? { color: true } : {}), v: o.v.filter(v => v[0].trim()).map(v => [v[0].trim(), (v[1] || '').trim()]) })).filter(o => o.t && o.v.length),
+      picks: f.picks.map(g => ({ t: String(g.t || '').trim(), tag: g.tag, n: +g.n })).filter(g => g.t || g.tag) };
   }
   // dosyadaki ürünle karşılaştır, yalnızca değişen alanları sakla (fotoğraf alanları birlikte)
   const PH_KEYS = ['photo', 'photos', 'minPhotos', 'ratio', 'fixed', 'slot', 'unit', 'minPx', 'print'];
@@ -534,6 +537,10 @@
           <label class="chk"><input type="checkbox" data-oc="${gi}" ${o.color ? 'checked' : ''}> Renk seçeneği</label>
           ${o.v.map((v, vi) => `<div class="optv${o.color ? ' color' : ''}"><input class="inp" data-ov="${gi}:${vi}:0" placeholder="${o.color ? 'Renk adı' : 'Değer (ör. Mat)'}" value="${esc(v[0])}">${o.color ? `<input type="color" data-ov="${gi}:${vi}:1" value="${esc(/^#[0-9a-f]{6}$/i.test(v[1]) ? v[1] : '#cccccc')}">` : `<input class="inp" data-ov="${gi}:${vi}:1" placeholder="Açıklama (isteğe bağlı)" value="${esc(v[1] || '')}">`}<button class="rm" data-rmv="${gi}:${vi}" aria-label="Sil">×</button></div>`).join('')}
           <button class="lnk" data-addv="${gi}" style="margin-top:8px">+ Değer ekle</button></div>`).join('')}</section>
+      <section class="card"><h2>Set İçeriği Seçimi <button id="addPick">+ Seçim ekle</button></h2>
+        ${f.picks.length ? '' : '<p class="muted small" style="margin:0">Setlerde müşteri, bir kategorideki ürünlerden belirli sayıda seçer (ör. 2 Sticker Sayfası, kategori: Sticker). Seçmediği adetleri siz karışık tamamlarsınız.</p>'}
+        ${f.picks.map((g, i) => `<div class="optg"><div class="row2" style="grid-template-columns:1fr auto"><input class="inp" data-pkt="${i}" placeholder="Başlık (ör. Sticker Sayfaları)" value="${esc(g.t || '')}"><button class="rm" data-rmpk="${i}" aria-label="Sil">×</button></div>
+          <div class="row2" style="grid-template-columns:1fr 90px;margin-top:8px"><select class="inp" data-pkg="${i}"><option value="">Kategori seçin</option>${CATS().filter(k => k !== 'fav').map(k => `<option value="${k}"${g.tag === k ? ' selected' : ''}>${esc(SHORTN[k] || TAGN[k] || k)}</option>`).join('')}</select><input class="inp" data-pkn="${i}" inputmode="numeric" placeholder="Adet" value="${esc(g.n || '')}"></div></div>`).join('')}</section>
       ${id !== null ? `<div class="acts"><a class="btn gray" href="#urun/kopya-${id}">Kopyasını Oluştur</a>${id >= 1000 ? '<button class="btn gray" id="delP">Ürünü Sil</button>' : ''}</div>` : ''}
       <p class="err" id="ferr"></p></div></div>
       <div class="formbar"><a class="btn gray" href="#urunler">Vazgeç</a><button class="btn" id="fsave">${id !== null ? 'Kaydet' : 'Ürünü Ekle'}</button></div>`, { tab: 'urunler', back: 'urunler', cls: 'v-form' });
@@ -576,6 +583,11 @@
     app.querySelectorAll('[data-rmimg]').forEach(b => (b.onclick = () => { f.imgs.splice(+b.dataset.rmimg, 1); rerender() }));
     app.querySelectorAll('[data-first]').forEach(b => (b.onclick = () => { const [x] = f.imgs.splice(+b.dataset.first, 1); f.imgs.unshift(x); rerender() }));
     $('#addOpt').onclick = () => { f.opts.push({ t: '', v: [['', '']] }); rerender() };
+    $('#addPick').onclick = () => { f.picks.push({ t: '', tag: '', n: '' }); rerender() };
+    app.querySelectorAll('[data-rmpk]').forEach(b => (b.onclick = () => { f.picks.splice(+b.dataset.rmpk, 1); rerender() }));
+    app.querySelectorAll('[data-pkt]').forEach(el => (el.oninput = () => (f.picks[+el.dataset.pkt].t = el.value)));
+    app.querySelectorAll('[data-pkg]').forEach(el => (el.onchange = () => (f.picks[+el.dataset.pkg].tag = el.value)));
+    app.querySelectorAll('[data-pkn]').forEach(el => (el.oninput = () => (f.picks[+el.dataset.pkn].n = el.value)));
     app.querySelectorAll('[data-rmopt]').forEach(b => (b.onclick = () => { f.opts.splice(+b.dataset.rmopt, 1); rerender() }));
     app.querySelectorAll('[data-ot]').forEach(el => (el.oninput = () => (f.opts[+el.dataset.ot].t = el.value)));
     app.querySelectorAll('[data-oc]').forEach(el => (el.onchange = () => { const o = f.opts[+el.dataset.oc]; o.color = el.checked; o.v.forEach(v => (v[1] = el.checked ? (/^#/.test(v[1]) ? v[1] : '#cccccc') : '')); rerender() }));
@@ -591,7 +603,8 @@
       const v = fromForm(f), err = $('#ferr');
       const problem = v.name.length < 2 ? 'Ürün adını yazın.' : !(v.price > 0) ? 'Fiyatı yazın.' : !v.tags.length ? 'En az bir kategori seçin.' : v.stock != null && !(Number.isInteger(v.stock) && v.stock >= 0 && v.stock <= 100000) ? 'Stok adedi 0 veya daha büyük bir tam sayı olmalı.'
         : ph && !(v.photos >= 1 && v.photos <= 200) ? 'En fazla fotoğraf sayısı 1 ile 200 arasında olmalı.' : ph && v.minPhotos > v.photos ? 'En az fotoğraf, en fazladan büyük olamaz.'
-        : f.opts.some(o => !o.t.trim() && o.v.some(x => x[0].trim())) ? 'Seçenek grubuna ad verin.' : '';
+        : f.opts.some(o => !o.t.trim() && o.v.some(x => x[0].trim())) ? 'Seçenek grubuna ad verin.'
+        : v.picks.some(g => !g.t || !g.tag || !(Number.isInteger(g.n) && g.n >= 1 && g.n <= 50)) ? 'Set içeriği seçiminde her satıra başlık, kategori ve 1-50 arası adet yazın.' : '';
       if (problem) { err.textContent = problem; err.scrollIntoView({ block: 'center' }); return }
       if (ph && !v.print && !confirm('Baskı ölçüsü seçilmedi. Baskı sekmesi bu ürünün fotoğraflarını olduğu gibi indirir. Yine de kaydedilsin mi?')) return;
       if (!v.minPhotos) delete v.minPhotos;
