@@ -363,7 +363,7 @@ body.noscroll { overflow: hidden }
 .shipbox svg { width: 34px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 1.6; flex: none }
 .pdesc { margin-bottom: 14px }
 .pdesc p { margin: 0 0 10px }
-.pdesc ul { margin: 0 0 10px }
+.pdesc ul { margin: 0 0 12px !important }
 .lowstock { margin: -10px 0 16px; font-size: 13px; font-weight: 600; color: var(--red) }
 .shipbox em { font-style: normal; color: var(--red); font-weight: 600 }
 .buyrow { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap }
