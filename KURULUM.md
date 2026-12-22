@@ -22,14 +22,14 @@ değişken olarak durur; ne kodda ne tarayıcıda görünür.** Cloudflare'in ü
    - *KV namespace*: değişken adı **`ORDERS`** → `anidefterim-siparisler`
    - *R2 bucket*: değişken adı **`PHOTOS`** → `anidefterim-fotograflar`
 6. **Settings > Variables and Secrets > Add** (tür: **Secret**):
+   - **`SHOPIER_PAT`**: Shopier anahtarınız (yalnızca burada tutulur; panelde ve sitede yer almaz)
    - **`ADMIN_KEY`**: yönetim paneli parolası (en az 16 karakter, tahmin edilemez; ör. bir parola yöneticisinin ürettiği)
-   - **`SHOPIER_PAT`** (isteğe bağlı): Shopier anahtarınız. Buraya girmezseniz panelde **Ayarlar > Shopier bağlantısı** bölümünden kaydedebilirsiniz (anahtar sunucuda saklanır, ekranda bir daha gösterilmez).
 7. **Deployments > Retry deployment** (ayarlar ancak yeni dağıtımla devreye girer).
 8. Alan adınız varsa **Custom domains > Set up a custom domain** ile bağlayın (ör. `anidefterim.com`). Yoksa `….pages.dev` adresi de çalışır.
 
 ### C. Yönetim paneli (`https://alanadiniz/yonetim`)
 1. `ADMIN_KEY` ile giriş yapın (alt bilgide "Satıcı Girişi" bağlantısı da var). Aynı internet bağlantısından 15 dakikada 10 hatalı denemeden sonra giriş geçici olarak kilitlenir.
-2. **Ayarlar > Shopier bağlantısı**: anahtar Cloudflare'de yoksa buradan yapıştırıp **Anahtarı Kaydet** (kaydetmeden önce Shopier'de denenir); sonra **Bildirimi Kur**. Alan adını sonradan değiştirirseniz **Bildirimi Kur**'a yeniden basın (eski kayıt otomatik silinir).
+2. **Ayarlar > Shopier bağlantısı**: önce **Bağlantıyı Test Et**, sonra **Bildirimi Kur**. Alan adını sonradan değiştirirseniz **Bildirimi Kur**'a yeniden basın (eski kayıt otomatik silinir).
 3. **Ayarlar > Mağaza bilgileri**: telefon, WhatsApp, e-posta, unvan, adres, sosyal medya bağlantıları, duyuru şeridi.
 4. **Ayarlar > Sayfalar**: en azından Mesafeli Satış Sözleşmesi, Ön Bilgilendirme Formu, İade ve Değişim, Gizlilik/KVKK metinlerini doldurup yayınlayın.
 5. **Ürünler**: fiyatları, stok durumlarını ve ürün fotoğraflarını kontrol edin.

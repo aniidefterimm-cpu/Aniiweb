@@ -120,7 +120,7 @@
     const top = {}; month.forEach(o => o.lines.forEach(l => (top[l.title] = (top[l.title] || 0) + l.qty)));
     const topL = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const st = S.status || {};
-    const warn = [!st.pat && 'Shopier anahtarı girilmedi, ödeme alınamaz. Ayarlar > Shopier bağlantısı bölümünden kaydedin.', st.pat && !st.webhook && 'Shopier ödeme bildirimi kurulmadı. Ayarlar\'dan bir kez kurun.', !st.photos && 'Fotoğraf deposu (R2) bağlı değil, fotoğraflı siparişler alınamaz.'].filter(Boolean);
+    const warn = [!st.pat && 'Shopier anahtarı (SHOPIER_PAT) Cloudflare ayarlarında tanımlı değil, ödeme alınamaz.', st.pat && !st.webhook && 'Shopier ödeme bildirimi kurulmadı. Ayarlar\'dan bir kez kurun.', !st.photos && 'Fotoğraf deposu (R2) bağlı değil, fotoğraflı siparişler alınamaz.'].filter(Boolean);
     const miss = PAGES_REQUIRED.filter(k => !S.pages[k]), sh = S.ov.shop || {};
     if (miss.length) warn.push(`Yasal sayfalar eksik: ${miss.map(k => PAGE_TITLES[k]).join(', ')}. Satışa başlamadan önce Sayfalar'dan doldurun.`);
     if (!sh.phone && !sh.whatsapp && !sh.email) warn.push('Sitede iletişim bilgisi yok. Ayarlar > Mağaza bilgileri\'nden telefon, WhatsApp veya e-posta ekleyin.');
@@ -651,9 +651,8 @@
         ${row('Shopier anahtarı (PAT)', st.pat, 'Tanımlı', 'Tanımlı değil')}
         ${row('Ödeme bildirimi', st.webhook, 'Kurulu', 'Kurulmadı')}
         ${row('Fotoğraf deposu', st.photos, 'Bağlı', 'Bağlı değil')}
-        ${st.patFrom === 'cloudflare' ? '' : `<form id="patf" style="margin-top:12px"><label class="fld"><span>${st.pat ? 'Shopier anahtarını değiştir' : 'Shopier anahtarı (PAT)'}</span><input name="pat" type="password" autocomplete="off" placeholder="Shopier'den kopyaladığınız anahtarı yapıştırın"><small>Kaydetmeden önce Shopier'de denenir. Kaydedilen anahtar sunucuda saklanır, bir daha ekranda gösterilmez.</small></label><button class="btn sm">Anahtarı Kaydet</button></form>`}
         <div class="acts"><button class="btn gray sm" id="test">Bağlantıyı Test Et</button><button class="btn gray sm" id="wh">Bildirimi Kur</button></div>
-        <p class="muted small" style="margin:10px 0 0">Sıra: anahtarı kaydedin, sonra bir kez "Bildirimi Kur"a dokunun.</p></section>
+        <p class="muted small" style="margin:10px 0 0">Shopier anahtarı Cloudflare Pages ayarlarında gizli değişken (SHOPIER_PAT) olarak girilir, panelde yer almaz. Girildikten sonra bir kez "Bildirimi Kur"a dokunun.</p></section>
       <section class="card"><h2>Oturum</h2><button class="btn ghost wide" id="out">Çıkış Yap</button></section>`, { tab: 'ayarlar' });
     $('#sf').onsubmit = async e => {
       e.preventDefault();
@@ -679,12 +678,6 @@
       allIds().forEach(id => { const p = pOf(id); if ((p.tags || []).includes(k)) { const t = p.tags.filter(x => x !== k); isNewP(id) ? (S.edit.np[id].tags = t) : ((S.edit.p[id] ||= {}).tags = t) } });
       try { await saveCatalog('Kategori silindi'); vAyarlar() } catch (e) { toast(e.message) }
     }));
-    const pf = $('#patf'); if (pf) pf.onsubmit = async e => {
-      e.preventDefault(); const inp = pf.elements.pat, btn = pf.querySelector('button'), pat = inp.value.trim();
-      if (!pat) return toast('Anahtarı yapıştırın');
-      btn.disabled = true;
-      try { await api('shopier-anahtar', { method: 'PUT', body: { pat } }); S.status.pat = true; toast('Anahtar kaydedildi ✓ Şimdi "Bildirimi Kur"a dokunun.'); vAyarlar() } catch (er) { toast(er.message); btn.disabled = false }
-    };
     $('#test').onclick = async () => { try { await api('shopier-test', { method: 'POST' }); toast('Shopier bağlantısı çalışıyor ✓') } catch (e) { toast(e.message) } };
     $('#wh').onclick = async () => {
       if (!confirm('Shopier ödeme bildirimi bu siteye kurulsun mu?')) return;
