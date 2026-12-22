@@ -694,7 +694,7 @@
   function vSayfalar() {
     frame('Sayfalar', `
       <p class="muted small" style="margin:0 0 12px">Bu sayfalar sitenin alt bölümünde ve ödeme adımında görünür. <b>Mesafeli Satış Sözleşmesi, Ön Bilgilendirme Formu, İade ve KVKK</b> metinleri satış yapmak için yasal olarak gereklidir. Şablonlar genel taslaktır; yayına almadan önce bir hukukçuya kontrol ettirmeniz önerilir.</p>
-      <div class="plist">${Object.entries(PAGE_TITLES).map(([k, t]) => `<a class="prow" href="#sayfa/${k}"><span class="pi-doc">${ic('doc', '')}</span><span class="nm"><b>${esc(S.pages[k]?.title || t)}</b><small>${S.pages[k] ? 'Yayında · ' + dt(S.pages[k].at) : PAGES_REQUIRED.includes(k) ? '<span class="bad-t">Yazılmadı · zorunlu</span>' : 'Yazılmadı'}</small></span><span class="pill ${S.pages[k] ? 's-teslim' : 's-yarim'}">${S.pages[k] ? 'Yayında' : 'Yayında değil'}</span></a>`).join('')}</div>`, { tab: 'ayarlar', back: 'ayarlar' });
+      <div class="plist">${Object.entries(PAGE_TITLES).map(([k, t]) => `<a class="prow" href="#sayfa/${k}"><span class="pi-doc">${ic('doc', '')}</span><span class="nm"><b>${esc(S.pages[k]?.title || t)}</b><small>${S.pages[k] ? 'Yayında · ' + dt(S.pages[k].at) : (h => h.length ? `<span class="${PAGES_REQUIRED.includes(k) ? 'bad-t' : ''}">Taslak hazır · bekleyen bilgi: ${esc(h.map(x => x.slice(1, -1).toLocaleLowerCase('tr')).join(', '))}</span>` : 'Taslak hazır · açıp yayınlayın')(holes(draft(k)))}</small></span><span class="pill ${S.pages[k] ? 's-teslim' : 's-yarim'}">${S.pages[k] ? 'Yayında' : 'Taslak'}</span></a>`).join('')}</div>`, { tab: 'ayarlar', back: 'ayarlar' });
   }
   function vSayfa(k) {
     const cur = S.pages[k], body = cur ? cur.body : draft(k);
