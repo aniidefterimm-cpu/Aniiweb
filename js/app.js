@@ -308,8 +308,9 @@
           </div>
           <div class="pbox pinfo-txt">
             <p style="margin-top:0"><b>Ürün Kodu:</b> AD-${String(p.id).padStart(5, '0')}</p>
+            ${p.desc ? `<div class="pdesc">${mdLite(p.desc)}</div>` : ''}
             <b>Satın Almadan Önce Bilmeniz Gerekenler:</b>
-            <ul><li>${esc(p.desc)}</li>
+            <ul>
               ${p.custom ? '<li>Yazdığınız isim veya mesaj, siparişten önce ürün görselinde önizlenir.</li>' : ''}
               ${p.photo ? '<li>Fotoğrafınızı JPG veya PNG olarak yükleyebilirsiniz; net ve aydınlık fotoğraflar en iyi sonucu verir.</li>' : ''}
               <li>Bükülmeyen, korumalı <b>özel paketinde</b> gönderilir.</li></ul>
@@ -325,7 +326,7 @@
           <div class="rv-bars">${dist.map((c, i) => `<div><span>${5 - i}★</span><i style="--w:${max ? (c / max) * 100 : 0}%"></i><span>${c}</span></div>`).join('')}</div>
           <p class="rv-txt">Müşteri yorumları, siparişler teslim edildikçe burada görünecek.</p>`}
         </div></div>
-        <div class="tab-p pinfo-txt" id="tab1" hidden><p style="margin-top:0">${esc(p.desc)}</p><ul>${needsCustom(p) ? '<li>Siparişinize özel olarak hazırlanır.</li>' : ''}<li>Ücretsiz özel paketinde gönderilir.</li><li>${tl(SHOP.freeShipping)} üzeri siparişlerde kargo ücretsizdir.</li></ul></div>
+        <div class="tab-p pinfo-txt" id="tab1" hidden>${mdLite(p.desc)}<ul>${needsCustom(p) ? '<li>Siparişinize özel olarak hazırlanır.</li>' : ''}<li>Ücretsiz özel paketinde gönderilir.</li><li>${tl(SHOP.freeShipping)} üzeri siparişlerde kargo ücretsizdir.</li></ul></div>
       </div>`;
     galIdx = 0;
     pdpProduct = p;
