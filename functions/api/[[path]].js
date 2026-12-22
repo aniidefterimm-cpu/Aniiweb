@@ -119,6 +119,10 @@ async function createOrder(req, env) {
     lines: lines.map((l, i) => ({ ...l, price: t.lines[i].p.price, total: Math.round((t.lines[i].gross - t.lines[i].off) * 100) / 100 })),
     totals: { sub: t.sub, saving: t.saving, ship: t.ship, total: t.total }, customer: cust, letter, note: str(b.note, 500), history: [[now(), 'Sipariş oluşturuldu']]
   };
+  // kötüye kullanım sınırı: aynı internet bağlantısından saatte en fazla 30 sipariş denemesi
+  const ip = req.headers.get('cf-connecting-ip') || 'yerel', rk = 'rs:' + ip, made = +(await env.ORDERS.get(rk)) || 0;
+  if (made >= 30) return fail(429, 'Çok fazla sipariş denemesi yapıldı. Lütfen biraz sonra tekrar deneyin.');
+  await env.ORDERS.put(rk, String(made + 1), { expirationTtl: 3600 });
   await putOrder(env, o);
   const uploads = o.lines.flatMap((l, i) => Array.from({ length: l.photoCount || 0 }, (_, n) => ({ line: i, n })));
   return json({ id: o.id, token: o.token, uploadToken: o.uploadToken, total: t.total, uploads });
@@ -135,6 +139,7 @@ async function uploadPhoto(req, env, [, id, li, ni]) {
   const type = req.headers.get('content-type') || '';
   if (!/^image\/(jpeg|png|webp)$/.test(type)) return fail(415, 'Fotoğraf JPG, PNG ya da WEBP olmalı.');
   const len = +req.headers.get('content-length') || 0;
+  if (!len) return fail(411, 'Fotoğraf boyutu okunamadı, lütfen tekrar deneyin.'); // boyutu bildirilmeyen yükleme sınırı aşabilir
   if (len > 15e6) return fail(413, 'Fotoğraf 15 MB\'tan büyük olamaz.');
   const key = `${o.id}/${+li + 1}-${String(n + 1).padStart(2, '0')}.${type.split('/')[1].replace('jpeg', 'jpg')}`;
   await env.PHOTOS.put(key, req.body, { httpMetadata: { contentType: type } });
