@@ -651,6 +651,7 @@
         ${row('Shopier anahtarı (PAT)', st.pat, 'Tanımlı', 'Tanımlı değil')}
         ${row('Ödeme bildirimi', st.webhook, 'Kurulu', 'Kurulmadı')}
         ${row('Fotoğraf deposu', st.photos, 'Bağlı', 'Bağlı değil')}
+        ${row('Müşteriye e-posta (Resend)', st.mail, 'Açık', 'Kapalı')}
         <div class="acts"><button class="btn gray sm" id="test">Bağlantıyı Test Et</button><button class="btn gray sm" id="wh">Bildirimi Kur</button></div>
         <p class="muted small" style="margin:10px 0 0">Shopier anahtarı Cloudflare Pages ayarlarında gizli değişken (SHOPIER_PAT) olarak girilir, panelde yer almaz. Girildikten sonra bir kez "Bildirimi Kur"a dokunun.</p></section>
       <section class="card"><h2>Oturum</h2><button class="btn ghost wide" id="out">Çıkış Yap</button></section>`, { tab: 'ayarlar' });

@@ -1019,6 +1019,9 @@
     let m;
     if (h === 'sepet') { renderCart(); show('cartPage') }
     else if (h === 'odeme') { if (renderPay()) show('payPage') }
+    else if ((m = h.match(/^siparis-(AD-[A-Z0-9]{8})~([A-Z0-9]{24})$/))) { // e-postadaki bağlantı: başka cihazda da açılır
+      orders[m[1]] = { ...(orders[m[1]] || { at: Date.now() }), token: m[2] }; saveOrders();
+      history.replaceState(null, '', '#siparis-' + m[1]); renderOrder(m[1]); show('ordPage') }
     else if ((m = h.match(/^siparis-([A-Za-z0-9-]+)$/))) { renderOrder(m[1]); show('ordPage') }
     else if ((m = h.match(/^urun-(\d+)$/)) && byId(m[1])) { renderPdp(byId(m[1])); show('pdp') }
     else if ((m = h.match(/^(ozellestir|duzenle)-(\w+)(?:\/(\w+))?$/)) && openCz(m[1], m[2], m[3])) show('cz')

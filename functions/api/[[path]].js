@@ -117,7 +117,7 @@ async function createOrder(req, env) {
   const o = {
     id: 'AD-' + rnd(8), token: rnd(24), uploadToken: rnd(24), created: now(), status: 'hazirlaniyor',
     lines: lines.map((l, i) => ({ ...l, price: t.lines[i].p.price, total: Math.round((t.lines[i].gross - t.lines[i].off) * 100) / 100 })),
-    totals: { sub: t.sub, saving: t.saving, ship: t.ship, total: t.total }, customer: cust, letter, note: str(b.note, 500), history: [[now(), 'Sipariş oluşturuldu']]
+    totals: { sub: t.sub, saving: t.saving, ship: t.ship, total: t.total }, customer: cust, letter, note: str(b.note, 500), origin: new URL(req.url).origin, history: [[now(), 'Sipariş oluşturuldu']]
   };
   // kötüye kullanım sınırı: aynı internet bağlantısından saatte en fazla 30 sipariş denemesi
   const ip = req.headers.get('cf-connecting-ip') || 'yerel', rk = 'rs:' + ip, made = +(await env.ORDERS.get(rk)) || 0;
@@ -238,6 +238,59 @@ async function webhook(req, env) {
   if (hookId) await env.ORDERS.put('w:' + hookId, '1', { expirationTtl: 7 * 86400 });
   return json({ ok: true });
 }
+// ---------- Müşteriye otomatik e-posta (Resend) ----------
+// Anahtar: Cloudflare'de gizli RESEND_API_KEY (ya da "Resend"). Gönderen: MAIL_FROM (varsayılan siparis@aniidefterim.com).
+// Yanıt adresi: paneldeki Mağaza bilgileri > E-posta. Anahtar yoksa e-posta gönderilmez, sipariş akışı etkilenmez.
+const mailKey = env => env.RESEND_API_KEY || env.Resend || env.RESEND || '';
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const trl = n => (+n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+function mailBody(o, kind) {
+  const c = o.customer, first = (c.name || '').split(/\s+/)[0], link = `${o.origin || 'https://aniidefterim.com'}/#siparis-${o.id}~${o.token}`;
+  const rows = o.lines.map(l => `<tr><td style="padding:6px 0">${l.qty > 1 ? l.qty + ' × ' : ''}${h(l.title)}${l.sel && Object.keys(l.sel).length ? `<br><span style="color:#777;font-size:13px">${h(Object.values(l.sel).join(' · '))}</span>` : ''}${l.name ? `<br><span style="color:#777;font-size:13px">Yazı: ${h(l.name)}</span>` : ''}</td><td style="padding:6px 0;text-align:right;white-space:nowrap">${trl(l.total)}</td></tr>`).join('');
+  const sum = `<table style="width:100%;border-collapse:collapse;font-size:15px">${rows}
+    <tr><td style="padding:8px 0 2px;border-top:1px solid #eee;color:#555">Kargo</td><td style="padding:8px 0 2px;border-top:1px solid #eee;text-align:right;color:#555;white-space:nowrap">${o.totals.ship ? trl(o.totals.ship) : 'Ücretsiz'}</td></tr>
+    <tr><td style="padding:2px 0"><b>Toplam</b></td><td style="padding:2px 0;text-align:right;white-space:nowrap"><b>${trl(o.totals.total)}</b></td></tr></table>`;
+  const addr = `<p style="margin:18px 0 0;font-size:14px;color:#555"><b style="color:#222">Teslimat adresi</b><br>${h(c.name)}<br>${h(c.address)}<br>${h(c.district)} / ${h(c.city)}</p>`;
+  let subject, intro, text;
+  if (kind === 'alindi') {
+    subject = `Siparişiniz alındı (${o.id})`;
+    intro = `<p>Merhaba ${h(first)},</p><p>Siparişiniz için teşekkür ederiz. Ödemeniz alındı ve siparişiniz hazırlanmaya başladı. ${h(SHOP.shipNote || '')}</p><p>Kargoya verildiğinde takip numaranızı ayrıca e-postayla göndereceğiz.</p>`;
+    text = `Merhaba ${first},\n\nSiparişiniz (${o.id}) alındı, ödemeniz onaylandı ve siparişiniz hazırlanmaya başladı. ${SHOP.shipNote || ''}\nKargoya verildiğinde takip numaranızı e-postayla göndereceğiz.\n\nToplam: ${trl(o.totals.total)}\nSiparişinizi görmek için: ${link}`;
+  } else {
+    const s = o.ship || {};
+    subject = `Siparişiniz yola çıktı (${o.id})`;
+    intro = `<p>Merhaba ${h(first)},</p><p>Siparişiniz kargoya verildi.</p>
+      <div style="background:#f6f1ea;border-radius:10px;padding:14px 16px;margin:16px 0"><div style="font-size:13px;color:#777">Kargo firması</div><div style="font-size:16px;margin-bottom:8px"><b>${h(s.carrier)}</b></div><div style="font-size:13px;color:#777">Takip numaranız</div><div style="font-size:20px;letter-spacing:.04em"><b>${h(s.code)}</b></div></div>
+      <p>Takip numaranızla kargo firmasının sitesinden ya da uygulamasından gönderinizi izleyebilirsiniz.</p>`;
+    text = `Merhaba ${first},\n\nSiparişiniz (${o.id}) kargoya verildi.\nKargo firması: ${s.carrier}\nTakip numaranız: ${s.code}\n\nSiparişinizi görmek için: ${link}`;
+  }
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#222">
+  <div style="max-width:560px;margin:0 auto;padding:24px 14px"><div style="background:#fff;border-radius:12px;padding:26px 22px;line-height:1.5;font-size:15px">
+  <div style="font-size:22px;font-weight:bold;color:#e2523a;margin-bottom:18px">${h(SHOP.name || 'Anı Defterim')}</div>
+  <h1 style="font-size:20px;margin:0 0 12px">${h(subject.replace(/ \(.*/, ''))}</h1>${intro}
+  <p style="font-size:13px;color:#777;margin:18px 0 6px">Sipariş no: <b style="color:#222">${h(o.id)}</b></p>${sum}${kind === 'alindi' ? addr : ''}
+  <p style="margin:24px 0 6px"><a href="${h(link)}" style="display:inline-block;background:#e2523a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">Siparişimi Gör</a></p>
+  </div><p style="text-align:center;font-size:12px;color:#999;margin-top:14px">Bu e-posta ${h(SHOP.name || 'Anı Defterim')} siparişiniz hakkında otomatik gönderilmiştir.</p></div></body></html>`;
+  return { subject, html, text };
+}
+async function orderMail(env, o, kind) {
+  const key = mailKey(env);
+  if (!key || !o.customer?.email) return;
+  const m = mailBody(o, kind), code = o.ship?.code || '';
+  try {
+    const r = await fetch((env.RESEND_API || 'https://api.resend.com') + '/emails', {
+      method: 'POST', signal: AbortSignal.timeout(10000),
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json', 'idempotency-key': `${o.id}-${kind}-${code}`.slice(0, 256) },
+      body: JSON.stringify({ from: env.MAIL_FROM || 'Anı Defterim <siparis@aniidefterim.com>', to: [o.customer.email], subject: m.subject, html: m.html, text: m.text, ...(OV.shop?.email ? { reply_to: OV.shop.email } : {}) })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.message || d.error || 'durum ' + r.status);
+    o.mails = { ...o.mails, [kind]: { at: now(), id: d.id, ...(kind === 'yolda' ? { code } : {}) } };
+    o.history.push([now(), `E-posta gönderildi: ${kind === 'alindi' ? 'Siparişiniz alındı' : 'Siparişiniz yola çıktı'} (${o.customer.email})`]);
+  } catch (e) {
+    o.history.push([now(), `E-posta gönderilemedi (${kind === 'alindi' ? 'sipariş alındı' : 'kargo'}): ${e && e.message || e}`]);
+  }
+}
 async function markPaid(env, id, so) {
   const o = await getOrder(env, id);
   if (!o || o.status === 'odendi') return o;
@@ -246,6 +299,7 @@ async function markPaid(env, id, so) {
   o.shopier = { ...o.shopier, orderId: so.id, paymentMethod: so.paymentMethod, installments: so.installments, paid: so.totals?.total, shippingInfo: so.shippingInfo, billingInfo: so.billingInfo, note: so.note };
   o.history.push([now(), `Ödeme alındı (Shopier sipariş ${so.id})`]);
   if (!Number.isNaN(paid) && Math.abs(paid - o.totals.total) > 0.01) { o.warning = `Ödenen tutar (${paid}) sipariş tutarından (${o.totals.total}) farklı, kontrol edin.`; o.history.push([now(), o.warning]) }
+  await orderMail(env, o, 'alindi');
   await putOrder(env, o);
   // en çok satanlar: ödenen adetler ürün bazında sayılır (sitede "Çok Satanlar" sıralaması bundan yapılır)
   const sold = (await env.ORDERS.get('cfg:sold', 'json')) || {};
@@ -439,6 +493,7 @@ async function admin(req, env, parts, url) {
         o.ship = { state, carrier, code, at: prev.state === state ? prev.at : now() };
         if (prev.state !== state) o.history.push([now(), 'Durum: ' + SHIP_STATES[state] + (state === 'kargoda' ? ` (${carrier} ${code})` : '')]);
         else if (prev.code !== code || prev.carrier !== carrier) o.history.push([now(), `Kargo bilgisi: ${carrier} ${code}`]);
+        if (state === 'kargoda' && o.mails?.yolda?.code !== code) await orderMail(env, o, 'yolda');
       }
       if (b.print && Array.isArray(b.print.lines)) {
         if (o.status !== 'odendi') return fail(400, 'Ödenmemiş sipariş basılamaz.');
@@ -543,7 +598,7 @@ async function admin(req, env, parts, url) {
     return json({ url: 'api/gorsel/' + key });
   }
   if (req.method === 'GET' && parts[1] === 'durum')
-    return json({ pat: !!patOf(env), webhook: !!(await env.ORDERS.get('cfg:webhookToken')), photos: !!env.PHOTOS, timeout: tmo(env), api: env.SHOPIER_API ? 'özel' : 'api.shopier.com' });
+    return json({ mail: !!mailKey(env), pat: !!patOf(env), webhook: !!(await env.ORDERS.get('cfg:webhookToken')), photos: !!env.PHOTOS, timeout: tmo(env), api: env.SHOPIER_API ? 'özel' : 'api.shopier.com' });
   if (req.method === 'POST' && parts[1] === 'shopier-test') {
     if (!patOf(env)) return fail(400, 'SHOPIER_PAT tanımlı değil (Cloudflare > Settings > Variables and Secrets).');
     const r = await shopier(env, '/orders?limit=1');
