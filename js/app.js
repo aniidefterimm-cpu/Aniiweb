@@ -456,8 +456,9 @@
       photos: Array.from({ length: p.photos || 0 }, (_, i) => line?.photos?.[i] ? { ...line.photos[i] } : null) };
     (p.opts || []).forEach(o => (cs.sel[o.t] = line?.sel?.[o.t] ?? optName(o.v[0])));
     cs.picks = Object.fromEntries((p.picks || []).map(g => [g.t, { ...(line?.picks?.[g.t] || {}) }])); cs.pq = {};
-    cs.steps = [p.opts?.length && 'opts', (p.custom || p.letter) && 'text', (p.picks || []).some(g => pickPool(g, p).length) && 'picks', p.photos && 'photos'].filter(Boolean);
+    cs.steps = [p.opts?.length && 'opts', (p.custom || p.letter) && 'text', ...(p.picks || []).map((g, gi) => pickPool(g, p).length && 'pick' + gi), p.photos && 'photos'].filter(Boolean); // her seçim grubu ayrı adım
   }
+  const stepT = s => /^pick\d/.test(s) ? cs.p.picks[+s.slice(4)].t : STEP_T[s];
   const pickN = t => Object.values(cs.picks[t] || {}).reduce((a, q) => a + q, 0);
   // seçilebilenler: panelden eklenen (örnek olmayan), satışta, kişiselleştirme gerektirmeyen ürünler; ürünü olmayan grup gösterilmez
   const pickPool = (g, p) => PRODUCTS.filter(x => x.id >= 1000 && x.tags.includes(g.tag) && !x.out && x.id !== p.id && !needsCustom(x));
@@ -510,7 +511,7 @@
 
   function stepper() {
     if (cs.steps.length < 2 || cs.prev) return '';
-    return `<ol class="cz-steps">${cs.steps.map((s, i) => `<li class="${i === cs.step ? 'on' : i < cs.step ? 'done' : ''}">${i < cs.step ? `<button data-czstep="${i}" aria-label="${STEP_T[s]}">${i + 1}</button>` : `<b>${i + 1}</b>`}${i === cs.step ? `<span>${STEP_T[s]}</span>` : ''}</li>`).join('')}</ol>`;
+    return `<ol class="cz-steps">${cs.steps.map((s, i) => `<li class="${i === cs.step ? 'on' : i < cs.step ? 'done' : ''}">${i < cs.step ? `<button data-czstep="${i}" aria-label="${esc(stepT(s))}">${i + 1}</button>` : `<b>${i + 1}</b>`}${i === cs.step ? `<span>${esc(stepT(s))}</span>` : ''}</li>`).join('')}</ol>`;
   }
   function renderCz() {
     const p = cs.p, st = cs.steps[cs.step], last = cs.step === cs.steps.length - 1;
@@ -532,14 +533,14 @@
         ${p.letter ? `<label class="cz-lbl" for="czText">Mektubunuz</label><textarea id="czText" class="cz-ta" maxlength="1500" placeholder="Buraya yazdığınız mektup, seçtiğiniz kâğıda basılıp zarflanarak gönderilir.">${esc(cs.text)}</textarea><p class="cz-hint"><span id="czTCnt">${cs.text.length}</span>/1500 karakter</p>` : ''}
         <hr class="cz-hr"><h2 class="cz-lbl">Ürün Görseli</h2><div class="cz-live" id="czLive">${mock()}</div>`;
       foot = `<span></span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
-    } else if (st === 'picks') {
-      body = p.picks.map((g, gi) => { const k = pickN(g.t), pool = pickPool(g, p); if (!pool.length) return '';
+    } else if (/^pick\d/.test(st)) {
+      const gi = +st.slice(4), g = p.picks[gi];
+      body = [g].map(g => { const k = pickN(g.t), pool = pickPool(g, p);
         return `<section class="cz-card pk"><h2>${esc(g.t)} <small class="pk-c${k === g.n ? ' full' : ''}">${k} / ${g.n} seçildi</small></h2>
           <p class="cz-hint" style="margin:0 0 10px">Mağazamızdaki tasarımlardan ${g.n} adet seç; aynı tasarımı birden fazla da seçebilirsin. Seçmediğin adetleri karışık tasarımlarla biz tamamlarız.</p>
           ${pool.length > 12 ? `<input class="pk-q" type="search" data-pkq="${gi}" placeholder="Tasarım ara (ör. mavi, çiçek)" value="${esc(cs.pq[gi] || '')}">` : ''}
           <div class="pk-grid" data-pkg="${gi}">${pickGrid(gi)}</div></section>` }).join('');
-      const gs = p.picks.filter(g => pickPool(g, p).length), tot = gs.reduce((a, g) => a + pickN(g.t), 0), all = gs.reduce((a, g) => a + g.n, 0);
-      foot = `<span class="cz-cnt"><b>${tot}</b> / ${all} seçildi</span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
+      foot = `<span class="cz-cnt"><b>${pickN(g.t)}</b> / ${g.n} seçildi</span><button class="btn" data-cznext>${last ? 'Önizlemeyi Gör' : 'Devam Et'}</button>`;
     } else {
       const few = cs.photos.length <= 4, n = filled(), M = cs.photos.length;
       const tile = (x, i) => {
