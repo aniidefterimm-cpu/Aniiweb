@@ -24,7 +24,7 @@ Sorularınız ve iş birlikleri için İletişim sayfamızdan bize ulaşabilirsi
 **Unvan:** Anı Defterim
 **Çalışma saatleri:** [ÇALIŞMA SAATLERİ]
 
-Mesajlarınıza çalışma saatleri içinde en kısa sürede dönüş yapıyoruz. Telefon, WhatsApp, e-posta ve adres bilgilerimiz aşağıdadır.`,
+Mesajlarınıza çalışma saatleri içinde en kısa sürede dönüş yapıyoruz. İletişim bilgilerimiz aşağıdadır.`,
 
   sss: `## Fotoğraflarımı nasıl yüklerim?
 Ürün sayfasında "Özelleştir" düğmesine dokunun ve telefonunuzun galerisinden fotoğraflarınızı seçin. Her fotoğrafı kırpıp yakınlaştırabilir, ön izlemede nasıl basılacağını görebilirsiniz.
