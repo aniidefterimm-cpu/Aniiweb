@@ -85,6 +85,14 @@
     return P.filter(p => p.tags.includes(tag));
   }
 
+  // ürünü olmayan kategoriler menüde, ana sayfada ve altbilgide gösterilmez
+  const has = tag => !tag || filterTag(tag).length > 0;
+  const prune = items => items.map(it => Array.isArray(it) ? (has(it[1]) ? it : null) : it.items ? ((x => x.length ? { ...it, items: x } : null)(prune(it.items))) : (has(it.tag) ? it : null)).filter(Boolean);
+  MENU.splice(0, MENU.length, ...prune(MENU));
+  for (let i = OCCASIONS.length; i--;) if (!has(OCCASIONS[i].tag)) OCCASIONS.splice(i, 1);
+  for (let i = SECTIONS.length; i--;) if (SECTIONS[i].tag && !has(SECTIONS[i].tag)) SECTIONS.splice(i, 1);
+  if (window.SLIDES) for (let i = SLIDES.length; i--;) if (SLIDES[i].tag && !has(SLIDES[i].tag)) SLIDES.splice(i, 1);
+
   // ---------- Bilgisayar menüsü: solda başlıklar, sağda üzerine gelinen başlığın alt seçenekleri ----------
   const link = ([t, tag]) => `<button data-tag="${tag}" data-title="${esc(t)}">${esc(t)}</button>`;
   $('#menu').innerHTML = MENU.map((m, i) => m.items
@@ -147,7 +155,7 @@
     const hits = typed ? search(v) : [...P].sort(bySold);
     const cats = typed
       ? [...new Set([...Object.keys(TAGN).filter(k => low(TAGN[k]).includes(w) && filterTag(k).length && !['best', 'new', 'custom', 'fav'].includes(k)), ...hits.map(catOf)])].slice(0, 6)
-      : POPULAR_CATS.filter(k => TAGN[k]);
+      : POPULAR_CATS.filter(k => TAGN[k] && has(k));
     const pills = typed ? '' : '<div class="sg-pills"><button class="pill" data-tag="firsat" data-title="Fırsat Ürünleri">Fırsat Ürünleri</button><button class="pill" data-tag="kampanya" data-title="Kampanyalı Ürünler">Kampanyalı Ürünler</button></div>';
     const pop = typed ? '' : `<div class="sg-pop"><h5>Popüler Aramalar</h5>${POPULAR_SEARCHES.map(t => `<button type="button" data-sq="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
     sugg.innerHTML = `<div class="sg-cats"><h5>${typed ? 'Kategoriler' : 'Popüler Kategoriler'}</h5>${pills}${cats.length ? cats.map(c => `<button data-tag="${c}" data-title="${TAGN[c]}">${hl(TAGN[c], w)}</button>`).join('') : '<p class="sg-none">Kategori bulunamadı</p>'}${pop}</div>
@@ -1120,7 +1128,7 @@
   $('#social').hidden = !$$('#social a').some(a => !a.hidden);
   $('#perkShip').textContent = SHOP.freeShipping > 0 ? `${SHOP.freeShipping.toLocaleString('tr-TR')} TL Üzeri Ücretsiz Kargo` : 'Ücretsiz Kargo';
   $('#yr').textContent = new Date().getFullYear();
-  $('#footCats').innerHTML = FOOT_CATS.filter(g => TAGN[g]).map(g => `<a href="#k-${g}" data-tag="${g}" data-title="${TAGN[g]}">${TAGN[g]}</a>`).join('');
+  $('#footCats').innerHTML = FOOT_CATS.filter(g => TAGN[g] && has(g)).map(g => `<a href="#k-${g}" data-tag="${g}" data-title="${TAGN[g]}">${TAGN[g]}</a>`).join('');
 
   // Shopier'den geri tuşuyla dönülünce tarayıcı sayfayı önbellekten açabilir: açık kalan "yönlendiriliyor" penceresini kapat
   addEventListener('pageshow', e => { if (e.persisted) { delete payDlg.dataset.busy; if (payDlg.open) payDlg.close(); route() } });
