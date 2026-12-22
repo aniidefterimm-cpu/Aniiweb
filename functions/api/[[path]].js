@@ -42,12 +42,12 @@ export async function onRequest(ctx) {
     OV = (await env.ORDERS.get('cfg:catalog', 'json')) || {};
     applyCatalog(OV);
     if (m === 'GET' && parts[0] === 'katalog.js') {
-      const [sold, pages] = await Promise.all([env.ORDERS.get('cfg:sold', 'json'), env.ORDERS.get('cfg:pages', 'json')]);
+      const [sold, pages] = await Promise.all([env.ORDERS.get('cfg:sold', 'json'), readPages(env)]);
       const pub = { ...OV, sold: sold || {}, pages: Object.fromEntries(Object.entries(pages || {}).map(([k, v]) => [k, v.title])) };
       return new Response(`window.applyCatalog && applyCatalog(${JSON.stringify(pub).replace(/</g, '\\u003c')});`, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=60' } });
     }
     if (m === 'GET' && parts[0] === 'sayfa' && PAGE_SLUGS.includes(parts[1])) {
-      const pg = ((await env.ORDERS.get('cfg:pages', 'json')) || {})[parts[1]];
+      const pg = await readPage(env, parts[1]);
       return pg ? new Response(JSON.stringify(pg), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60' } }) : fail(404, 'Bu sayfa henüz hazırlanmadı.');
     }
     if (m === 'GET' && parts[0] === 'gorsel' && parts[1] === 'urun' && /^[a-z0-9]+\.(jpg|png|webp)$/.test(parts[2] || '')) {
@@ -425,6 +425,19 @@ function cleanProduct(v, tags, isNew) {
 // ---------- Yönetim ----------
 // İçerik ve yasal sayfalar (panelden yazılır, sitede #sayfa-... adresinde açılır)
 const PAGE_SLUGS = ['hakkimizda', 'iletisim', 'sss', 'kargo', 'iade', 'gizlilik', 'mesafeli', 'onbilgi'];
+// her sayfa ayrı kayıtta (pg:anahtar) tutulur; tek kayıtta tutmak art arda kaydetmede birbirinin üzerine yazabiliyordu.
+// eski tek kayıt (cfg:pages) yalnızca okunur: ayrı kaydı olmayan sayfa için kullanılır.
+async function readPage(env, slug) {
+  const v = await env.ORDERS.get('pg:' + slug, 'json');
+  if (v) return v.deleted ? null : v;
+  return ((await env.ORDERS.get('cfg:pages', 'json')) || {})[slug] || null;
+}
+async function readPages(env) {
+  const [legacy, ...vals] = await Promise.all([env.ORDERS.get('cfg:pages', 'json'), ...PAGE_SLUGS.map(s => env.ORDERS.get('pg:' + s, 'json'))]);
+  const out = { ...(legacy || {}) };
+  PAGE_SLUGS.forEach((s, i) => { const v = vals[i]; if (v) v.deleted ? delete out[s] : (out[s] = v) });
+  return out;
+}
 const SHOP_TEXT = { phone: 20, whatsapp: 20, email: 120, address: 300, company: 160, announce: 160, shipNote: 120, instagram: 200, tiktok: 200, youtube: 200, facebook: 200, x: 200 };
 const SHOP_TAG_KEYS = ['announceTag'];
 const SHIP_STATES = { yeni: 'Basılmadı', basildi: 'Basıldı / hazırlandı', kargoda: 'Kargoya verildi', teslim: 'Teslim edildi', iptal: 'İptal edildi' };
@@ -605,7 +618,7 @@ async function admin(req, env, parts, url) {
     return r.ok ? json({ ok: true }) : fail(502, shopierReason(r));
   }
   if (parts[1] === 'sayfalar') {
-    const pages = (await env.ORDERS.get('cfg:pages', 'json')) || {};
+    const pages = await readPages(env);
     if (req.method === 'GET') return json(pages);
     if (req.method === 'PUT') { // { slug, title, body } ; body boşsa sayfa kaldırılır
       const b = await req.json().catch(() => null);
@@ -618,7 +631,7 @@ async function admin(req, env, parts, url) {
         if (left) return fail(400, `Doldurulmamış alanlar var: ${[...new Set(left)].slice(0, 5).join(', ')}`);
         pages[b.slug] = { title, body, at: now() };
       }
-      await env.ORDERS.put('cfg:pages', JSON.stringify(pages));
+      await env.ORDERS.put('pg:' + b.slug, JSON.stringify(pages[b.slug] || { deleted: true }));
       return json(pages);
     }
   }
